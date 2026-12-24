@@ -6,6 +6,11 @@ export default API_BASE;
 export const XP_PER_LEVEL = 500; // same as XP_PER_LEVEL in the backend problems.js
 export const levelFromXp = (xp) => Math.floor((Number(xp) || 0) / XP_PER_LEVEL) + 1;
 
+// The battle zones open after this many solved problems. The world map and the pages use the same rule.
+export const UNLOCK_AT = 3;
+export const countSolved = (userData, progress) =>
+  Math.max(userData?.problemsSolved || 0, Object.values(progress || {}).filter((p) => p?.solved).length);
+
 // [name, lowest ELO, colour]. Everyone starts at 1000 ELO, which is Bronze.
 export const ELO_TIERS = [
   ['Bronze', 0, '#c98a52'], ['Silver', 1100, '#b8c4d6'], ['Gold', 1250, '#f2c14e'],
