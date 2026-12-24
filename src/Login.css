@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap');
+
 .lg-page {
   --lg-night: #0b0f1a; --lg-ink: #eef1f8; --lg-muted: #a3acc2; --lg-line: #273148; --lg-field: #121828; --lg-accent: #35c4e6; --lg-accent-ink: #04141a; --lg-gold: #f2c14e;
   --lg-display: "Unbounded", "Segoe UI", system-ui, sans-serif; --lg-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
