@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE from './config';
@@ -15,8 +16,8 @@ const TRACKS = [
     id: 'arrays',
     title: 'Arrays & Hashing',
     icon: '📦',
-    color: '#00c896',
-    glow: '#00c89633',
+    color: '#3ddc97',
+    glow: '#3ddc9733',
     xpReward: 500,
     desc: 'Cloud telemetry, deduplication, hash maps, prefix scans.',
     level: 1,
@@ -71,8 +72,8 @@ const TRACKS = [
     id: 'binary-search',
     title: 'Binary Search',
     icon: '🔍',
-    color: '#1a73e8',
-    glow: '#1a73e833',
+    color: '#35c4e6',
+    glow: '#35c4e633',
     xpReward: 600,
     desc: 'Search space reduction for cloud-scale optimization.',
     level: 2,
@@ -95,8 +96,8 @@ const TRACKS = [
     id: 'linked-lists',
     title: 'Linked Lists',
     icon: '🔗',
-    color: '#a855f7',
-    glow: '#a855f733',
+    color: '#a78bfa',
+    glow: '#a78bfa33',
     xpReward: 600,
     desc: 'Streaming systems, memory pipelines, pointer rewiring.',
     level: 2,
@@ -137,8 +138,8 @@ const TRACKS = [
     id: 'trees',
     title: 'Trees & BST',
     icon: '🌲',
-    color: '#10b981',
-    glow: '#10b98133',
+    color: '#3ddc97',
+    glow: '#3ddc9733',
     xpReward: 700,
     desc: 'Cloud hierarchy, decision trees, DFS, BFS.',
     level: 3,
@@ -164,8 +165,8 @@ const TRACKS = [
     id: 'graphs',
     title: 'Graphs',
     icon: '🕸️',
-    color: '#f59e0b',
-    glow: '#f59e0b33',
+    color: '#f2c14e',
+    glow: '#f2c14e33',
     xpReward: 800,
     desc: 'Networks, routing, distributed systems, dependencies.',
     level: 3,
@@ -191,8 +192,8 @@ const TRACKS = [
     id: 'dynamic-programming',
     title: 'Dynamic Programming',
     icon: '💎',
-    color: '#ff4d4d',
-    glow: '#ff4d4d33',
+    color: '#ff6b6b',
+    glow: '#ff6b6b33',
     xpReward: 1000,
     desc: 'AI planning, cost optimization, state transitions.',
     level: 4,
@@ -220,8 +221,8 @@ const TRACKS = [
     id: 'backtracking',
     title: 'Backtracking',
     icon: '🌀',
-    color: '#8b5cf6',
-    glow: '#8b5cf633',
+    color: '#a78bfa',
+    glow: '#a78bfa33',
     xpReward: 900,
     desc: 'Constraint solving, AI agents, search-space pruning.',
     level: 4,
@@ -394,7 +395,7 @@ export default function Roadmap({ user, userData }) {
   const closeTrack = useCallback(() => setSelected(null), []);
   const TABS = [['tracks', 'Learning Paths'], ['certificates', 'Certificates'], ['bookmarks', 'Bookmarks']];
   const onTabKey = (e) => { const i = TABS.findIndex((t) => t[0] === tab), n = { ArrowRight: (i + 1) % 3, ArrowLeft: (i + 2) % 3 }[e.key]; if (n == null) return; e.preventDefault(); setTab(TABS[n][0]); const el = document.getElementById(`rm-tab-${TABS[n][0]}`); if (el) el.focus(); };
-  const handle = ((user?.displayName || 'dev').split(' ')[0] || 'dev').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'dev';
+
 
   if (loading) return <div className="rm"><div className="center">loading roadmap…</div></div>;
   if (!user?.uid) return <div className="rm"><div className="center">Please log in first.</div></div>;
@@ -402,9 +403,8 @@ export default function Roadmap({ user, userData }) {
 
   return (
     <div className="rm">
-      <div className="crt" aria-hidden="true" />
       <div className="page">
-        <div className="top"><button className="btn" onClick={() => navigate('/world')}>&larr; World</button><div className="path"><b>{handle}</b>@<i>dsalifesimulator</i>:~/roadmap$</div></div>
+        <div className="top"><BackButton to="/world" /></div>
 
         {/* ── Epic banner ── */}
         <section className="banner" aria-labelledby="rm-h1">
