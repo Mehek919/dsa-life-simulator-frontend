@@ -3,7 +3,7 @@ import { BackButton } from './components/MobileNav';
 import { motion, AnimatePresence }                         from 'framer-motion';
 import { useNavigate }                                     from 'react-router-dom';
 import axios from 'axios';
-import API_BASE from './config';
+import API_BASE, { XP_PER_LEVEL, levelFromXp } from './config';
 // ── Constants ──────────────────────────────────────────────────────────────────
 const API  = `${API_BASE}/leaderboard`;
 const TABS = [
@@ -16,8 +16,8 @@ const TOPICS      = ['All', 'Array', 'LinkedList', 'Stack', 'Queue', 'Tree', 'Gr
 const LEVELS      = ['All', '1', '2', '3', '4', '5'];
 const LEVEL_NAMES = { 1: 'Junior', 2: 'Mid', 3: 'Senior', 4: 'Lead', 5: 'Legend' };
 
-// XP required to reach each level. Keep in sync with the backend level curve.
-const LEVEL_XP = { 1: 0, 2: 300, 3: 1000, 4: 2500, 5: 5000 };
+// Worked out from XP, because a saved level can be behind.
+const levelOf = (entry) => Math.max(1, Math.min(5, entry?.xp != null ? levelFromXp(entry.xp) : Number(entry?.level) || 1));
 
 // Which myRanks field belongs to which tab
 const MY_RANK_KEY = { global: 'globalRank', arena: 'arenaRank', weekly: 'weeklyRank', creators: 'creatorRank' };
@@ -140,7 +140,7 @@ function getTitle(entry, tab) {
   if (entry.title) return entry.title;
   if (tab === 'creators') return (entry.challengesCreated || 0) >= 10 ? 'The Grand Architect' : 'The Challenge Smith';
   if (tab === 'arena')    return (entry.elo || 0) >= 1600 ? 'Arena Warlord' : 'Arena Gladiator';
-  return TOPIC_TITLES[entry.topic] || LEVEL_TITLES[entry.level] || 'Code Squire';
+  return TOPIC_TITLES[entry.topic] || LEVEL_TITLES[levelOf(entry)] || 'Code Squire';
 }
 
 // Number used for ranking maths + how to show it, per tab
@@ -148,7 +148,7 @@ function getScore(entry, tab) {
   if (!entry) return { num: 0, main: '', unit: '', sub: '', color: '#c4b5fd' };
   if (tab === 'arena') {
     const n = entry.elo || 0;
-    return { num: n, main: n.toLocaleString(), unit: 'ELO', sub: `Lv${entry.level ?? 1}`, color: '#ff8a8a' };
+    return { num: n, main: n.toLocaleString(), unit: 'ELO', sub: `Lv${levelOf(entry)}`, color: '#ff8a8a' };
   }
   if (tab === 'creators') {
     const n = entry.avgChallengeRating || 0;
@@ -329,7 +329,7 @@ function PodiumSpot({ entry, place, tab, isYou, index }) {
                 {score.star && <Icon name="star" size={13} color={score.color} />}
                 {score.main} {score.unit !== 'RATING' && score.unit}
               </span>
-              <span style={{ color: '#a3acc2' }}>Lv{entry.level ?? 1} {LEVEL_NAMES[entry.level] || ''}</span>
+              <span style={{ color: '#a3acc2' }}>Lv{levelOf(entry)} {LEVEL_NAMES[levelOf(entry)]}</span>
             </div>
           </>
         ) : (
@@ -409,7 +409,7 @@ function LeaderRow({ entry, tab, currentUid, rank }) {
             {getTitle(entry, tab)}
           </span>
           <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: '#12223f', color: '#93c5fd', whiteSpace: 'nowrap' }}>
-            Lv{entry.level ?? 1} {LEVEL_NAMES[entry.level] || ''}
+            Lv{levelOf(entry)} {LEVEL_NAMES[levelOf(entry)]}
           </span>
           {entry.topic && (
             <span className="hof-hide-sm" style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: '#0d2a24', color: '#5eead4', maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -565,10 +565,10 @@ function YouAnchor({ user, userData, entries, myRanks, tab }) {
 
   // Tier progress (always XP based)
   const xp      = me?.xp ?? userData?.xp ?? 0;
-  const level   = Math.min(Math.max(Number(me?.level ?? userData?.level ?? 1), 1), 5);
+  const level   = levelOf({ xp });
   const maxed   = level >= 5;
-  const floor   = LEVEL_XP[level];
-  const ceil    = maxed ? floor : LEVEL_XP[level + 1];
+  const floor   = (level - 1) * XP_PER_LEVEL;
+  const ceil    = maxed ? floor : level * XP_PER_LEVEL;
   const pct     = maxed ? 100 : Math.max(0, Math.min(100, ((xp - floor) / (ceil - floor)) * 100));
 
   // Distance to next rank (uses the active tab's metric)
@@ -660,7 +660,8 @@ export default function Leaderboard({ user, userData }) {
   const [entries,       setEntries]       = useState([]);
   const [loading,       setLoading]       = useState(false);
   const [error,         setError]         = useState(null);
-  const [myRanks,       setMyRanks]       = useState({});
+  const [serverRanks,   setServerRanks]   = useState({}); // from the server, for tabs not opened yet
+  const [listRanks,     setListRanks]     = useState({}); // from the lists that are loaded
   const [weekStart,     setWeekStart]     = useState(null);
   const [filterTopic,   setFilterTopic]   = useState('All');
   const [filterLevel,   setFilterLevel]   = useState('All');
@@ -679,20 +680,27 @@ export default function Leaderboard({ user, userData }) {
         if (filterCountry)           params.country = filterCountry;
       }
       const { data } = await axios.get(`${API}/${activeTab}`, { params });
-      setEntries(data.leaderboard || []);
+      const list = data.leaderboard || [];
+      setEntries(list);
+      // The header shows the place from the list itself, so the two can never disagree.
+      // A filtered list has other places, so it does not count.
+      if (Object.keys(params).length === 0) {
+        const place = list.findIndex(e => e.uid === user?.uid) + 1;
+        setListRanks(prev => ({ ...prev, [MY_RANK_KEY[activeTab]]: place }));
+      }
       if (data.weekStart) setWeekStart(data.weekStart);
     } catch (_) {
       setError('Failed to load leaderboard.');
     } finally {
       setLoading(false);
     }
-  }, [activeTab, filterTopic, filterLevel, filterCountry]);
+  }, [activeTab, filterTopic, filterLevel, filterCountry, user?.uid]);
 
   const fetchMyRanks = useCallback(async () => {
     if (!user?.uid) return;
     try {
       const { data } = await axios.get(`${API}/me/${user.uid}`);
-      setMyRanks(data);
+      setServerRanks(data);
     } catch (_) {}
   }, [user?.uid]);
 
@@ -703,6 +711,7 @@ export default function Leaderboard({ user, userData }) {
   const top3    = useMemo(() => [entries[1] || null, entries[0] || null, entries[2] || null], [entries]); // display order 2,1,3
   const rest    = entries.slice(3);
 
+  const myRanks = Object.fromEntries(Object.values(MY_RANK_KEY).map(key => [key, listRanks[key] || serverRanks[key]]));
   const rankPills = [
     { label: 'Global',  value: myRanks.globalRank,  color: '#3ddc97' },
     { label: 'Arena',   value: myRanks.arenaRank,   color: '#f97316' },
