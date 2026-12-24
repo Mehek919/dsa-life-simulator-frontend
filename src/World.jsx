@@ -4,7 +4,7 @@ import { db } from './firebase';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import NotificationBell from './NotificationBell';
 import axios from 'axios';
-import API_BASE from './config';
+import API_BASE, { UNLOCK_AT, countSolved } from './config';
 import { computeOdyssey } from './odysseyData';
 import { loadLook } from './avatarKit';
 import previewCity from './assets/layout-city-3d.jpg';
@@ -19,7 +19,6 @@ import './World.css';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const LEVEL_NAMES = { 1: 'Junior', 2: 'Mid', 3: 'Senior', 4: 'Lead', 5: 'Legend' };
-const UNLOCK_AT = 3; // problems solved before the battle zones open
 const XP_PER_PROBLEM = 100;
 const RECRUITER_ROLES = ['recruiter', 'hiring-manager', 'admin'];
 
@@ -38,7 +37,7 @@ const GROUPS = [
   { id: 'battle', title: 'Battle zones', hint: 'Fight the clock, other players and AI interviewers', color: 'var(--hot)', places: [
     { id: 'mock-interview', icon: 'mic',    label: 'Mock Interview', path: '/mock-interview', desc: 'AI interviewers that act like Google, Meta, Stripe', reward: '+XP' },
     { id: 'arena',          icon: 'swords', label: 'Arena',          path: '/arena',          desc: 'Live 1v1 coding battles', gated: true, reward: '+ELO' },
-    { id: 'contest',        icon: 'trophy', label: 'Weekly Contest', path: '/contest',        desc: 'Ranked contest every week', gated: true, reward: 'Glory' },
+    { id: 'contest',        icon: 'trophy', label: 'Weekly Contest', path: '/contest',        desc: 'Timed contests. See when the next one starts', gated: true, reward: 'Glory' },
     { id: 'hub',            icon: 'users',  label: 'Community Hub',  path: '/hub',            desc: 'Challenges made by other players', badge: 'hub', reward: '+Credits' },
   ] },
   { id: 'train', title: 'Training grounds', hint: 'Level up skills before the real fight', color: 'var(--blue)', places: [
@@ -307,7 +306,7 @@ export default function World({ user, userData, onLogout }) {
   const levelName = LEVEL_NAMES[Math.min(level, 5)] || 'Legend';
   const streak = userData?.currentStreak || 0;
   const credits = userData?.credits || 0;
-  const solvedCount = Math.max(userData?.problemsSolved || 0, odyssey?.totalSolved || 0);
+  const solvedCount = countSolved(userData, odyssey?.progress);
   const unlocked = solvedCount >= UNLOCK_AT;
   const isNew = solvedCount === 0;
   const isRecruiter = RECRUITER_ROLES.includes(userData?.role);
@@ -358,7 +357,7 @@ export default function World({ user, userData, onLogout }) {
       if (dead) return;
       const problems = (pr.data?.problems || []).map((p) => ({ ...p, chapter: Number(p.chapter || 0), district: Number(p.district || 0) }))
         .filter((p) => p.chapter >= 1 && p.chapter <= 73 && p.district >= 1 && p.problemType !== 'roadmap' && p.source !== 'roadmap' && !p.isRoadmap && !p.roadmap && !p.excludeFromOdyssey);
-      setOdyssey(computeOdyssey(problems, pg.data?.progress || {}));
+      setOdyssey({ ...computeOdyssey(problems, pg.data?.progress || {}), progress: pg.data?.progress || {} });
     }).catch(() => { if (!dead) setOdyssey(computeOdyssey([], {})); });
     return () => { dead = true; };
   }, [uid]);
