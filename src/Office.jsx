@@ -157,12 +157,12 @@ export default function Office({ user, userData: propUserData }) {
   const xp = s.xp ?? propUserData?.xp ?? 0;
   const credits = s.credits ?? propUserData?.credits ?? 0;
   const elo = s.elo ?? propUserData?.elo ?? 1000;
-  const level = s.level ?? propUserData?.level ?? 1;
+  const level = Math.floor(xp / 500) + 1; // one level every 500 XP, same as the other screens
   const weeklyXp = s.weeklyXp ?? propUserData?.weeklyXp ?? 0;
   const completedToday = s.completedToday ?? 0;
   const lifeRole = s.lifeRole ?? propUserData?.lifeRole ?? null;
   const weeklyStats = s.weeklyStats ?? {};
-  const lc = LEVEL_COLORS[level] || LEVEL_COLORS[1];
+  const lc = LEVEL_COLORS[Math.min(level, 5)];
   const firstName = user?.displayName?.split(' ')[0] || 'Engineer';
   const xpForNext = level * 500, xpPct = Math.min(100, Math.round((xp / xpForNext) * 100));
 
