@@ -508,14 +508,14 @@ function CodeEditorPane({ code, onChange, language }) {
         beforeMount={defineEvoTheme}
         onChange={(v) => onChange(v ?? '')}
         options={EDITOR_OPTIONS}
-        loading={<div style={{ color: '#3a4a5a', fontSize: 13, padding: 16 }}>Loading editor...</div>}
+        loading={<div style={{ color: '#a3acc2', fontSize: 13, padding: 16 }}>Loading editor...</div>}
       />
     </div>
   );
 }
 
 // ── Output panel ──────────────────────────────────────────────────────────────
-function OutputPanel({ result, testResults, activeTab, onTabChange }) {
+function OutputPanel({ busy, result, testResults, activeTab, onTabChange }) {
   const blockLabel = {
     color: '#a3acc2', fontSize: 10, fontWeight: 700,
     textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6,
@@ -575,8 +575,8 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
         {activeTab === 'output' && (
           <div>
             {!result ? (
-              <div style={{ color: '#3a4a5a', fontSize: 13 }}>
-                Run your code to see output here.
+              <div style={{ color: '#a3acc2', fontSize: 13 }}>
+                {busy ? 'Running your code...' : 'Run your code to see output here.'}
               </div>
             ) : (
               <>
@@ -648,8 +648,8 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
         {activeTab === 'tests' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {!testResults || testResults.length === 0 ? (
-              <div style={{ color: '#3a4a5a', fontSize: 13 }}>
-                Run tests to see results here.
+              <div style={{ color: '#a3acc2', fontSize: 13 }}>
+                {busy ? 'Running the tests...' : 'Run tests to see results here.'}
               </div>
             ) : (
               testResults.map((tc, i) => (
@@ -727,6 +727,19 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
 }
 
 // ── Main CodeEditor component ─────────────────────────────────────────────────
+// Phones and small tablets get one panel at a time instead of the side by side layout.
+const PHONE = '(max-width: 820px)';
+export function useIsPhone() {
+  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE);
+    const update = () => setPhone(mq.matches);
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return phone;
+}
+
 export default function CodeEditor({
   problem,          // { title, difficulty, description, examples, constraints, testCases, hints }
   onSubmit,         // async (code, langId, results) => { passed, total, xp, credits }
@@ -736,6 +749,8 @@ export default function CodeEditor({
   hideHints = false, // when true (Mock Interview), hints button/panel are not rendered at all. Odyssey omits this prop and keeps current behavior.
   mockInterview = false, // rendered inside the interview screen, so fill the parent instead of the window
   onBack,           // optional: when provided, a "Back" button is shown above the problem title
+  onAssist,         // optional: on a phone, opens the parent's hints panel (replaces the hint buttons here)
+  fill = mockInterview, // fill the parent instead of the whole window
 }) {
   // Function signature read from the problem's examples/test cases (or problem.signature).
   const sig = useMemo(() => getSignature(problem), [problem]);
@@ -757,6 +772,9 @@ export default function CodeEditor({
   const [isSolved, setIsSolved] = useState(false);
   const [leftW,       setLeftW]       = useState(40); // % width of problem panel
   const [splitV,      setSplitV]      = useState(60); // % height of editor
+  const phone = useIsPhone();
+  const [view, setView] = useState('problem'); // phone only: problem | code | results
+  const shown = (name) => !phone || view === name;
   const draggingH = useRef(false);
   const draggingV = useRef(false);
   const drafts    = useRef({}); // per-language code, so switching language never loses work
@@ -792,6 +810,7 @@ export default function CodeEditor({
     setIsSolved(!!saved?.isSolved);
     setShowSolution(false);
     setShowHint(false);
+    setView('problem');
     setResult(null);
     setTestResults(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -809,6 +828,7 @@ export default function CodeEditor({
   // ── Run code ─────────────────────────────────────────────────────────────
   const handleRun = async () => {
     setRunning(true);
+    setView('results'); setActiveOut('output');
     setResult(null);
     const start = Date.now();
     try {
@@ -842,7 +862,7 @@ export default function CodeEditor({
     }
     setRunning(true);
     setTestResults(null);
-    setActiveOut('tests');
+    setView('results'); setActiveOut('tests');
     try {
       const results = await runTestCases(code, langConfig, sig, testCases);
       setTestResults(results);
@@ -871,6 +891,7 @@ export default function CodeEditor({
 
     const submittedId = problem?.id;
     setSubmitting(true);
+    setView('results'); setActiveOut('tests');
     try {
       const results = testCases.length
         ? await runTestCases(code, langConfig, sig, testCases)
@@ -984,7 +1005,8 @@ export default function CodeEditor({
   return (
     <div style={{
       display:    'flex',
-      height:     mockInterview ? '100%' : '100vh', // the interview adds its own header and footer
+      flexDirection: phone ? 'column' : 'row',
+      height:     fill ? '100%' : phone ? '100dvh' : '100vh',
       background: '#0b0f1a',
       fontFamily: 'var(--font-ui)',
       overflow:   'hidden',
@@ -992,11 +1014,32 @@ export default function CodeEditor({
       position:   'relative',
     }}>
 
+      {/* ── Phone: Back and the three views ── */}
+      {phone && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 10px', borderBottom: '1px solid #273148', background: '#121828', flexShrink: 0 }}>
+          {onBack && <BackButton onClick={onBack} />}
+          <div role="tablist" aria-label="Views" style={{ flex: 1, display: 'flex', minWidth: 0 }}>
+            {[['problem', 'Problem'], ['code', 'Code'], ['results', 'Results']].map(([id, name]) => (
+              <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
+                style={{
+                  flex: 1, minWidth: 0, minHeight: 44, padding: '0 4px', background: 'transparent', border: 'none', cursor: 'pointer',
+                  borderBottom: `2px solid ${view === id ? '#35c4e6' : 'transparent'}`, color: view === id ? '#35c4e6' : '#a3acc2',
+                  fontSize: 14, fontWeight: 700, fontFamily: 'inherit',
+                }}>
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ── Left panel: Problem ── */}
       <div style={{
-        width:         `${leftW}%`,
+        width:         phone ? '100%' : `${leftW}%`,
+        flex:          phone ? 1 : undefined,
+        minHeight:     0,
         flexShrink:    0,
-        display:       'flex',
+        display:       shown('problem') ? 'flex' : 'none',
         flexDirection: 'column',
         borderRight:   '1px solid #273148',
         overflow:      'hidden',
@@ -1008,10 +1051,10 @@ export default function CodeEditor({
           background:   '#121828',
           flexShrink:   0,
         }}>
-          {onBack && (
+          {onBack && !phone && (
             <BackButton onClick={onBack} style={{ marginBottom: 10 }} />
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
             <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#eef1f8' }}>
               {problem?.title || 'Untitled Problem'}
             </h2>
@@ -1049,7 +1092,7 @@ export default function CodeEditor({
         {/* Problem body */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
           {/* Description */}
-          <p style={{ color: '#c9d1e2', fontSize: 14, lineHeight: 1.7, margin: '0 0 20px' }}>
+          <p style={{ color: '#c9d1e2', fontSize: 14, lineHeight: 1.7, margin: '0 0 20px', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
             {problem?.description || 'No description provided.'}
           </p>
 
@@ -1077,6 +1120,7 @@ export default function CodeEditor({
                 padding:      '12px 14px',
                 fontSize:     13,
                 fontFamily:   'var(--font-mono)',
+                overflowWrap: 'anywhere',
               }}>
                 <div style={{ marginBottom: 4 }}>
                   <span style={{ color: '#a3acc2' }}>Input: </span>
@@ -1116,6 +1160,7 @@ export default function CodeEditor({
       <div
         onMouseDown={() => { draggingH.current = true; }}
         style={{
+          display:    phone ? 'none' : 'block',
           width:      '5px',
           flexShrink: 0,
           cursor:     'col-resize',
@@ -1130,23 +1175,27 @@ export default function CodeEditor({
       {/* ── Right panel: Editor + Output ── */}
       <div
         id="right-panel"
-        style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+        // On a phone this box disappears, so the editor, the results and the buttons join the main column
+        style={phone ? { display: 'contents' } : { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
       >
         {/* Toolbar */}
         <div style={{
           display:        'flex',
           alignItems:     'center',
           justifyContent: 'space-between',
-          padding:        '8px 16px',
-          borderBottom:   '1px solid #273148',
+          padding:        phone ? '8px 10px calc(8px + env(safe-area-inset-bottom, 0px))' : '8px 16px',
+          order:          phone ? 9 : 0, // phone: the buttons stay at the bottom, always in reach
+          borderTop:      phone ? '1px solid #273148' : 'none',
+          borderBottom:   phone ? 'none' : '1px solid #273148',
           background:     '#121828',
           flexShrink:     0,
-          gap:            10,
+          gap:            phone ? 8 : 10,
           flexWrap:       'wrap',
         }}>
           {/* Language selector */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: phone ? 1 : undefined, minWidth: 0 }}>
             <select
+              aria-label="Language"
               value={langId}
               onChange={e => handleLangChange(e.target.value)}
               style={{
@@ -1154,7 +1203,9 @@ export default function CodeEditor({
                 border:       '1px solid #273148',
                 borderRadius: 8,
                 color:        '#eef1f8',
-                fontSize:     13,
+                fontSize:     phone ? 16 : 13, // below 16 an iPhone zooms in
+                width:        phone ? '100%' : 'auto',
+                minHeight:    phone ? 44 : 0,
                 padding:      '6px 10px',
                 cursor:       'pointer',
                 outline:      'none',
@@ -1167,8 +1218,15 @@ export default function CodeEditor({
               ))}
             </select>
           </div>
+          {phone && onAssist && (
+            <button type="button" onClick={onAssist}
+              style={{ minHeight: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #f2c14e66', background: '#f2c14e22', color: '#fbbf24', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>
+              Hints
+            </button>
+          )}
           <div
             style={{
+              display: phone && onAssist ? 'none' : 'block',
               color: '#35c4e6',
               fontWeight: 700,
               fontSize: 13,
@@ -1177,7 +1235,7 @@ export default function CodeEditor({
             {mockInterview && isSolved ? 'Solved' : `Attempt ${currentAttempt}/${MAX_ATTEMPTS}`}
           </div>
           {/* Actions */}
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end', width: phone ? '100%' : 'auto' }} className={phone ? 'ce-phone-actions' : undefined}>
             <button
               onClick={handleRun}
               disabled={running || submitting}
@@ -1215,7 +1273,7 @@ export default function CodeEditor({
             >
               Test
             </button>
-            {!hideHints && hints.length > 0 && (
+            {!hideHints && !(phone && onAssist) && hints.length > 0 && (
               <button
                 onClick={() => setShowHint(true)}
                 style={{
@@ -1232,7 +1290,7 @@ export default function CodeEditor({
                 Hints ({visibleHints.length}/2)
               </button>
             )}
-            {!hideHints && <button
+            {!hideHints && !(phone && onAssist) && <button
               onClick={() => {
                 if (solutionUnlocked) setShowSolution(true);
                 else showToast('Solution unlocks on Attempt #3.', 'warn');
@@ -1280,7 +1338,7 @@ export default function CodeEditor({
         </div>
 
         {/* Editor */}
-        <div style={{ height: `${splitV}%`, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div style={{ ...(phone ? { flex: 1, minHeight: 0 } : { height: `${splitV}%` }), display: shown('code') ? 'flex' : 'none', flexDirection: 'column', overflow: 'hidden' }}>
           <CodeEditorPane
             code={code}
             onChange={setCode}
@@ -1301,7 +1359,8 @@ export default function CodeEditor({
             <textarea
               value={stdin}
               onChange={e => setStdin(e.target.value)}
-              rows={2}
+              rows={phone ? 1 : 2}
+              aria-label="Custom input"
               placeholder={driven ? 'e.g. ' + defaultInputFor(problem) : 'Optional custom input...'}
               style={{
                 width:        '100%',
@@ -1310,7 +1369,7 @@ export default function CodeEditor({
                 border:       '1px solid #273148',
                 borderRadius: 6,
                 color:        '#a3acc2',
-                fontSize:     12,
+                fontSize:     phone ? 16 : 12,
                 fontFamily:   'var(--font-mono)',
                 padding:      '6px 10px',
                 outline:      'none',
@@ -1324,6 +1383,7 @@ export default function CodeEditor({
         <div
           onMouseDown={() => { draggingV.current = true; }}
           style={{
+            display:    phone ? 'none' : 'block',
             height:     '5px',
             flexShrink: 0,
             cursor:     'row-resize',
@@ -1335,8 +1395,9 @@ export default function CodeEditor({
         />
 
         {/* Output */}
-        <div style={{ flex: 1, overflow: 'hidden' }}>
+        <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: shown('results') ? 'block' : 'none' }}>
           <OutputPanel
+            busy={running || submitting}
             result={result}
             testResults={testResults}
             activeTab={activeOut}
@@ -1544,9 +1605,12 @@ export default function CodeEditor({
             exit={{   opacity: 0, y: 30 }}
             style={{
               position:     'fixed',
-              bottom:       24,
-              left:         '50%',
-              transform:    'translateX(-50%)',
+              bottom:       phone ? 130 : 24,
+              left:         0,
+              right:        0,
+              margin:       '0 auto', // centred this way because the animation uses transform
+              width:        'fit-content',
+              maxWidth:     'calc(100vw - 24px)',
               zIndex:       999,
               background:   toast.type === 'success' ? '#3ddc9722'
                           : toast.type === 'error'   ? '#ff6b6b22'
