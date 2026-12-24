@@ -17,9 +17,9 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth, analytics } from './firebase';
 import { logEvent } from 'firebase/analytics';
 import axios from 'axios';
-import API_BASE from './config';
+import API_BASE, { UNLOCK_AT, countSolved } from './config';
 import InstallBanner  from './components/InstallBanner';
-import MobileNav      from './components/MobileNav';
+import MobileNav, { BackButton } from './components/MobileNav';
 import FeedbackButton from './FeedbackButton';
 import GameFeel       from './components/GameFeel';
 import ProblemSolver from './ProblemSolver';
@@ -61,7 +61,7 @@ const ComingSoon = ({ name = 'Feature' }) => (
   <div style={{ minHeight: '100vh', background: '#0b0f1a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, fontFamily: 'var(--font-ui)', color: '#eef1f8' }}>
     <div style={{ fontSize: 48 }}>🚧</div>
     <h2 style={{ margin: 0, color: '#a78bfa' }}>{name}</h2>
-    <p style={{ color: '#a3acc2', margin: 0 }}>Coming soon — check back soon!</p>
+    <p style={{ color: '#a3acc2', margin: 0 }}>Coming soon. Check back later!</p>
   </div>
 );
 
@@ -127,6 +127,42 @@ const OnboardingGuard = ({ user, userData, children }) => {
     return <Navigate to="/onboarding" replace />;
   }
   return children;
+};
+
+// ─── Battle Zone Guard ────────────────────────────────────────────────────────
+// The same lock as on the world map, so a direct address or the phone menu cannot skip it.
+const ZoneGuard = ({ user, userData, name, children }) => {
+  const navigate = useNavigate();
+  const uid = user?.uid;
+  const openNow = countSolved(userData) >= UNLOCK_AT;
+  const [solved, setSolved] = useState(null); // null while checking
+  useEffect(() => {
+    if (!uid || openNow) return undefined;
+    let dead = false;
+    axios.get(`${API_BASE}/problems/progress/${uid}`)
+      .then((res) => { if (!dead) setSolved(countSolved(null, res.data?.progress)); })
+      .catch(() => { if (!dead) setSolved(0); });
+    return () => { dead = true; };
+  }, [uid, openNow]);
+
+  if (!user) return <Navigate to="/" replace />;
+  if (openNow || solved >= UNLOCK_AT) return children;
+  if (solved === null) return <PageLoader />;
+  const done = Math.max(solved, countSolved(userData)), left = UNLOCK_AT - done;
+  return (
+    <div style={{ minHeight: '100vh', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 20px 110px', color: '#eef1f8', fontFamily: 'var(--font-ui)' }}>
+      <BackButton to="/world" />
+      <div style={{ maxWidth: 460, margin: '14vh auto 0', padding: '32px 24px', textAlign: 'center', borderRadius: 16, border: '1px solid #273148', background: 'rgba(18, 24, 40, .92)' }}>
+        <div style={{ fontSize: 48 }} aria-hidden="true">🔒</div>
+        <h1 style={{ margin: '10px 0 8px', fontSize: 26, fontWeight: 800 }}>{name} is locked</h1>
+        <p style={{ margin: 0, color: '#a3acc2', fontSize: 15, lineHeight: 1.6 }}>Solve {left} more problem{left === 1 ? '' : 's'} to open it. You have {done} of {UNLOCK_AT}.</p>
+        <button type="button" onClick={() => navigate('/game')}
+          style={{ marginTop: 22, minHeight: 48, padding: '0 24px', border: 0, borderRadius: 12, cursor: 'pointer', fontSize: 15, fontWeight: 800, fontFamily: 'inherit', background: 'var(--app-accent)', color: 'var(--app-accent-ink)' }}>
+          Solve a problem
+        </button>
+      </div>
+    </div>
+  );
 };
 
 // ─── Skip Onboarding Button ───────────────────────────────────────────────────
@@ -494,17 +530,13 @@ const AppShell = () => {
               </Guard>
             }
           />
-          <Route path="/team-sim" element={<TeamSimulation user={user} userData={userData} setUserData={setUserData} />} />
+          <Route path="/team-sim" element={<ZoneGuard user={user} userData={userData} name="Team Sim"><TeamSimulation user={user} userData={userData} setUserData={setUserData} /></ZoneGuard>} />
           {/* ── Protected: Arena ── */}
           <Route
             path="/arena"
             element={
               <OnboardingGuard user={user} userData={userData}>
-                <Arena
-                  user={user}
-                  userData={userData}
-                  setUserData={setUserData}
-                />
+                <ZoneGuard user={user} userData={userData} name="The Arena"><Arena user={user} userData={userData} setUserData={setUserData} /></ZoneGuard>
               </OnboardingGuard>
             }
           />
@@ -528,9 +560,9 @@ const AppShell = () => {
             />
            }
          />
-         <Route path="/code-review" element={<CodeReviewBattle user={user} userData={userData} setUserData={setUserData} />} />
+         <Route path="/code-review" element={<ZoneGuard user={user} userData={userData} name="Code Review"><CodeReviewBattle user={user} userData={userData} setUserData={setUserData} /></ZoneGuard>} />
          <Route path="/ai-pilot"    element={<Navigate to="/code-review?mode=copilot" replace />} />
-         <Route path="/incident"    element={<IncidentResponse user={user} userData={userData} setUserData={setUserData} />} />
+         <Route path="/incident"    element={<ZoneGuard user={user} userData={userData} name="Incident"><IncidentResponse user={user} userData={userData} setUserData={setUserData} /></ZoneGuard>} />
           {/* ── Protected: Skills Profile ── */}
           <Route path="/skills" element={<Guard user={user}><LazySkillsProfile user={user} userData={userData} /></Guard>} />
 
@@ -540,8 +572,8 @@ const AppShell = () => {
             element={<Navigate to={user ? '/world' : '/'} replace />}
           />
           <Route path="/submissions" element={<Guard user={user}><SubmissionHistory user={user} userData={userData} /></Guard>} />
-          <Route path="/contest"     element={<Guard user={user}><WeeklyContest user={user} userData={userData} setUserData={setUserData} /></Guard>} />
-          <Route path="/contest/:contestId" element={<Guard user={user}><WeeklyContest user={user} userData={userData} setUserData={setUserData} /></Guard>} />
+          <Route path="/contest"     element={<ZoneGuard user={user} userData={userData} name="Weekly Contest"><WeeklyContest user={user} userData={userData} setUserData={setUserData} /></ZoneGuard>} />
+          <Route path="/contest/:contestId" element={<ZoneGuard user={user} userData={userData} name="Weekly Contest"><WeeklyContest user={user} userData={userData} setUserData={setUserData} /></ZoneGuard>} />
           {/* Assessment Portal — both cases for URL safety */}
           <Route path="/Assessment/:assessmentId" element={<Guard user={user}><AssessmentPortal user={user} userData={userData} setUserData={setUserData} /></Guard>} />
           <Route path="/assessment-portal/:assessmentId" element={<Guard user={user}><AssessmentPortal user={user} userData={userData} setUserData={setUserData} /></Guard>} />
