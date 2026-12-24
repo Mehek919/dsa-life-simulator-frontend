@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
@@ -30,7 +31,7 @@ const CONFIGS = {
   meta:      { company:'Meta',      logo:'🌐', color:'#0081fb', duration:35, desc:'Speed + graphs + DP problems'             },
   microsoft: { company:'Microsoft', logo:'🪟', color:'#00a4ef', duration:45, desc:'Collaborative + communication focused'    },
   apple:     { company:'Apple',     logo:'🍎', color:'#a2aaad', duration:45, desc:'Elegant production-quality code'          },
-  general:   { company:'General',   logo:'💻', color:'#a855f7', duration:60, desc:'Mixed difficulty fundamentals'            },
+  general:   { company:'General',   logo:'💻', color:'#a78bfa', duration:60, desc:'Mixed difficulty fundamentals'            },
   oracle:      { company:'Oracle',     logo:'🗄️', color:'#f2564b', duration:60, desc:'Medium coding + design, Java/SQL fundamentals' },
   adobe:       { company:'Adobe',      logo:'🎨', color:'#ff5a4f', duration:60, desc:'DSA first, then core CS and design' },
   salesforce:  { company:'Salesforce', logo:'☁️', color:'#2fa8f0', duration:60, desc:'Technical skill + quality + company values' },
@@ -148,18 +149,18 @@ function VoiceInterview({ chatMsgs, chatLoading, chatEndRef, askInterviewer, set
   };
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100%', background:'#0a0a14' }}>
-      <div style={{ padding:'14px 24px', borderBottom:'1px solid #1e2a3a', background:'#0d1117', flexShrink:0 }}>
+    <div style={{ display:'flex', flexDirection:'column', height:'100%', background:'#0b0f1a' }}>
+      <div style={{ padding:'14px 24px', borderBottom:'1px solid #273148', background:'#121828', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:8 }}>
           <span style={{ background:'#ec489922', border:'1px solid #ec489944', borderRadius:12, padding:'2px 10px', color:'#ec4899', fontSize:10, fontWeight:700 }}>
-            🎤 VOICE INTERVIEW
+            VOICE INTERVIEW
           </span>
-          <span style={{ color:'#555', fontSize:11 }}>
+          <span style={{ color:'#a3acc2', fontSize:11 }}>
             Speak your answers — AI listens and responds aloud.
           </span>
           {!supported && (
-            <span style={{ color:'#ff4d4d', fontSize:11 }}>
-              ⚠ Not supported. Use Chrome.
+            <span style={{ color:'#ff6b6b', fontSize:11 }}>
+              Not supported. Use Chrome.
             </span>
           )}
         </div>
@@ -167,10 +168,10 @@ function VoiceInterview({ chatMsgs, chatLoading, chatEndRef, askInterviewer, set
 
       <div style={{ flex:1, overflowY:'auto', padding:'16px 24px', display:'flex', flexDirection:'column', gap:10 }}>
         {chatMsgs.length === 0 && !chatLoading && (
-          <div style={{ color:'#333', fontSize:13, textAlign:'center', padding:40 }}>
-            🎤 Press the mic button below to start speaking.
+          <div style={{ color:'#a3acc2', fontSize:13, textAlign:'center', padding:40 }}>
+            Press the mic button below to start speaking.
             <br />
-            <span style={{ fontSize:11, color:'#2a3645' }}>
+            <span style={{ fontSize:11, color:'#273148' }}>
               The AI will ask questions and read them aloud.
             </span>
           </div>
@@ -182,18 +183,18 @@ function VoiceInterview({ chatMsgs, chatLoading, chatEndRef, askInterviewer, set
             style={{
               alignSelf:m.role === 'candidate' ? 'flex-end' : 'flex-start',
               maxWidth:'75%',
-              background:m.role === 'candidate' ? '#ec489911' : '#1e2a3a',
-              border:`1px solid ${m.role === 'candidate' ? '#ec489944' : '#2a3645'}`,
+              background:m.role === 'candidate' ? '#ec489911' : '#273148',
+              border:`1px solid ${m.role === 'candidate' ? '#ec489944' : '#273148'}`,
               borderRadius:m.role === 'candidate' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
               padding:'10px 14px',
-              color:m.role === 'candidate' ? '#fbcfe8' : '#c8c8c8',
+              color:m.role === 'candidate' ? '#fbcfe8' : '#c9d1e2',
               fontSize:13,
               lineHeight:1.7,
             }}
           >
             {m.role === 'interviewer' && (
               <div style={{ color:'#ec4899', fontSize:10, fontWeight:700, marginBottom:4 }}>
-                🔊 AI RECRUITER
+                AI RECRUITER
               </div>
             )}
             {m.text}
@@ -201,8 +202,8 @@ function VoiceInterview({ chatMsgs, chatLoading, chatEndRef, askInterviewer, set
         ))}
 
         {chatLoading && (
-          <div style={{ color:'#555', fontSize:12, fontStyle:'italic' }}>
-            🎤 AI is responding...
+          <div style={{ color:'#a3acc2', fontSize:12 }}>
+            AI is responding...
           </div>
         )}
 
@@ -211,7 +212,7 @@ function VoiceInterview({ chatMsgs, chatLoading, chatEndRef, askInterviewer, set
 
       {transcript && (
         <div style={{ padding:'8px 24px', background:'#ec489908', borderTop:'1px solid #ec489922' }}>
-          <span style={{ color:'#ec4899', fontSize:11, fontStyle:'italic' }}>
+          <span style={{ color:'#ec4899', fontSize:11 }}>
             🎤 "{transcript}"
           </span>
         </div>
@@ -219,8 +220,8 @@ function VoiceInterview({ chatMsgs, chatLoading, chatEndRef, askInterviewer, set
 
       <div style={{
         padding:'20px 24px',
-        borderTop:'1px solid #1e2a3a',
-        background:'#0d1117',
+        borderTop:'1px solid #273148',
+        background:'#121828',
         display:'flex',
         alignItems:'center',
         justifyContent:'center',
@@ -236,21 +237,21 @@ function VoiceInterview({ chatMsgs, chatLoading, chatEndRef, askInterviewer, set
             width:72,
             height:72,
             borderRadius:'50%',
-            background:listening ? '#ff4d4d' : '#ec4899',
+            background:listening ? '#ff6b6b' : '#ec4899',
             border:listening ? '3px solid #ff8080' : '3px solid #ec489966',
             cursor:'pointer',
             fontSize:28,
             display:'flex',
             alignItems:'center',
             justifyContent:'center',
-            boxShadow:listening ? '0 0 30px #ff4d4d66' : '0 0 20px #ec489944',
+            boxShadow:listening ? '0 0 30px #ff6b6b66' : '0 0 20px #ec489944',
             opacity:chatLoading || !supported ? 0.4 : 1,
           }}
         >
           {listening ? '⏹' : '🎤'}
         </motion.button>
 
-        <div style={{ color:'#555', fontSize:12 }}>
+        <div style={{ color:'#a3acc2', fontSize:12 }}>
           {chatLoading ? 'AI is responding...' : listening ? 'Listening — tap to stop' : 'Tap to speak'}
         </div>
       </div>
@@ -289,26 +290,8 @@ function CompanySelector({ onStart, error }) {
     { id:'distributed-systems', icon:'🌐', label:'Distributed Sys', desc:'CAP + sharding', tier:'Staff' },
   ];
 
-  const typeColors = {
-    'recruiter-call':'#38d9a9',
-    'management-round':'#f97316',
-    coding:'#a855f7',
-    'system-design':'#38bdf8',
-    behavioral:'#f59e0b',
-    'technical-screening':'#10b981',
-    frontend:'#f472b6',
-    'ai-fluency':'#a78bfa',
-    personalized:'#f59e0b',
-    voice:'#ec4899',
-    autonomous:'#00c896',
-    'ai-native':'#06b6d4',
-    'db-debug':'#06b6d4',
-    'api-integration':'#f97316',
-    'cloud-arch':'#8b5cf6',
-    'distributed-systems':'#ec4899',
-  };
 
-  const activeColor = typeColors[interviewType] || config.color;
+  const activeColor = '#a78bfa';
   const selectedType = TYPES.find(t => t.id === interviewType) || TYPES[0];
 
   const toggleTopic = (t) => {
@@ -359,7 +342,7 @@ function CompanySelector({ onStart, error }) {
             radial-gradient(circle at 50% 90%, rgba(168,85,247,.18), transparent 35%),
             linear-gradient(180deg, #050611 0%, #070816 45%, #03040a 100%);
           color: #eef2ff;
-          font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          font-family: var(--font-ui);
           padding: 28px;
           overflow: hidden;
           position: relative;
@@ -449,7 +432,7 @@ function CompanySelector({ onStart, error }) {
         }
 
         .mi-sub {
-          color: #94a3b8;
+          color: #a3acc2;
           max-width: 620px;
           font-size: 14px;
           line-height: 1.7;
@@ -477,7 +460,7 @@ function CompanySelector({ onStart, error }) {
         }
 
         .mi-stat small {
-          color: #64748b;
+          color: #a3acc2;
           font-size: 10px;
           text-transform: uppercase;
           letter-spacing: .08em;
@@ -541,7 +524,7 @@ function CompanySelector({ onStart, error }) {
           padding: 14px;
           background: rgba(15,23,42,.7);
           border: 1px solid rgba(148,163,184,.13);
-          color: #94a3b8;
+          color: #a3acc2;
           cursor: pointer;
           text-align: left;
           position: relative;
@@ -575,7 +558,7 @@ function CompanySelector({ onStart, error }) {
 
         .mi-type-desc {
           font-size: 10px;
-          color: #64748b;
+          color: #a3acc2;
           line-height: 1.4;
         }
 
@@ -627,7 +610,7 @@ function CompanySelector({ onStart, error }) {
 
         .mi-company-time {
           font-size: 10px;
-          color: #64748b;
+          color: #a3acc2;
           margin-top: 3px;
         }
 
@@ -651,7 +634,7 @@ function CompanySelector({ onStart, error }) {
         .mi-chip {
           border: 1px solid rgba(148,163,184,.14);
           background: rgba(15,23,42,.72);
-          color: #94a3b8;
+          color: #a3acc2;
           border-radius: 999px;
           padding: 8px 12px;
           font-size: 11px;
@@ -726,7 +709,7 @@ function CompanySelector({ onStart, error }) {
 
         .mi-feature-box p {
           margin: 0;
-          color: #94a3b8;
+          color: #a3acc2;
           font-size: 12px;
           line-height: 1.7;
         }
@@ -791,7 +774,7 @@ function CompanySelector({ onStart, error }) {
             initial={{ opacity:0, y:22 }}
             animate={{ opacity:1, y:0 }}
           >
-            <div className="mi-badge">🎯 AI Interview Chamber</div>
+            <div className="mi-badge">AI Interview Chamber</div>
             <h1 className="mi-title">
               Crack the <span>{selectedType.label}</span> round.
             </h1>
@@ -903,7 +886,7 @@ function CompanySelector({ onStart, error }) {
             {interviewType === 'personalized' && (
               <>
                 <div className="mi-feature-box">
-                  <h3>📄 JD Scanner Mode</h3>
+                  <h3>JD Scanner Mode</h3>
                   <p>Paste a job description. The AI will turn it into a role-specific interview with targeted questions.</p>
                 </div>
 
@@ -937,8 +920,8 @@ function CompanySelector({ onStart, error }) {
                     }}
                   />
                   <div>
-                    <b>{jdLoading ? 'Reading file...' : jdFile ? `✓ ${jdFile.name}` : '📎 Upload JD file'}</b>
-                    <div style={{ color:'#64748b', fontSize:11, marginTop:3 }}>
+                    <b>{jdLoading ? 'Reading file...' : jdFile ? `✓ ${jdFile.name}` : 'Upload JD file'}</b>
+                    <div style={{ color:'#a3acc2', fontSize:11, marginTop:3 }}>
                       TXT works directly. PDF/DOC should also be pasted.
                     </div>
                   </div>
@@ -964,8 +947,8 @@ function CompanySelector({ onStart, error }) {
             {interviewType === 'coding' && (
               <button className="mi-toggle" onClick={() => setRealWorld(r => !r)}>
                 <div>
-                  <b>🌍 Real-World Mode</b>
-                  <div style={{ color:'#64748b', fontSize:11, marginTop:3 }}>
+                  <b>Real-World Mode</b>
+                  <div style={{ color:'#a3acc2', fontSize:11, marginTop:3 }}>
                     Fresh company-style problems generated on demand.
                   </div>
                 </div>
@@ -975,15 +958,15 @@ function CompanySelector({ onStart, error }) {
 
             <button className="mi-toggle" onClick={() => setAiAssistEnabled(a => !a)}>
               <div>
-                <b>✨ AI-Assisted IDE</b>
-                <div style={{ color:'#64748b', fontSize:11, marginTop:3 }}>
+                <b>AI-Assisted IDE</b>
+                <div style={{ color:'#a3acc2', fontSize:11, marginTop:3 }}>
                   AI usage gets tracked in the final report.
                 </div>
               </div>
               <div className={`mi-switch ${aiAssistEnabled ? 'on' : ''}`}><i /></div>
             </button>
 
-            {error && <div className="mi-error">⚠ {error}</div>}
+            {error && <div className="mi-error">{error}</div>}
 
             <button
               className="mi-start"
@@ -993,8 +976,8 @@ function CompanySelector({ onStart, error }) {
               {starting
                 ? '⏳ Building interview room...'
                 : interviewType === 'personalized' && jdText.length < 50
-                  ? '📄 Paste job description first'
-                  : `🚀 Start ${selectedType.label} Interview`}
+                  ? 'Paste job description first'
+                  : `Start ${selectedType.label} Interview`}
             </button>
           </div>
 
@@ -1024,12 +1007,12 @@ function CompanySelector({ onStart, error }) {
                   fontSize:12,
                 }}
               >
-                <span style={{ color:'#64748b', fontWeight:800 }}>{k}</span>
+                <span style={{ color:'#a3acc2', fontWeight:800 }}>{k}</span>
                 <span style={{ color:'#e2e8f0', fontWeight:900, textAlign:'right' }}>{v}</span>
               </div>
             ))}
             <div className="mi-feature-box" style={{ marginTop:18, marginBottom:0 }}>
-             <h3>🛡️ Interview Protocol</h3>
+             <h3>Interview Protocol</h3>
               <p>
               Your session will track timer, answers, AI usage, problem progress,
               and final hiring-readiness score.
@@ -1070,7 +1053,7 @@ function MotivationCard({ breakdown = [], pct, displayColor }) {
       <div style={{ color: displayColor, fontSize: 13, fontWeight: 800, marginBottom: 6 }}>
         {headline}
       </div>
-      <div style={{ color: '#999', fontSize: 12, lineHeight: 1.6 }}>
+      <div style={{ color: '#a3acc2', fontSize: 12, lineHeight: 1.6 }}>
         {subtext}
       </div>
     </div>
@@ -1104,23 +1087,22 @@ function InterviewResult({ result, company, onRedo, onHome }) {
   useEffect(() => { followUpEndRef.current?.scrollIntoView({ behavior:'smooth' }); }, [followUpMsgs]);
 
   const grade      = result.pct >= 80 ? 'A' : result.pct >= 60 ? 'B' : result.pct >= 40 ? 'C' : 'D';
-  const gradeColor = result.pct >= 80 ? '#00c896' : result.pct >= 60 ? '#f5c542' : result.pct >= 40 ? '#1a73e8' : '#ff4d4d';
+  const gradeColor = result.pct >= 80 ? '#3ddc97' : result.pct >= 60 ? '#f2c14e' : result.pct >= 40 ? '#35c4e6' : '#ff6b6b';
   const breakdown  = result.problemBreakdown || [];
-  const diffColors = { Easy:'#00c896', Medium:'#f5c542', Hard:'#ff4d4d' };
+  const diffColors = { Easy:'#3ddc97', Medium:'#f2c14e', Hard:'#ff6b6b' };
   const statusIcon  = { solved:'✓', attempted:'✗', skipped:'⊘' };
-  const statusColor = { solved:'#00c896', attempted:'#ff4d4d', skipped:'#555' };
-  const typeColors  = { 'technical-screening':'#10b981', frontend:'#f472b6', 'ai-fluency':'#a78bfa', personalized:'#f59e0b', voice:'#ec4899', 'system-design':'#1a73e8', behavioral:'#f59e0b', autonomous:'#00c896', 'ai-native':'#06b6d4', 'db-debug':'#06b6d4', 'api-integration':'#f97316', 'cloud-arch':'#8b5cf6', 'distributed-systems':'#ec4899' };
-  const displayColor = typeColors[result.interviewType] || config.color;
+  const statusColor = { solved:'#3ddc97', attempted:'#ff6b6b', skipped:'#555' };
+  const displayColor = '#a78bfa';
 
   return (
-    <div style={{ minHeight:'100vh', background:'#0a0a14', display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'40px 16px', fontFamily:'Arial, sans-serif', overflowY:'auto' }}>
+    <div style={{ minHeight:'100vh', background:'#0b0f1a', display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'40px 16px', fontFamily:'var(--font-ui)', overflowY:'auto' }}>
       <motion.div initial={{ opacity:0, scale:0.9 }} animate={{ opacity:1, scale:1 }}
-        style={{ background:'#0d1117', border:`1px solid ${displayColor}44`, borderRadius:20, padding:'40px', maxWidth:700, width:'100%', boxShadow:`0 0 40px ${displayColor}22` }}
+        style={{ background:'#121828', border:`1px solid ${displayColor}44`, borderRadius:20, padding:'40px', maxWidth:700, width:'100%', boxShadow:`0 0 40px ${displayColor}22` }}
       >
         <div style={{ textAlign:'center', marginBottom:28 }}>
           <div style={{ fontSize:56, marginBottom:8 }}>{config.logo}</div>
-          <h2 style={{ margin:'0 0 4px', color:'#e8e8e8', fontSize:24, fontWeight:900 }}>{config.company} Interview Complete</h2>
-          <p style={{ color:'#555', margin:0, fontSize:14 }}>Here's how you performed</p>
+          <h2 style={{ margin:'0 0 4px', color:'#eef1f8', fontSize:24, fontWeight:900 }}>{config.company} Interview Complete</h2>
+          <p style={{ color:'#a3acc2', margin:0, fontSize:14 }}>Here's how you performed</p>
         </div>
 
         <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:24, marginBottom:28, flexWrap:'wrap' }}>
@@ -1132,13 +1114,13 @@ function InterviewResult({ result, company, onRedo, onHome }) {
           </motion.div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8 }}>
             {[
-              { label:'Solved', value:`${result.solvedCount}/${result.totalProbs||2}`, color:'#00c896' },
-              { label:'Score',  value:`${result.totalScore}/${result.maxScore}`,       color:'#a855f7' },
+              { label:'Solved', value:`${result.solvedCount}/${result.totalProbs||2}`, color:'#3ddc97' },
+              { label:'Score',  value:`${result.totalScore}/${result.maxScore}`,       color:'#a78bfa' },
               { label:'Grade',  value:grade,                                           color:gradeColor },
             ].map(s => (
-              <div key={s.label} style={{ background:'#060910', border:'1px solid #1e2a3a', borderRadius:10, padding:'10px 14px', textAlign:'center' }}>
+              <div key={s.label} style={{ background:'#0b0f1a', border:'1px solid #273148', borderRadius:10, padding:'10px 14px', textAlign:'center' }}>
                 <div style={{ color:s.color, fontSize:18, fontWeight:900 }}>{s.value}</div>
-                <div style={{ color:'#444', fontSize:9, marginTop:2 }}>{s.label}</div>
+                <div style={{ color:'#a3acc2', fontSize:9, marginTop:2 }}>{s.label}</div>
               </div>
             ))}
           </div>
@@ -1146,17 +1128,17 @@ function InterviewResult({ result, company, onRedo, onHome }) {
 
         {breakdown.length > 0 && (
           <div style={{ marginBottom:24 }}>
-            <div style={{ color:displayColor, fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:12 }}>📊 Problem Breakdown</div>
+            <div style={{ color:displayColor, fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:12 }}>Problem Breakdown</div>
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
               {breakdown.map((p, i) => (
                 <motion.div key={p.id} initial={{ opacity:0, x:-10 }} animate={{ opacity:1, x:0 }} transition={{ delay:0.1*i }}
-                  style={{ background:p.status==='solved'?'#00c89608':p.status==='attempted'?'#ff4d4d08':'#0d1117', border:`1px solid ${statusColor[p.status]}33`, borderRadius:12, padding:'14px 16px' }}
+                  style={{ background:p.status==='solved'?'#3ddc9708':p.status==='attempted'?'#ff6b6b08':'#121828', border:`1px solid ${statusColor[p.status]}33`, borderRadius:12, padding:'14px 16px' }}
                 >
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
                     <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                       <span style={{ color:statusColor[p.status], fontSize:16, fontWeight:900 }}>{statusIcon[p.status]}</span>
-                      <span style={{ color:'#e8e8e8', fontSize:13, fontWeight:700 }}>{p.title}</span>
-                      <span style={{ background:(diffColors[p.difficulty]||'#888')+'22', border:`1px solid ${(diffColors[p.difficulty]||'#888')}44`, color:diffColors[p.difficulty]||'#888', borderRadius:12, padding:'1px 8px', fontSize:10, fontWeight:700 }}>{p.difficulty}</span>
+                      <span style={{ color:'#eef1f8', fontSize:13, fontWeight:700 }}>{p.title}</span>
+                      <span style={{ background:(diffColors[p.difficulty]||'#888')+'22', border:`1px solid ${(diffColors[p.difficulty]||'#888')}44`, color:diffColors[p.difficulty]||'#a3acc2', borderRadius:12, padding:'1px 8px', fontSize:10, fontWeight:700 }}>{p.difficulty}</span>
                     </div>
                     <span style={{ color:statusColor[p.status], fontSize:11, fontWeight:700, textTransform:'uppercase' }}>{p.status}</span>
                   </div>
@@ -1167,17 +1149,17 @@ function InterviewResult({ result, company, onRedo, onHome }) {
                       { label:'Time',     value:`${p.timeSpentMin}m`,               icon:'⏱' },
                       { label:'Points',   value:p.score,                            icon:'⭐' },
                     ].map(s => (
-                      <div key={s.label} style={{ background:'#060910', borderRadius:6, padding:'6px 8px', textAlign:'center' }}>
-                        <div style={{ fontSize:12, color:'#e8e8e8', fontWeight:700 }}>{s.icon} {s.value}</div>
-                        <div style={{ color:'#444', fontSize:8, marginTop:1 }}>{s.label}</div>
+                      <div key={s.label} style={{ background:'#0b0f1a', borderRadius:6, padding:'6px 8px', textAlign:'center' }}>
+                        <div style={{ fontSize:12, color:'#eef1f8', fontWeight:700 }}>{s.icon} {s.value}</div>
+                        <div style={{ color:'#a3acc2', fontSize:8, marginTop:1 }}>{s.label}</div>
                       </div>
                     ))}
                   </div>
                   {(p.plagiarismFlag || p.tabSwitches > 3 || p.pasteCount > 2) && (
                     <div style={{ marginTop:8, display:'flex', gap:8, flexWrap:'wrap' }}>
-                      {p.tabSwitches > 3 && <span style={{ background:'#f5c54222', border:'1px solid #f5c54244', borderRadius:6, padding:'2px 8px', color:'#f5c542', fontSize:10, fontWeight:600 }}>⚠ {p.tabSwitches} tab switches</span>}
-                      {p.pasteCount > 2 && <span style={{ background:'#f5c54222', border:'1px solid #f5c54244', borderRadius:6, padding:'2px 8px', color:'#f5c542', fontSize:10, fontWeight:600 }}>📋 {p.pasteCount} paste events</span>}
-                      {p.plagiarismFlag && <span style={{ background:'#ff4d4d22', border:'1px solid #ff4d4d44', borderRadius:6, padding:'2px 8px', color:'#ff4d4d', fontSize:10, fontWeight:600 }}>🚩 Code similarity flagged</span>}
+                      {p.tabSwitches > 3 && <span style={{ background:'#f2c14e22', border:'1px solid #f2c14e44', borderRadius:6, padding:'2px 8px', color:'#f2c14e', fontSize:10, fontWeight:600 }}>{p.tabSwitches} tab switches</span>}
+                      {p.pasteCount > 2 && <span style={{ background:'#f2c14e22', border:'1px solid #f2c14e44', borderRadius:6, padding:'2px 8px', color:'#f2c14e', fontSize:10, fontWeight:600 }}>{p.pasteCount} paste events</span>}
+                      {p.plagiarismFlag && <span style={{ background:'#ff6b6b22', border:'1px solid #ff6b6b44', borderRadius:6, padding:'2px 8px', color:'#ff6b6b', fontSize:10, fontWeight:600 }}>Code similarity flagged</span>}
                     </div>
                   )}
                 </motion.div>
@@ -1187,9 +1169,9 @@ function InterviewResult({ result, company, onRedo, onHome }) {
         )}
 
         {result.feedback && (
-          <div style={{ background:'#1a73e811', border:'1px solid #1a73e833', borderRadius:12, padding:'14px 16px', marginBottom:24 }}>
-            <div style={{ color:'#1a73e8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:8 }}>🤖 AI Feedback</div>
-            <div style={{ color:'#c8c8c8', fontSize:12, lineHeight:1.7 }}>{result.feedback}</div>
+          <div style={{ background:'#35c4e611', border:'1px solid #35c4e633', borderRadius:12, padding:'14px 16px', marginBottom:24 }}>
+            <div style={{ color:'#35c4e6', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:8 }}>AI Feedback</div>
+            <div style={{ color:'#c9d1e2', fontSize:12, lineHeight:1.7 }}>{result.feedback}</div>
           </div>
         )}
 
@@ -1213,31 +1195,31 @@ function InterviewResult({ result, company, onRedo, onHome }) {
         )}
 
         {result.aiUsageLog && result.aiUsageLog.length > 0 && (
-          <div style={{ background:'#1a73e811', border:'1px solid #1a73e833', borderRadius:12, padding:'14px 16px', marginBottom:24 }}>
-            <div style={{ color:'#1a73e8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:10 }}>✨ AI Usage Report</div>
+          <div style={{ background:'#35c4e611', border:'1px solid #35c4e633', borderRadius:12, padding:'14px 16px', marginBottom:24 }}>
+            <div style={{ color:'#35c4e6', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:10 }}>AI Usage Report</div>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8, marginBottom:12 }}>
               {[
-                { label:'Total Requests', value:result.aiUsageLog.length,                                       color:'#1a73e8' },
-                { label:'Accepted',       value:result.aiUsageLog.filter(l => l.accepted).length,               color:'#00c896' },
-                { label:'Chat Questions', value:result.aiUsageLog.filter(l => l.type === 'chat').length,         color:'#a855f7' },
+                { label:'Total Requests', value:result.aiUsageLog.length,                                       color:'#35c4e6' },
+                { label:'Accepted',       value:result.aiUsageLog.filter(l => l.accepted).length,               color:'#3ddc97' },
+                { label:'Chat Questions', value:result.aiUsageLog.filter(l => l.type === 'chat').length,         color:'#a78bfa' },
               ].map(s => (
-                <div key={s.label} style={{ background:'#060910', borderRadius:8, padding:'8px 10px', textAlign:'center' }}>
+                <div key={s.label} style={{ background:'#0b0f1a', borderRadius:8, padding:'8px 10px', textAlign:'center' }}>
                   <div style={{ color:s.color, fontSize:16, fontWeight:900 }}>{s.value}</div>
-                  <div style={{ color:'#444', fontSize:9, marginTop:2 }}>{s.label}</div>
+                  <div style={{ color:'#a3acc2', fontSize:9, marginTop:2 }}>{s.label}</div>
                 </div>
               ))}
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
               {result.aiUsageLog.slice(0, 5).map((entry, i) => (
-                <div key={i} style={{ background:'#060910', borderRadius:8, padding:'8px 10px', display:'flex', alignItems:'flex-start', gap:8 }}>
+                <div key={i} style={{ background:'#0b0f1a', borderRadius:8, padding:'8px 10px', display:'flex', alignItems:'flex-start', gap:8 }}>
                   <span style={{ fontSize:12, flexShrink:0 }}>{entry.type==='completion'?'⚡':'💬'}</span>
                   <div style={{ flex:1, minWidth:0 }}>
-                    <div style={{ color:'#666', fontSize:10, marginBottom:2 }}>{entry.type==='completion'?'Completion request':entry.prompt}</div>
-                    <div style={{ color:'#444', fontSize:9 }}>{new Date(entry.timestamp).toLocaleTimeString()} {entry.accepted && <span style={{ color:'#00c896' }}>• Used</span>}</div>
+                    <div style={{ color:'#a3acc2', fontSize:10, marginBottom:2 }}>{entry.type==='completion'?'Completion request':entry.prompt}</div>
+                    <div style={{ color:'#a3acc2', fontSize:9 }}>{new Date(entry.timestamp).toLocaleTimeString()} {entry.accepted && <span style={{ color:'#3ddc97' }}>• Used</span>}</div>
                   </div>
                 </div>
               ))}
-              {result.aiUsageLog.length > 5 && <div style={{ color:'#444', fontSize:10, textAlign:'center' }}>+{result.aiUsageLog.length - 5} more interactions</div>}
+              {result.aiUsageLog.length > 5 && <div style={{ color:'#a3acc2', fontSize:10, textAlign:'center' }}>+{result.aiUsageLog.length - 5} more interactions</div>}
             </div>
           </div>
         )}
@@ -1250,8 +1232,8 @@ function InterviewResult({ result, company, onRedo, onHome }) {
             onClick={() => setFollowUpOpen(o => !o)}
             style={{
               width:'100%',
-              background:followUpOpen ? `${displayColor}11` : '#060910',
-              border:`1px solid ${followUpOpen ? displayColor + '44' : '#1e2a3a'}`,
+              background:followUpOpen ? `${displayColor}11` : '#0b0f1a',
+              border:`1px solid ${followUpOpen ? displayColor + '44' : '#273148'}`,
               borderRadius:12,
               padding:'12px 16px',
               cursor:'pointer',
@@ -1264,15 +1246,15 @@ function InterviewResult({ result, company, onRedo, onHome }) {
             <div style={{ display:'flex', alignItems:'center', gap:10 }}>
               <span style={{ fontSize:18 }}>💬</span>
               <div style={{ textAlign:'left' }}>
-                <div style={{ color:followUpOpen ? displayColor : '#e8e8e8', fontSize:13, fontWeight:700 }}>
+                <div style={{ color:followUpOpen ? displayColor : '#eef1f8', fontSize:13, fontWeight:700 }}>
                   Follow-up Chat
                 </div>
-                <div style={{ color:'#555', fontSize:10, marginTop:1 }}>
+                <div style={{ color:'#a3acc2', fontSize:10, marginTop:1 }}>
                   Ask the AI coach about your feedback or weak areas
                 </div>
               </div>
             </div>
-            <span style={{ color:'#555', fontSize:12 }}>{followUpOpen ? '▲' : '▼'}</span>
+            <span style={{ color:'#a3acc2', fontSize:12 }}>{followUpOpen ? '▲' : '▼'}</span>
           </button>
 
           {followUpOpen && (
@@ -1280,7 +1262,7 @@ function InterviewResult({ result, company, onRedo, onHome }) {
               border:`1px solid ${displayColor}33`,
               borderTop:'none',
               borderRadius:'0 0 12px 12px',
-              background:'#060910',
+              background:'#0b0f1a',
               overflow:'hidden',
             }}>
               <div style={{
@@ -1292,7 +1274,7 @@ function InterviewResult({ result, company, onRedo, onHome }) {
                 gap:8,
               }}>
                 {followUpMsgs.length === 0 && (
-                  <div style={{ color:'#333', fontSize:12, textAlign:'center', padding:16 }}>
+                  <div style={{ color:'#a3acc2', fontSize:12, textAlign:'center', padding:16 }}>
                     Ask anything about your performance — "Why did I fail test cases?", "What should I study?", "Walk me through the optimal solution"
                   </div>
                 )}
@@ -1303,11 +1285,11 @@ function InterviewResult({ result, company, onRedo, onHome }) {
                     style={{
                       alignSelf:m.role === 'user' ? 'flex-end' : 'flex-start',
                       maxWidth:'85%',
-                      background:m.role === 'user' ? `${displayColor}18` : '#1e2a3a',
-                      border:`1px solid ${m.role === 'user' ? displayColor + '33' : '#2a3645'}`,
+                      background:m.role === 'user' ? `${displayColor}18` : '#273148',
+                      border:`1px solid ${m.role === 'user' ? displayColor + '33' : '#273148'}`,
                       borderRadius:m.role === 'user' ? '14px 14px 4px 14px' : '14px 14px 14px 4px',
                       padding:'8px 12px',
-                      color:m.role === 'user' ? '#e8e8e8' : '#c8c8c8',
+                      color:m.role === 'user' ? '#eef1f8' : '#c9d1e2',
                       fontSize:12,
                       lineHeight:1.6,
                     }}
@@ -1320,7 +1302,7 @@ function InterviewResult({ result, company, onRedo, onHome }) {
                         marginBottom:3,
                         textTransform:'uppercase',
                       }}>
-                        🎓 AI Coach
+                        AI Coach
                       </div>
                     )}
                     {m.text}
@@ -1328,15 +1310,15 @@ function InterviewResult({ result, company, onRedo, onHome }) {
                 ))}
 
                 {followUpLoading && (
-                  <div style={{ color:'#555', fontSize:12, fontStyle:'italic' }}>
-                    🎓 Coach is thinking...
+                  <div style={{ color:'#a3acc2', fontSize:12 }}>
+                    Coach is thinking...
                   </div>
                 )}
 
                 <div ref={followUpEndRef} />
               </div>
 
-              <div style={{ padding:'8px 12px', borderTop:'1px solid #1e2a3a', display:'flex', gap:6 }}>
+              <div style={{ padding:'8px 12px', borderTop:'1px solid #273148', display:'flex', gap:6 }}>
                 <input
                   value={followUpInput}
                   onChange={e => setFollowUpInput(e.target.value)}
@@ -1344,11 +1326,11 @@ function InterviewResult({ result, company, onRedo, onHome }) {
                   placeholder="Ask about your feedback, weak areas, or solutions..."
                   style={{
                     flex:1,
-                    background:'#0d1117',
-                    border:'1px solid #1e2a3a',
+                    background:'#121828',
+                    border:'1px solid #273148',
                     borderRadius:8,
                     padding:'8px 12px',
-                    color:'#e8e8e8',
+                    color:'#eef1f8',
                     fontSize:12,
                     outline:'none',
                   }}
@@ -1382,10 +1364,10 @@ function InterviewResult({ result, company, onRedo, onHome }) {
             onClick={onRedo}
             style={{
               flex:1,
-              background:'#1e2a3a',
-              border:'1px solid #1e2a3a',
+              background:'#273148',
+              border:'1px solid #273148',
               borderRadius:10,
-              color:'#888',
+              color:'#a3acc2',
               cursor:'pointer',
               fontSize:13,
               fontWeight:600,
@@ -1398,10 +1380,10 @@ function InterviewResult({ result, company, onRedo, onHome }) {
             onClick={onHome}
             style={{
               flex:1,
-              background:`linear-gradient(135deg, ${displayColor}, ${displayColor}88)`,
+              background:displayColor,
               border:'none',
               borderRadius:10,
-              color:'#fff',
+              color:'#04141a',
               cursor:'pointer',
               fontSize:13,
               fontWeight:700,
@@ -1905,12 +1887,12 @@ export default function MockInterview({ user, userData, setUserData }) {
     return (
       <div style={{
         minHeight:'100vh',
-        background:'#0a0a14',
-        color:'#e8e8e8',
+        background:'#0b0f1a',
+        color:'#eef1f8',
         display:'flex',
         alignItems:'center',
         justifyContent:'center',
-        fontFamily:'Arial, sans-serif',
+        fontFamily:'var(--font-ui)',
       }}>
         Loading interview...
       </div>
@@ -1943,25 +1925,8 @@ export default function MockInterview({ user, userData, setUserData }) {
   const companyExp = ['coding', 'system-design', 'behavioral'].includes(iType) && company !== 'general' && EXPERIENCE_KEYS.includes(company)
     ? getExperience(company, session?.stage, iType) : null;
 
-  const typeColors = {
-    'recruiter-call':'#38d9a9',
-    'management-round':'#f97316',
-    'technical-screening':'#10b981',
-    frontend:'#f472b6',
-    'ai-fluency':'#a78bfa',
-    personalized:'#f59e0b',
-    voice:'#ec4899',
-    'system-design':'#1a73e8',
-    behavioral:'#f59e0b',
-    autonomous:'#00c896',
-    'ai-native':'#06b6d4',
-    'db-debug':'#06b6d4',
-    'api-integration':'#f97316',
-    'cloud-arch':'#8b5cf6',
-    'distributed-systems':'#ec4899',
-  };
 
-  const activeColor = typeColors[iType] || displayConfig.color;
+  const activeColor = '#a78bfa'; // app accent (var(--app-accent)); a hex because it is combined with alpha suffixes
 
   if (iType === 'ai-native') {
     return (
@@ -1985,9 +1950,9 @@ export default function MockInterview({ user, userData, setUserData }) {
   return (
     <div style={{
       height:'100vh',
-      background:'#0a0a14',
-      color:'#e8e8e8',
-      fontFamily:'Arial, sans-serif',
+      background:'#0b0f1a',
+      color:'#eef1f8',
+      fontFamily:'var(--font-ui)',
       display:'flex',
       flexDirection:'column',
       overflow:'hidden',
@@ -1996,8 +1961,8 @@ export default function MockInterview({ user, userData, setUserData }) {
       {/* Header */}
       <div style={{
         height:56,
-        background:'#0d1117',
-        borderBottom:'1px solid #1e2a3a',
+        background:'#121828',
+        borderBottom:'1px solid #273148',
         display:'flex',
         alignItems:'center',
         justifyContent:'space-between',
@@ -2005,20 +1970,7 @@ export default function MockInterview({ user, userData, setUserData }) {
         flexShrink:0,
       }}>
         <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-          <button
-            onClick={() => setPhase('select')}
-            style={{
-              background:'#060910',
-              border:'1px solid #1e2a3a',
-              borderRadius:8,
-              color:'#888',
-              cursor:'pointer',
-              fontSize:12,
-              padding:'6px 10px',
-            }}
-          >
-            ← Exit
-          </button>
+          <BackButton label="Exit" onClick={() => setPhase('select')} />
 
           <div style={{
             width:34,
@@ -2049,10 +2001,10 @@ export default function MockInterview({ user, userData, setUserData }) {
           </div>
 
           <div>
-            <div style={{ color:'#e8e8e8', fontSize:13, fontWeight:800 }}>
+            <div style={{ color:'#eef1f8', fontSize:13, fontWeight:800 }}>
               {session.config?.company || session.company || displayConfig.company} Interview
             </div>
-            <div style={{ color:'#555', fontSize:10 }}>
+            <div style={{ color:'#a3acc2', fontSize:10 }}>
               Problem {probIdx + 1}/{session.problems?.length || 1}
               {isChatType ? ' • Conversation mode' : ' • Coding mode'}
               {companyExp ? ` • with ${companyExp.interviewer.name}, ${companyExp.interviewer.role}` : ''}
@@ -2062,14 +2014,14 @@ export default function MockInterview({ user, userData, setUserData }) {
 
         <div style={{ display:'flex', alignItems:'center', gap:10 }}>
           <div style={{
-            background:remaining < 300 ? '#ff4d4d22' : '#060910',
-            border:`1px solid ${remaining < 300 ? '#ff4d4d55' : '#1e2a3a'}`,
+            background:remaining < 300 ? '#ff6b6b22' : '#0b0f1a',
+            border:`1px solid ${remaining < 300 ? '#ff6b6b55' : '#273148'}`,
             borderRadius:10,
             padding:'7px 12px',
-            color:remaining < 300 ? '#ff4d4d' : '#e8e8e8',
+            color:remaining < 300 ? '#ff6b6b' : '#eef1f8',
             fontSize:13,
             fontWeight:900,
-            fontFamily:'monospace',
+            fontFamily:'var(--font-mono)',
           }}>
             ⏱ {formatTime(remaining)}
           </div>
@@ -2077,42 +2029,42 @@ export default function MockInterview({ user, userData, setUserData }) {
           <button
             onClick={() => setObserveOpen(o => !o)}
             style={{
-              background:observeOpen ? '#1a73e822' : '#060910',
-              border:`1px solid ${observeOpen ? '#1a73e855' : '#1e2a3a'}`,
+              background:observeOpen ? '#35c4e622' : '#0b0f1a',
+              border:`1px solid ${observeOpen ? '#35c4e655' : '#273148'}`,
               borderRadius:8,
-              color:observeOpen ? '#1a73e8' : '#666',
+              color:observeOpen ? '#35c4e6' : '#a3acc2',
               cursor:'pointer',
               fontSize:12,
               padding:'7px 10px',
               fontWeight:700,
             }}
           >
-            👁 Observer
+            Observer
           </button>
 
           <button
             onClick={() => setWebcamOn(w => !w)}
             style={{
-              background:webcamOn ? '#00c89622' : '#060910',
-              border:`1px solid ${webcamOn ? '#00c89655' : '#1e2a3a'}`,
+              background:webcamOn ? '#3ddc9722' : '#0b0f1a',
+              border:`1px solid ${webcamOn ? '#3ddc9755' : '#273148'}`,
               borderRadius:8,
-              color:webcamOn ? '#00c896' : '#666',
+              color:webcamOn ? '#3ddc97' : '#a3acc2',
               cursor:'pointer',
               fontSize:12,
               padding:'7px 10px',
               fontWeight:700,
             }}
           >
-            📷 {webcamOn ? 'On' : 'Off'}
+            {webcamOn ? 'Camera on' : 'Camera off'}
           </button>
 
           <button
             onClick={completeInterview}
             style={{
-              background:`linear-gradient(135deg, ${activeColor}, ${activeColor}88)`,
+              background:activeColor,
               border:'none',
               borderRadius:8,
-              color:'#fff',
+              color:'#04141a',
               cursor:'pointer',
               fontSize:12,
               fontWeight:800,
@@ -2153,18 +2105,18 @@ export default function MockInterview({ user, userData, setUserData }) {
           {/* ── Database Debugging UI ── */}
           {iType === 'db-debug' && currentProblem && (
             <div style={{ display:'flex', height:'100%' }}>
-              <div style={{ width:'45%', display:'flex', flexDirection:'column', borderRight:'1px solid #1e2a3a', overflow:'hidden' }}>
-                <div style={{ padding:'16px 20px', borderBottom:'1px solid #1e2a3a', background:'#0d1117', flexShrink:0 }}>
+              <div style={{ width:'45%', display:'flex', flexDirection:'column', borderRight:'1px solid #273148', overflow:'hidden' }}>
+                <div style={{ padding:'16px 20px', borderBottom:'1px solid #273148', background:'#121828', flexShrink:0 }}>
                   <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
-                    <span style={{ background:'#06b6d422', border:'1px solid #06b6d444', borderRadius:12, padding:'2px 10px', color:'#06b6d4', fontSize:10, fontWeight:700 }}>
-                      🗄️ DB DEBUG
+                    <span style={{ background:'#35c4e622', border:'1px solid #35c4e644', borderRadius:12, padding:'2px 10px', color:'#35c4e6', fontSize:10, fontWeight:700 }}>
+                      DB DEBUG
                     </span>
                     <span style={{
-                      background:({Easy:'#00c89622', Medium:'#f5c54222', Hard:'#ff4d4d22'})[currentProblem.difficulty] || '#88888822',
-                      border:`1px solid ${({Easy:'#00c89644', Medium:'#f5c54244', Hard:'#ff4d4d44'})[currentProblem.difficulty] || '#88888844'}`,
+                      background:({Easy:'#3ddc9722', Medium:'#f2c14e22', Hard:'#ff6b6b22'})[currentProblem.difficulty] || '#88888822',
+                      border:`1px solid ${({Easy:'#3ddc9744', Medium:'#f2c14e44', Hard:'#ff6b6b44'})[currentProblem.difficulty] || '#88888844'}`,
                       borderRadius:12,
                       padding:'2px 10px',
-                      color:({Easy:'#00c896', Medium:'#f5c542', Hard:'#ff4d4d'})[currentProblem.difficulty] || '#888',
+                      color:({Easy:'#3ddc97', Medium:'#f2c14e', Hard:'#ff6b6b'})[currentProblem.difficulty] || '#888',
                       fontSize:10,
                       fontWeight:700,
                     }}>
@@ -2172,22 +2124,22 @@ export default function MockInterview({ user, userData, setUserData }) {
                     </span>
                   </div>
 
-                  <h2 style={{ margin:'0 0 6px', color:'#e8e8e8', fontSize:15, fontWeight:800 }}>
+                  <h2 style={{ margin:'0 0 6px', color:'#eef1f8', fontSize:15, fontWeight:800 }}>
                     {currentProblem.title}
                   </h2>
 
                   {currentProblem.scenario && (
-                    <p style={{ margin:'0 0 8px', color:'#888', fontSize:12, lineHeight:1.6 }}>
+                    <p style={{ margin:'0 0 8px', color:'#a3acc2', fontSize:12, lineHeight:1.6 }}>
                       {currentProblem.scenario}
                     </p>
                   )}
 
                   {currentProblem.objective && (
-                    <div style={{ background:'#06b6d408', border:'1px solid #06b6d422', borderRadius:8, padding:'8px 10px' }}>
-                      <div style={{ color:'#06b6d4', fontSize:9, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>
+                    <div style={{ background:'#35c4e608', border:'1px solid #35c4e622', borderRadius:8, padding:'8px 10px' }}>
+                      <div style={{ color:'#35c4e6', fontSize:9, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>
                         OBJECTIVE
                       </div>
-                      <div style={{ color:'#999', fontSize:11, lineHeight:1.6 }}>
+                      <div style={{ color:'#a3acc2', fontSize:11, lineHeight:1.6 }}>
                         {currentProblem.objective}
                       </div>
                     </div>
@@ -2196,9 +2148,9 @@ export default function MockInterview({ user, userData, setUserData }) {
 
                 {currentProblem.schema && (
                   <div style={{ flex:1, overflow:'hidden', display:'flex', flexDirection:'column' }}>
-                    <div style={{ padding:'8px 20px', borderBottom:'1px solid #1e2a3a', background:'#060910', flexShrink:0 }}>
-                      <span style={{ color:'#444', fontSize:10, fontWeight:700, textTransform:'uppercase' }}>
-                        📋 Schema / Code
+                    <div style={{ padding:'8px 20px', borderBottom:'1px solid #273148', background:'#0b0f1a', flexShrink:0 }}>
+                      <span style={{ color:'#a3acc2', fontSize:10, fontWeight:700, textTransform:'uppercase' }}>
+                        Schema / Code
                       </span>
                     </div>
                     <pre style={{
@@ -2207,12 +2159,12 @@ export default function MockInterview({ user, userData, setUserData }) {
                       padding:'14px 20px',
                       color:'#88d4ff',
                       fontSize:11,
-                      fontFamily:'"Fira Code","Courier New",monospace',
+                      fontFamily:'var(--font-mono)',
                       lineHeight:1.7,
                       overflowY:'auto',
                       overflowX:'auto',
                       whiteSpace:'pre',
-                      background:'#060910',
+                      background:'#0b0f1a',
                     }}>
                       {currentProblem.schema}
                     </pre>
@@ -2221,7 +2173,7 @@ export default function MockInterview({ user, userData, setUserData }) {
               </div>
 
               <InterviewScene
-                color="#06b6d4"
+                color="#35c4e6"
                 icon="🗄️"
                 title="DB Engineer Interviewer"
                 subtitle="Diagnose → EXPLAIN → Index → Rewrite"
@@ -2243,7 +2195,7 @@ export default function MockInterview({ user, userData, setUserData }) {
                 icon="🔌"
                 title={currentProblem.title}
                 requirements={currentProblem.requirements}
-                probeTitle="💡 PROBE AREAS"
+                probeTitle="PROBE AREAS"
                 probes={['Idempotency','Error handling','Security','Scalability','Failure modes']}
               />
 
@@ -2267,16 +2219,16 @@ export default function MockInterview({ user, userData, setUserData }) {
           {iType === 'cloud-arch' && currentProblem && (
             <div style={{ display:'flex', height:'100%' }}>
               <SideRequirementPanel
-                color="#8b5cf6"
+                color="#a78bfa"
                 icon="☁️"
                 title={currentProblem.title}
                 requirements={currentProblem.requirements}
-                probeTitle="💡 ALWAYS DISCUSS"
+                probeTitle="ALWAYS DISCUSS"
                 probes={['Cost at scale','Failure recovery','Multi-region trade-offs','Managed vs self-hosted','Observability']}
               />
 
               <InterviewScene
-                color="#8b5cf6"
+                color="#a78bfa"
                 icon="☁️"
                 title="Cloud Architect Interviewer"
                 subtitle="SLA → Architecture → Cost → Failure recovery"
@@ -2294,23 +2246,23 @@ export default function MockInterview({ user, userData, setUserData }) {
           {/* ── Distributed Systems UI ── */}
           {iType === 'distributed-systems' && currentProblem && (
             <div style={{ display:'flex', height:'100%' }}>
-              <div style={{ width:260, borderRight:'1px solid #1e2a3a', padding:'18px 16px', overflowY:'auto', flexShrink:0, background:'#0d1117' }}>
+              <div style={{ width:260, borderRight:'1px solid #273148', padding:'18px 16px', overflowY:'auto', flexShrink:0, background:'#121828' }}>
                 <div style={{ color:'#ec4899', fontSize:12, fontWeight:900, marginBottom:6 }}>
-                  🌐 {currentProblem.title}
+                  {currentProblem.title}
                 </div>
 
                 {currentProblem.scenario && (
-                  <div style={{ color:'#777', fontSize:11, lineHeight:1.6, marginTop:10 }}>
+                  <div style={{ color:'#a3acc2', fontSize:11, lineHeight:1.6, marginTop:10 }}>
                     {currentProblem.scenario}
                   </div>
                 )}
 
                 <div style={{ marginTop:16, background:'#ec489908', border:'1px solid #ec489922', borderRadius:10, padding:10 }}>
                   <div style={{ color:'#ec4899', fontSize:9, fontWeight:700, marginBottom:6 }}>
-                    💡 PROBE AREAS
+                    PROBE AREAS
                   </div>
                   {['Consistency model','Partition behavior','Failure recovery','Conflict resolution','Trade-offs'].map(t => (
-                    <div key={t} style={{ color:'#555', fontSize:10, marginBottom:4 }}>
+                    <div key={t} style={{ color:'#a3acc2', fontSize:10, marginBottom:4 }}>
                       • {t}
                     </div>
                   ))}
@@ -2375,88 +2327,6 @@ export default function MockInterview({ user, userData, setUserData }) {
           {/* Coding / Frontend / System Design editor UI */}
           {!isChatType && (
             <div style={{ flex:1, display:'flex', minHeight:0 }}>
-              <div style={{
-                width:'36%',
-                minWidth:320,
-                background:'#0d1117',
-                borderRight:'1px solid #1e2a3a',
-                overflowY:'auto',
-                padding:'20px',
-              }}>
-                <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10 }}>
-                  <span style={{
-                    background:`${activeColor}22`,
-                    border:`1px solid ${activeColor}44`,
-                    borderRadius:12,
-                    padding:'2px 10px',
-                    color:activeColor,
-                    fontSize:10,
-                    fontWeight:700,
-                  }}>
-                    {iType === 'frontend' ? '🖥️ FRONTEND' : iType === 'system-design' ? '🏗️ SYSTEM DESIGN' : '💻 CODING'}
-                  </span>
-                  {currentProblem.difficulty && (
-                    <span style={{
-                      background:({Easy:'#00c89622',Medium:'#f5c54222',Hard:'#ff4d4d22'})[currentProblem.difficulty] || '#88888822',
-                      border:`1px solid ${({Easy:'#00c89644',Medium:'#f5c54244',Hard:'#ff4d4d44'})[currentProblem.difficulty] || '#88888844'}`,
-                      borderRadius:12,
-                      padding:'2px 10px',
-                      color:({Easy:'#00c896',Medium:'#f5c542',Hard:'#ff4d4d'})[currentProblem.difficulty] || '#888',
-                      fontSize:10,
-                      fontWeight:700,
-                    }}>
-                      {currentProblem.difficulty}
-                    </span>
-                  )}
-                </div>
-
-                <h2 style={{ margin:'0 0 10px', fontSize:20, color:'#e8e8e8' }}>
-                  {currentProblem.title}
-                </h2>
-
-                {currentProblem.description && (
-                  <p style={{ color:'#aaa', fontSize:13, lineHeight:1.7 }}>
-                    {currentProblem.description}
-                  </p>
-                )}
-
-                {currentProblem.requirements?.length > 0 && (
-                  <div style={{ marginTop:16 }}>
-                    <div style={{ color:activeColor, fontSize:11, fontWeight:800, marginBottom:8 }}>
-                      Requirements
-                    </div>
-                    {currentProblem.requirements.map((r, i) => (
-                      <div key={i} style={{ color:'#888', fontSize:12, marginBottom:6, lineHeight:1.6 }}>
-                        • {r}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {currentProblem.examples?.length > 0 && (
-                  <div style={{ marginTop:18 }}>
-                    <div style={{ color:activeColor, fontSize:11, fontWeight:800, marginBottom:8 }}>
-                      Examples
-                    </div>
-                    {currentProblem.examples.map((ex, i) => (
-                      <div key={i} style={{ background:'#060910', border:'1px solid #1e2a3a', borderRadius:10, padding:12, marginBottom:10 }}>
-                        <div style={{ color:'#888', fontSize:12, marginBottom:4 }}>
-                          <b>Input:</b> {ex.input}
-                        </div>
-                        <div style={{ color:'#888', fontSize:12, marginBottom:4 }}>
-                          <b>Output:</b> {ex.output}
-                        </div>
-                        {ex.explanation && (
-                          <div style={{ color:'#555', fontSize:11, lineHeight:1.5 }}>
-                            {ex.explanation}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
               <div style={{ flex:1, minWidth:0 }}>
                 <CodeEditor
                   problem={currentProblem}
@@ -2474,8 +2344,8 @@ export default function MockInterview({ user, userData, setUserData }) {
                     {/* Bottom navigation */}
           <div style={{
             height:54,
-            background:'#0d1117',
-            borderTop:'1px solid #1e2a3a',
+            background:'#121828',
+            borderTop:'1px solid #273148',
             display:'flex',
             alignItems:'center',
             justifyContent:'space-between',
@@ -2498,9 +2368,9 @@ export default function MockInterview({ user, userData, setUserData }) {
                     width:30,
                     height:30,
                     borderRadius:'50%',
-                    background:i === probIdx ? activeColor : solved.includes(p.id) ? '#00c896' : '#060910',
-                    border:`1px solid ${i === probIdx ? activeColor : solved.includes(p.id) ? '#00c896' : '#1e2a3a'}`,
-                    color:i === probIdx || solved.includes(p.id) ? '#fff' : '#555',
+                    background:i === probIdx ? activeColor : solved.includes(p.id) ? '#3ddc97' : '#0b0f1a',
+                    border:`1px solid ${i === probIdx ? activeColor : solved.includes(p.id) ? '#3ddc97' : '#273148'}`,
+                    color:i === probIdx || solved.includes(p.id) ? '#fff' : '#a3acc2',
                     cursor:'pointer',
                     fontSize:12,
                     fontWeight:800,
@@ -2522,10 +2392,10 @@ export default function MockInterview({ user, userData, setUserData }) {
                 }}
                 disabled={probIdx === 0}
                 style={{
-                  background:'#060910',
-                  border:'1px solid #1e2a3a',
+                  background:'#0b0f1a',
+                  border:'1px solid #273148',
                   borderRadius:8,
-                  color:probIdx === 0 ? '#333' : '#888',
+                  color:probIdx === 0 ? '#a3acc2' : '#a3acc2',
                   cursor:probIdx === 0 ? 'not-allowed' : 'pointer',
                   fontSize:12,
                   padding:'8px 12px',
@@ -2537,10 +2407,10 @@ export default function MockInterview({ user, userData, setUserData }) {
               <button
                 onClick={nextProblem}
                 style={{
-                  background:`linear-gradient(135deg, ${activeColor}, ${activeColor}88)`,
+                  background:activeColor,
                   border:'none',
                   borderRadius:8,
-                  color:'#fff',
+                  color:'#04141a',
                   cursor:'pointer',
                   fontSize:12,
                   fontWeight:800,
@@ -2562,11 +2432,11 @@ function SideRequirementPanel({ color, icon, title, requirements = [], probeTitl
   return (
     <div style={{
       width:240,
-      borderRight:'1px solid #1e2a3a',
+      borderRight:'1px solid #273148',
       padding:'18px 16px',
       overflowY:'auto',
       flexShrink:0,
-      background:'#0d1117',
+      background:'#121828',
     }}>
       <div style={{ color, fontSize:12, fontWeight:900, marginBottom:6 }}>
         {icon} {title}
@@ -2574,11 +2444,11 @@ function SideRequirementPanel({ color, icon, title, requirements = [], probeTitl
 
       {requirements && requirements.length > 0 && (
         <div>
-          <div style={{ color:'#444', fontSize:9, fontWeight:700, textTransform:'uppercase', marginBottom:8, marginTop:12 }}>
+          <div style={{ color:'#a3acc2', fontSize:9, fontWeight:700, textTransform:'uppercase', marginBottom:8, marginTop:12 }}>
             Requirements
           </div>
           {requirements.map((r, i) => (
-            <div key={i} style={{ color:'#555', fontSize:11, marginBottom:7, display:'flex', gap:6, lineHeight:1.5 }}>
+            <div key={i} style={{ color:'#a3acc2', fontSize:11, marginBottom:7, display:'flex', gap:6, lineHeight:1.5 }}>
               <span style={{ color, flexShrink:0, marginTop:1 }}>→</span>
               {r}
             </div>
@@ -2592,7 +2462,7 @@ function SideRequirementPanel({ color, icon, title, requirements = [], probeTitl
             {probeTitle}
           </div>
           {probes.map(t => (
-            <div key={t} style={{ color:'#555', fontSize:10, marginBottom:4 }}>
+            <div key={t} style={{ color:'#a3acc2', fontSize:10, marginBottom:4 }}>
               • {t}
             </div>
           ))}
@@ -2617,10 +2487,10 @@ function ChatPanel({
   sendChatMsg,
 }) {
   return (
-    <div style={{ flex:1, display:'flex', flexDirection:'column', background:'#0d1117' }}>
+    <div style={{ flex:1, display:'flex', flexDirection:'column', background:'#121828' }}>
       <div style={{
         padding:'12px 16px',
-        borderBottom:'1px solid #1e2a3a',
+        borderBottom:'1px solid #273148',
         display:'flex',
         alignItems:'center',
         gap:8,
@@ -2629,7 +2499,7 @@ function ChatPanel({
         <span style={{ fontSize:18 }}>{icon}</span>
         <div>
           <div style={{ color, fontSize:12, fontWeight:900 }}>{title}</div>
-          <div style={{ color:'#444', fontSize:9 }}>{subtitle}</div>
+          <div style={{ color:'#a3acc2', fontSize:9 }}>{subtitle}</div>
         </div>
       </div>
 
@@ -2642,8 +2512,8 @@ function ChatPanel({
         gap:8,
       }}>
         {chatMsgs.length === 0 && !chatLoading && (
-          <div style={{ color:'#333', fontSize:12, textAlign:'center', padding:32 }}>
-            {icon} Interviewer is ready. Start your answer.
+          <div style={{ color:'#a3acc2', fontSize:12, textAlign:'center', padding:32 }}>
+            Interviewer is ready. Start your answer.
           </div>
         )}
 
@@ -2653,18 +2523,18 @@ function ChatPanel({
             style={{
               alignSelf:m.role === 'candidate' ? 'flex-end' : 'flex-start',
               maxWidth:'85%',
-              background:m.role === 'candidate' ? `${color}22` : '#1e2a3a',
-              border:`1px solid ${m.role === 'candidate' ? color + '44' : '#2a3645'}`,
+              background:m.role === 'candidate' ? `${color}22` : '#273148',
+              border:`1px solid ${m.role === 'candidate' ? color + '44' : '#273148'}`,
               borderRadius:m.role === 'candidate' ? '14px 14px 4px 14px' : '14px 14px 14px 4px',
               padding:'8px 12px',
-              color:m.role === 'candidate' ? '#e8e8e8' : '#c8c8c8',
+              color:m.role === 'candidate' ? '#eef1f8' : '#c9d1e2',
               fontSize:12,
               lineHeight:1.6,
             }}
           >
             {m.role === 'interviewer' && (
               <div style={{ color, fontSize:9, fontWeight:700, marginBottom:3 }}>
-                {icon} INTERVIEWER
+                INTERVIEWER
               </div>
             )}
             {m.text}
@@ -2672,8 +2542,8 @@ function ChatPanel({
         ))}
 
         {chatLoading && (
-          <div style={{ color:'#444', fontSize:12, fontStyle:'italic' }}>
-            {icon} Thinking...
+          <div style={{ color:'#a3acc2', fontSize:12 }}>
+            Thinking...
           </div>
         )}
 
@@ -2682,10 +2552,10 @@ function ChatPanel({
 
       <div style={{
         padding:'10px 14px',
-        borderTop:'1px solid #1e2a3a',
+        borderTop:'1px solid #273148',
         display:'flex',
         gap:6,
-        background:'#0d1117',
+        background:'#121828',
         flexShrink:0,
       }}>
         <input
@@ -2695,11 +2565,11 @@ function ChatPanel({
           placeholder={placeholder}
           style={{
             flex:1,
-            background:'#060910',
-            border:'1px solid #1e2a3a',
+            background:'#0b0f1a',
+            border:'1px solid #273148',
             borderRadius:8,
             padding:'9px 12px',
-            color:'#e8e8e8',
+            color:'#eef1f8',
             fontSize:12,
             outline:'none',
           }}
