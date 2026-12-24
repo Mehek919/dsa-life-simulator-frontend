@@ -75,29 +75,29 @@ function CompanyFrequencyPanel({ problemSlug, companies = [], user, problemId })
 
   return (
     <div style={{
-      background:   '#0d1117',
-      border:       '1px solid #1e2a3a',
+      background:   '#121828',
+      border:       '1px solid #273148',
       borderRadius: 14,
       overflow:     'hidden',
     }}>
       {/* Header */}
       <div style={{
         padding:        '14px 16px',
-        borderBottom:   '1px solid #1e2a3a',
+        borderBottom:   '1px solid #273148',
         display:        'flex',
         justifyContent: 'space-between',
         alignItems:     'center',
       }}>
-        <span style={{ color: '#e8e8e8', fontWeight: 700, fontSize: 13 }}>
-          🏢 Company Frequency
+        <span style={{ color: '#eef1f8', fontWeight: 700, fontSize: 13 }}>
+          Company Frequency
         </span>
         <button
           onClick={() => setShowReport(s => !s)}
           style={{
-            background:   reported ? '#00c89622' : '#1a73e822',
-            border:       `1px solid ${reported ? '#00c89644' : '#1a73e844'}`,
+            background:   reported ? '#3ddc9722' : '#35c4e622',
+            border:       `1px solid ${reported ? '#3ddc9744' : '#35c4e644'}`,
             borderRadius: 20,
-            color:        reported ? '#00c896' : '#1a73e8',
+            color:        reported ? '#3ddc97' : '#35c4e6',
             cursor:       'pointer',
             fontSize:     10, fontWeight: 700,
             padding:      '3px 10px',
@@ -114,9 +114,9 @@ function CompanyFrequencyPanel({ problemSlug, companies = [], user, problemId })
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            style={{ borderBottom: '1px solid #1e2a3a', padding: '12px 16px', background: '#060910' }}
+            style={{ borderBottom: '1px solid #273148', padding: '12px 16px', background: '#0b0f1a' }}
           >
-            <div style={{ color: '#555', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', marginBottom: 8 }}>
+            <div style={{ color: '#a3acc2', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', marginBottom: 8 }}>
               Was this asked in your interview?
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
@@ -126,9 +126,9 @@ function CompanyFrequencyPanel({ problemSlug, companies = [], user, problemId })
                   onClick={() => setSelCompany(c)}
                   style={{
                     background:   selCompany === c ? COMPANY_COLORS[c] + '33' : 'transparent',
-                    border:       `1px solid ${selCompany === c ? COMPANY_COLORS[c] : '#1e2a3a'}`,
+                    border:       `1px solid ${selCompany === c ? COMPANY_COLORS[c] : '#273148'}`,
                     borderRadius: 20,
-                    color:        selCompany === c ? COMPANY_COLORS[c] : '#666',
+                    color:        selCompany === c ? COMPANY_COLORS[c] : '#a3acc2',
                     cursor:       'pointer',
                     fontSize:     11, padding: '3px 10px',
                     transition:   'all 0.15s',
@@ -142,9 +142,9 @@ function CompanyFrequencyPanel({ problemSlug, companies = [], user, problemId })
               onClick={handleReport}
               disabled={!selCompany || reporting}
               style={{
-                background:   selCompany ? '#1a73e8' : '#1e2a3a',
+                background:   selCompany ? '#35c4e6' : '#273148',
                 border:       'none', borderRadius: 8,
-                color:        selCompany ? '#fff' : '#444',
+                color:        selCompany ? '#fff' : '#a3acc2',
                 cursor:       selCompany ? 'pointer' : 'not-allowed',
                 fontSize:     12, fontWeight: 700,
                 padding:      '6px 16px',
@@ -159,9 +159,9 @@ function CompanyFrequencyPanel({ problemSlug, companies = [], user, problemId })
       {/* Frequency bars */}
       <div style={{ padding: '12px 16px' }}>
         {loading ? (
-          <div style={{ color: '#333', fontSize: 12, textAlign: 'center', padding: '12px 0' }}>Loading...</div>
+          <div style={{ color: '#a3acc2', fontSize: 12, textAlign: 'center', padding: '12px 0' }}>Loading...</div>
         ) : sorted.length === 0 ? (
-          <div style={{ color: '#333', fontSize: 12, textAlign: 'center', padding: '12px 0' }}>
+          <div style={{ color: '#a3acc2', fontSize: 12, textAlign: 'center', padding: '12px 0' }}>
             No frequency data yet. Be the first to report!
           </div>
         ) : (
@@ -173,11 +173,11 @@ function CompanyFrequencyPanel({ problemSlug, companies = [], user, problemId })
                 <div key={company}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                     <span style={{ color: color, fontSize: 12, fontWeight: 600 }}>{company}</span>
-                    <span style={{ color: '#555', fontSize: 11 }}>
+                    <span style={{ color: '#a3acc2', fontSize: 11 }}>
                       {count > 0 ? `${count} report${count !== 1 ? 's' : ''}` : 'Not reported'}
                     </span>
                   </div>
-                  <div style={{ width: '100%', height: 5, background: '#1e2a3a', borderRadius: 3, overflow: 'hidden' }}>
+                  <div style={{ width: '100%', height: 5, background: '#273148', borderRadius: 3, overflow: 'hidden' }}>
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${pct}%` }}
@@ -201,9 +201,9 @@ function CommentCard({ comment, userId, onUpvote, onDelete }) {
   const hasUpvoted = comment.upvotedBy?.includes(userId);
 
   const typeColors = {
-    solution:   { bg: '#00c89611', border: '#00c89633', label: '✅ Solution', color: '#00c896' },
-    question:   { bg: '#f5c54211', border: '#f5c54233', label: '❓ Question', color: '#f5c542' },
-    discussion: { bg: '#1a73e811', border: '#1a73e833', label: '💬 Discussion', color: '#1a73e8' },
+    solution:   { bg: '#3ddc9711', border: '#3ddc9733', label: 'Solution', color: '#3ddc97' },
+    question:   { bg: '#f2c14e11', border: '#f2c14e33', label: 'Question', color: '#f2c14e' },
+    discussion: { bg: '#35c4e611', border: '#35c4e633', label: 'Discussion', color: '#35c4e6' },
   };
   const typeStyle = typeColors[comment.type] || typeColors.discussion;
 
@@ -212,8 +212,8 @@ function CommentCard({ comment, userId, onUpvote, onDelete }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       style={{
-        background:   '#0d1117',
-        border:       `1px solid ${comment.pinned ? '#f5c54244' : '#1e2a3a'}`,
+        background:   '#121828',
+        border:       `1px solid ${comment.pinned ? '#f2c14e44' : '#273148'}`,
         borderRadius: 12,
         padding:      '14px 16px',
         position:     'relative',
@@ -222,11 +222,11 @@ function CommentCard({ comment, userId, onUpvote, onDelete }) {
       {comment.pinned && (
         <div style={{
           position: 'absolute', top: 10, right: 10,
-          background: '#f5c54222', border: '1px solid #f5c54244',
+          background: '#f2c14e22', border: '1px solid #f2c14e44',
           borderRadius: 20, padding: '1px 8px',
-          color: '#f5c542', fontSize: 9, fontWeight: 700,
+          color: '#f2c14e', fontSize: 9, fontWeight: 700,
         }}>
-          📌 PINNED
+          PINNED
         </div>
       )}
 
@@ -234,9 +234,9 @@ function CommentCard({ comment, userId, onUpvote, onDelete }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
         <div style={{
           width: 28, height: 28, borderRadius: '50%',
-          background: '#1e2a3a', overflow: 'hidden',
+          background: '#273148', overflow: 'hidden',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 12, fontWeight: 700, color: '#888', flexShrink: 0,
+          fontSize: 12, fontWeight: 700, color: '#a3acc2', flexShrink: 0,
         }}>
           {comment.photoURL
             ? <img src={comment.photoURL} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -244,7 +244,7 @@ function CommentCard({ comment, userId, onUpvote, onDelete }) {
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ color: '#e8e8e8', fontSize: 12, fontWeight: 700 }}>
+            <span style={{ color: '#eef1f8', fontSize: 12, fontWeight: 700 }}>
               {comment.displayName || 'Anonymous'}
             </span>
             <span style={{
@@ -255,19 +255,19 @@ function CommentCard({ comment, userId, onUpvote, onDelete }) {
               {typeStyle.label}
             </span>
             <span style={{
-              background: '#1e2a3a', borderRadius: 20, padding: '1px 7px',
-              color: '#555', fontSize: 9,
+              background: '#273148', borderRadius: 20, padding: '1px 7px',
+              color: '#a3acc2', fontSize: 9,
             }}>
               Lv.{comment.level || 1}
             </span>
           </div>
-          <span style={{ color: '#444', fontSize: 10 }}>{timeAgo(comment.createdAt)}</span>
+          <span style={{ color: '#a3acc2', fontSize: 10 }}>{timeAgo(comment.createdAt)}</span>
         </div>
       </div>
 
       {/* Content */}
       <div style={{
-        color:      '#c8c8c8',
+        color:      '#c9d1e2',
         fontSize:   13,
         lineHeight: 1.7,
         marginBottom: 10,
@@ -282,10 +282,10 @@ function CommentCard({ comment, userId, onUpvote, onDelete }) {
         <button
           onClick={() => onUpvote(comment.id)}
           style={{
-            background:   hasUpvoted ? '#1a73e822' : 'transparent',
-            border:       `1px solid ${hasUpvoted ? '#1a73e844' : '#1e2a3a'}`,
+            background:   hasUpvoted ? '#35c4e622' : 'transparent',
+            border:       `1px solid ${hasUpvoted ? '#35c4e644' : '#273148'}`,
             borderRadius: 20,
-            color:        hasUpvoted ? '#1a73e8' : '#555',
+            color:        hasUpvoted ? '#35c4e6' : '#a3acc2',
             cursor:       'pointer',
             fontSize:     11, padding: '3px 10px',
             display:      'flex', alignItems: 'center', gap: 4,
@@ -300,7 +300,7 @@ function CommentCard({ comment, userId, onUpvote, onDelete }) {
             onClick={() => onDelete(comment.id)}
             style={{
               background:   'transparent',
-              border:       '1px solid #ff4d4d22',
+              border:       '1px solid #ff6b6b22',
               borderRadius: 20,
               color:        '#ff6b6b',
               cursor:       'pointer',
@@ -392,13 +392,13 @@ export default function ProblemDiscussions({
   };
 
   const TABS = [
-    { key: 'discussion', label: '💬 Discussion' },
-    { key: 'solution',   label: '✅ Solutions'  },
-    { key: 'question',   label: '❓ Questions'  },
+    { key: 'discussion', label: 'Discussion' },
+    { key: 'solution',   label: 'Solutions'  },
+    { key: 'question',   label: 'Questions'  },
   ];
 
   return (
-    <div style={{ fontFamily: 'Arial, sans-serif' }}>
+    <div style={{ fontFamily: 'var(--font-ui)' }}>
       {/* Company Frequency */}
       <div style={{ marginBottom: 16 }}>
         <CompanyFrequencyPanel
@@ -416,10 +416,10 @@ export default function ProblemDiscussions({
             key={t.key}
             onClick={() => setTab(t.key)}
             style={{
-              background:   tab === t.key ? '#1a73e822' : 'transparent',
-              border:       `1px solid ${tab === t.key ? '#1a73e844' : '#1e2a3a'}`,
+              background:   tab === t.key ? '#35c4e622' : 'transparent',
+              border:       `1px solid ${tab === t.key ? '#35c4e644' : '#273148'}`,
               borderRadius: 20,
-              color:        tab === t.key ? '#1a73e8' : '#555',
+              color:        tab === t.key ? '#35c4e6' : '#a3acc2',
               cursor:       'pointer',
               fontSize:     12, fontWeight: tab === t.key ? 700 : 400,
               padding:      '5px 14px',
@@ -436,8 +436,8 @@ export default function ProblemDiscussions({
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }}
           style={{
-            background:   '#f5c54211',
-            border:       '1px solid #f5c54233',
+            background:   '#f2c14e11',
+            border:       '1px solid #f2c14e33',
             borderRadius: 12,
             padding:      '16px 20px',
             marginBottom: 16,
@@ -445,10 +445,10 @@ export default function ProblemDiscussions({
           }}
         >
           <div style={{ fontSize: 28, marginBottom: 8 }}>🔒</div>
-          <div style={{ color: '#f5c542', fontSize: 14, fontWeight: 700, marginBottom: 4 }}>
+          <div style={{ color: '#f2c14e', fontSize: 14, fontWeight: 700, marginBottom: 4 }}>
             Solutions are locked
           </div>
-          <div style={{ color: '#888', fontSize: 12 }}>
+          <div style={{ color: '#a3acc2', fontSize: 12 }}>
             Solve this problem to unlock community solutions and share your own.
           </div>
         </motion.div>
@@ -457,14 +457,14 @@ export default function ProblemDiscussions({
       {/* Comment composer */}
       {(tab !== 'solution' || isSolved) && (
         <div style={{
-          background:   '#0d1117',
-          border:       '1px solid #1e2a3a',
+          background:   '#121828',
+          border:       '1px solid #273148',
           borderRadius: 12,
           padding:      '14px',
           marginBottom: 16,
         }}>
-          <div style={{ color: '#555', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
-            {tab === 'solution' ? '📝 Share your solution approach' : tab === 'question' ? '❓ Ask a question' : '💬 Add to discussion'}
+          <div style={{ color: '#a3acc2', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
+            {tab === 'solution' ? 'Share your solution approach' : tab === 'question' ? 'Ask a question' : 'Add to discussion'}
           </div>
           <textarea
             value={content}
@@ -479,20 +479,20 @@ export default function ProblemDiscussions({
             rows={4}
             style={{
               width:        '100%',
-              background:   '#060910',
-              border:       '1px solid #1e2a3a',
+              background:   '#0b0f1a',
+              border:       '1px solid #273148',
               borderRadius: 8,
-              color:        '#e8e8e8',
+              color:        '#eef1f8',
               fontSize:     13,
               padding:      '10px 12px',
               outline:      'none',
               resize:       'vertical',
               boxSizing:    'border-box',
-              fontFamily:   'Arial, sans-serif',
+              fontFamily:   'var(--font-ui)',
               lineHeight:   1.6,
             }}
-            onFocus={e => e.target.style.borderColor = '#1a73e844'}
-            onBlur={e => e.target.style.borderColor = '#1e2a3a'}
+            onFocus={e => e.target.style.borderColor = '#35c4e644'}
+            onBlur={e => e.target.style.borderColor = '#273148'}
           />
 
           {error && (
@@ -500,7 +500,7 @@ export default function ProblemDiscussions({
           )}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
-            <span style={{ color: '#444', fontSize: 11 }}>
+            <span style={{ color: '#a3acc2', fontSize: 11 }}>
               {content.length}/2000
             </span>
             <motion.button
@@ -509,10 +509,10 @@ export default function ProblemDiscussions({
               onClick={handleSubmit}
               disabled={submitting || !content.trim() || content.length > 2000}
               style={{
-                background:   submitting || !content.trim() ? '#1e2a3a' : '#1a73e8',
+                background:   submitting || !content.trim() ? '#273148' : '#35c4e6',
                 border:       'none',
                 borderRadius: 8,
-                color:        submitting || !content.trim() ? '#444' : '#fff',
+                color:        submitting || !content.trim() ? '#a3acc2' : '#fff',
                 cursor:       submitting || !content.trim() ? 'not-allowed' : 'pointer',
                 fontSize:     12, fontWeight: 700,
                 padding:      '7px 18px',
@@ -528,11 +528,11 @@ export default function ProblemDiscussions({
       {loading ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {[...Array(3)].map((_, i) => (
-            <div key={i} style={{ height: 100, background: '#0d1117', borderRadius: 12, border: '1px solid #1e2a3a', animation: 'pulse 1.5s infinite' }} />
+            <div key={i} style={{ height: 100, background: '#121828', borderRadius: 12, border: '1px solid #273148', animation: 'pulse 1.5s infinite' }} />
           ))}
         </div>
       ) : comments.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '32px 0', color: '#333' }}>
+        <div style={{ textAlign: 'center', padding: '32px 0', color: '#a3acc2' }}>
           <div style={{ fontSize: 32, marginBottom: 8 }}>
             {tab === 'solution' ? '✅' : tab === 'question' ? '❓' : '💬'}
           </div>
@@ -567,9 +567,9 @@ export default function ProblemDiscussions({
             exit={{ opacity: 0, y: 20 }}
             style={{
               position:     'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-              background:   '#00c89622', border: '1px solid #00c89644',
+              background:   '#3ddc9722', border: '1px solid #3ddc9744',
               borderRadius: 30, padding: '8px 20px',
-              color:        '#00c896', fontSize: 13, fontWeight: 600,
+              color:        '#3ddc97', fontSize: 13, fontWeight: 600,
               zIndex:       999,
             }}
           >
