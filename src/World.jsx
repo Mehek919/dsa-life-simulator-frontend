@@ -4,7 +4,7 @@ import { db } from './firebase';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import NotificationBell from './NotificationBell';
 import axios from 'axios';
-import API_BASE, { UNLOCK_AT, countSolved } from './config';
+import API_BASE, { UNLOCK_AT, countSolved, publicName } from './config';
 import { computeOdyssey } from './odysseyData';
 import { loadLook } from './avatarKit';
 import previewCity from './assets/layout-city-3d.jpg';
@@ -855,7 +855,7 @@ export default function World({ user, userData, onLogout }) {
               return (
                 <li key={ev.id}>
                   <span className="ew-dot" style={{ background: m.color }} aria-hidden="true" />
-                  <span><b>{ev.name}</b> <span style={{ color: m.color }}>{m.label}</span></span>
+                  <span><b>{publicName(ev.name)}</b> <span style={{ color: m.color }}>{m.label}</span></span>
                   <time>{timeAgo(ev.createdAt)}</time>
                 </li>
               );
