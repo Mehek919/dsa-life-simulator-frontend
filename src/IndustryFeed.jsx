@@ -1,8 +1,9 @@
+
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE from './config';
-const CATS = { hiring: { label: 'HIRING', color: '#39ff88' }, skills: { label: 'SKILLS', color: '#b18cff' }, future: { label: 'FUTURE', color: '#35e0ff' }, companies: { label: 'COMPANIES', color: '#f4b740' } };
+const CATS = { hiring: { label: 'HIRING', color: '#3ddc97' }, skills: { label: 'SKILLS', color: '#a78bfa' }, future: { label: 'FUTURE', color: '#35c4e6' }, companies: { label: 'COMPANIES', color: '#f2c14e' } };
 // Same searches the backend route uses, run from the browser when that route isn't available.
 const HN = 'https://hn.algolia.com/api/v1/search'; // browser fallback only — real feed uses NewsAPI + Guardian via backend
 const QUERIES = {
@@ -159,7 +160,7 @@ export default function IndustryFeed() {
         </div>
       )}
       {src === 'fallback' && (
-        <div className="fnote" style={{ color: '#f4b740' }}>⚠ Using backup headlines from Hacker News — your server&rsquo;s own news route (NewsAPI + The Guardian) isn&rsquo;t reachable yet. AI insights are off until it is.</div>
+        <div className="fnote" style={{ color: '#f2c14e' }}>Using backup headlines from Hacker News — your server&rsquo;s own news route (NewsAPI + The Guardian) isn&rsquo;t reachable yet. AI insights are off until it is.</div>
       )}
 
     </section>
