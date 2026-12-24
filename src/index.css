@@ -1,4 +1,3 @@
-
 @import "tailwindcss/base";
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
@@ -162,3 +161,6 @@ select:-moz-focusring {
   background: #121828 !important;
   color: #ffffff !important;
 }
+
+/* Coding screen on a phone: Run, Test and Submit share the full width */
+.ce-phone-actions > button { flex: 1 1 28%; min-height: 48px; padding: 0 8px !important; font-size: 15px !important; white-space: nowrap; }
