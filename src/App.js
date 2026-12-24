@@ -1,5 +1,5 @@
 import React, {
-  useState,
+  useMemo, useState,
   useEffect,
   lazy,
   Suspense,
@@ -182,7 +182,13 @@ const AppShell = () => {
   const navigate = useNavigate();
 
   const [user,      setUser]      = useState(undefined);
-  const [userData,  setUserData]  = useState(null);
+  const [savedUser, setUserData]  = useState(null);
+  // One level every 500 XP, worked out here so every screen shows the same level
+  // even when the saved level is behind.
+  const userData = useMemo(
+    () => (savedUser ? { ...savedUser, level: Math.floor((savedUser.xp || 0) / 500) + 1 } : savedUser),
+    [savedUser]
+  );
   const [authReady, setAuthReady] = useState(false);
   const [skipping,  setSkipping]  = useState(false);
 
