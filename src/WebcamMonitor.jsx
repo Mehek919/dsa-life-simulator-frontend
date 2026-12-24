@@ -202,14 +202,14 @@ export default function WebcamMonitor({
 
   if (!enabled) return null;
 
-  const statusColor = status === 'active' ? '#ff4d4d'
-                    : status === 'requesting' ? '#f5c542'
+  const statusColor = status === 'active' ? '#ff6b6b'
+                    : status === 'requesting' ? '#f2c14e'
                     : '#555';
 
-  const statusLabel = status === 'active'     ? `📷 Live · ${snapCount} snap${snapCount !== 1 ? 's' : ''}`
-                    : status === 'requesting' ? '📷 Starting camera...'
-                    : status === 'denied'     ? '📷 Camera denied ⚠️'
-                    : '📷 Camera error';
+  const statusLabel = status === 'active'     ? `Live · ${snapCount} snap${snapCount !== 1 ? 's' : ''}`
+                    : status === 'requesting' ? 'Starting camera...'
+                    : status === 'denied'     ? 'Camera denied'
+                    : 'Camera error';
 
   return (
     <div style={{ position: 'relative' }}>
@@ -224,7 +224,7 @@ export default function WebcamMonitor({
           display:      'flex',
           alignItems:   'center',
           gap:          7,
-          background:   '#0d1117',
+          background:   '#121828',
           border:       `1px solid ${statusColor}44`,
           borderRadius: 20,
           padding:      '5px 12px',
@@ -239,15 +239,15 @@ export default function WebcamMonitor({
           animation:  status === 'active' ? 'wcpulse 1.5s infinite' : 'none',
           flexShrink: 0,
         }} />
-        <span style={{ color: '#e8e8e8', fontSize: 11, fontWeight: 600 }}>
+        <span style={{ color: '#eef1f8', fontSize: 11, fontWeight: 600 }}>
           {statusLabel}
         </span>
         {status === 'active' && (
-          <span style={{ color: '#555', fontSize: 10 }}>
+          <span style={{ color: '#a3acc2', fontSize: 10 }}>
             {uploading ? '⬆️' : `${nextSnapIn}s`}
           </span>
         )}
-        <span style={{ color: '#444', fontSize: 10 }}>{expanded ? '▲' : '▼'}</span>
+        <span style={{ color: '#a3acc2', fontSize: 10 }}>{expanded ? '▲' : '▼'}</span>
       </motion.div>
 
       {/* Expanded panel */}
@@ -261,8 +261,8 @@ export default function WebcamMonitor({
               position:     'absolute',
               top:          'calc(100% + 8px)',
               right:        0,
-              background:   '#0d1117',
-              border:       '1px solid #1e2a3a',
+              background:   '#121828',
+              border:       '1px solid #273148',
               borderRadius: 14,
               padding:      16,
               zIndex:       200,
@@ -276,15 +276,15 @@ export default function WebcamMonitor({
                 <div style={{ color: '#ff6b6b', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
                   {status === 'denied' ? 'Camera Access Denied' : 'Camera Error'}
                 </div>
-                <div style={{ color: '#555', fontSize: 11, lineHeight: 1.5, marginBottom: 12 }}>
+                <div style={{ color: '#a3acc2', fontSize: 11, lineHeight: 1.5, marginBottom: 12 }}>
                   This assessment requires camera access for proctoring.
                   Please allow camera in browser settings and refresh.
                 </div>
                 <button
                   onClick={startWebcam}
                   style={{
-                    background: '#1a73e822', border: '1px solid #1a73e844',
-                    borderRadius: 8, color: '#1a73e8', cursor: 'pointer',
+                    background: '#35c4e622', border: '1px solid #35c4e644',
+                    borderRadius: 8, color: '#35c4e6', cursor: 'pointer',
                     fontSize: 12, padding: '6px 16px',
                   }}
                 >
@@ -300,14 +300,14 @@ export default function WebcamMonitor({
                     autoPlay muted playsInline
                     style={{
                       width: '100%', borderRadius: 8,
-                      background: '#060910', display: 'block',
+                      background: '#0b0f1a', display: 'block',
                       transform: 'scaleX(-1)', // mirror effect
                     }}
                   />
                   {status === 'active' && (
                     <div style={{
                       position: 'absolute', top: 8, left: 8,
-                      background: '#ff4d4dcc', borderRadius: 20,
+                      background: '#ff6b6bcc', borderRadius: 20,
                       padding: '2px 8px', display: 'flex', alignItems: 'center', gap: 5,
                     }}>
                       <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff', animation: 'wcpulse 1s infinite' }} />
@@ -317,7 +317,7 @@ export default function WebcamMonitor({
                   {uploading && (
                     <div style={{
                       position: 'absolute', top: 8, right: 8,
-                      background: '#1a73e8cc', borderRadius: 20,
+                      background: '#35c4e6cc', borderRadius: 20,
                       padding: '2px 8px',
                     }}>
                       <span style={{ color: '#fff', fontSize: 9, fontWeight: 700 }}>⬆️ Uploading...</span>
@@ -328,7 +328,7 @@ export default function WebcamMonitor({
                 {/* Last snapshot */}
                 {lastSnap && (
                   <div style={{ marginBottom: 10 }}>
-                    <div style={{ color: '#555', fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>
+                    <div style={{ color: '#a3acc2', fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>
                       Last Snapshot #{snapCount} · Saved to Firebase
                     </div>
                     <img
@@ -344,11 +344,11 @@ export default function WebcamMonitor({
 
                 {/* Info */}
                 <div style={{
-                  background: '#ff4d4d0a', border: '1px solid #ff4d4d22',
+                  background: '#ff6b6b0a', border: '1px solid #ff6b6b22',
                   borderRadius: 8, padding: '8px 10px',
-                  color: '#888', fontSize: 10, lineHeight: 1.5,
+                  color: '#a3acc2', fontSize: 10, lineHeight: 1.5,
                 }}>
-                  📸 Full-quality snapshots saved to Firebase Storage every {snapshotInterval}s.
+                  Full-quality snapshots saved to Firebase Storage every {snapshotInterval}s.
                   Reviewed by the hiring team after submission.
                 </div>
               </>
