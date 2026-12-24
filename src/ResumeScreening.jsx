@@ -29,7 +29,7 @@ const CONFIGS = {
   meta:      { company:'Meta',      logo:'🌐', color:'#0081fb' },
   microsoft: { company:'Microsoft', logo:'🪟', color:'#00a4ef' },
   apple:     { company:'Apple',     logo:'🍎', color:'#a2aaad' },
-  general:   { company:'General',   logo:'💻', color:'#a855f7' },
+  general:   { company:'General',   logo:'💻', color:'#a78bfa' },
 };
 
 export default function ResumeScreening({ user, onSessionStart }) {
@@ -106,8 +106,8 @@ export default function ResumeScreening({ user, onSessionStart }) {
 
   return (
     <div style={{
-      minHeight: '100vh', background: '#0a0a14', color: '#e8e8e8',
-      fontFamily: 'Arial, sans-serif', padding: '40px 20px', display: 'flex',
+      minHeight: '100vh', background: '#0b0f1a', color: '#eef1f8',
+      fontFamily: 'var(--font-ui)', padding: '40px 20px', display: 'flex',
       justifyContent: 'center',
     }}>
       <div style={{ maxWidth: 720, width: '100%' }}>
@@ -115,7 +115,7 @@ export default function ResumeScreening({ user, onSessionStart }) {
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <div style={{ fontSize: 40, marginBottom: 10 }}>📄</div>
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 900 }}>Resume Screening</h1>
-          <p style={{ color: '#666', fontSize: 14, marginTop: 8 }}>
+          <p style={{ color: '#a3acc2', fontSize: 14, marginTop: 8 }}>
             Paste your resume. The interviewer will ask about your actual projects, not generic questions.
           </p>
         </div>
@@ -125,9 +125,9 @@ export default function ResumeScreening({ user, onSessionStart }) {
           {Object.entries(CONFIGS).map(([key, c]) => (
             <button key={key} onClick={() => setCompany(key)}
               style={{
-                background: company === key ? `${c.color}22` : '#0d1117',
-                border: `1px solid ${company === key ? c.color + '66' : '#1e2a3a'}`,
-                borderRadius: 10, color: company === key ? c.color : '#888',
+                background: company === key ? `${c.color}22` : '#121828',
+                border: `1px solid ${company === key ? c.color + '66' : '#273148'}`,
+                borderRadius: 10, color: company === key ? c.color : '#a3acc2',
                 cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '8px 14px',
               }}>
               {c.logo} {c.company}
@@ -136,15 +136,15 @@ export default function ResumeScreening({ user, onSessionStart }) {
         </div>
 
         {/* Upload / paste area */}
-        <div style={{ background: '#0d1117', border: '1px solid #1e2a3a', borderRadius: 16, padding: 20, marginBottom: 20 }}>
+        <div style={{ background: '#121828', border: '1px solid #273148', borderRadius: 16, padding: 20, marginBottom: 20 }}>
           <label style={{
             display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer',
-            background: '#060910', border: '1px dashed #2a3645', borderRadius: 10,
+            background: '#0b0f1a', border: '1px dashed #273148', borderRadius: 10,
             padding: '12px 16px', marginBottom: 14,
           }}>
             <input type="file" accept=".txt,.pdf,.doc,.docx" style={{ display: 'none' }} onChange={handleFile} />
             <span style={{ fontSize: 18 }}>📎</span>
-            <span style={{ color: fileName ? '#e8e8e8' : '#666', fontSize: 13 }}>
+            <span style={{ color: fileName ? '#eef1f8' : '#a3acc2', fontSize: 13 }}>
               {fileName ? `✓ ${fileName}` : 'Upload a .txt file, or paste your resume below'}
             </span>
           </label>
@@ -155,14 +155,14 @@ export default function ResumeScreening({ user, onSessionStart }) {
             placeholder="Paste your full resume text here..."
             style={{
               width: '100%', minHeight: 180, resize: 'vertical', boxSizing: 'border-box',
-              background: '#060910', border: '1px solid #1e2a3a', borderRadius: 10,
-              padding: 14, color: '#e8e8e8', fontSize: 13, lineHeight: 1.6, outline: 'none',
+              background: '#0b0f1a', border: '1px solid #273148', borderRadius: 10,
+              padding: 14, color: '#eef1f8', fontSize: 13, lineHeight: 1.6, outline: 'none',
             }}
           />
 
           {error && (
-            <div style={{ color: '#ff6b6b', fontSize: 12, marginTop: 10, background: '#ff4d4d11', border: '1px solid #ff4d4d33', borderRadius: 8, padding: '8px 12px' }}>
-              ⚠ {error}
+            <div style={{ color: '#ff6b6b', fontSize: 12, marginTop: 10, background: '#ff6b6b11', border: '1px solid #ff6b6b33', borderRadius: 8, padding: '8px 12px' }}>
+              {error}
             </div>
           )}
 
@@ -175,7 +175,7 @@ export default function ResumeScreening({ user, onSessionStart }) {
               fontSize: 14, fontWeight: 700, padding: '12px 0',
               opacity: parsing || resumeText.trim().length < 50 ? 0.5 : 1,
             }}>
-            {parsing ? '🔍 Reading resume...' : '🔍 Analyze Resume'}
+            {parsing ? 'Reading resume...' : 'Analyze Resume'}
           </button>
         </div>
 
@@ -184,7 +184,7 @@ export default function ResumeScreening({ user, onSessionStart }) {
           {profile && (
             <motion.div
               initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-              style={{ background: '#0d1117', border: `1px solid ${config.color}44`, borderRadius: 16, padding: 22 }}>
+              style={{ background: '#121828', border: `1px solid ${config.color}44`, borderRadius: 16, padding: 22 }}>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                 <div>
@@ -197,10 +197,10 @@ export default function ResumeScreening({ user, onSessionStart }) {
 
               {profile.primarySkills?.length > 0 && (
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ color: '#666', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Core Skills</div>
+                  <div style={{ color: '#a3acc2', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Core Skills</div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {profile.primarySkills.map(s => (
-                      <span key={s} style={{ background: '#1e2a3a', borderRadius: 20, padding: '3px 10px', color: '#ccc', fontSize: 11 }}>{s}</span>
+                      <span key={s} style={{ background: '#273148', borderRadius: 20, padding: '3px 10px', color: '#ccc', fontSize: 11 }}>{s}</span>
                     ))}
                   </div>
                 </div>
@@ -208,11 +208,11 @@ export default function ResumeScreening({ user, onSessionStart }) {
 
               {profile.notableProjects?.length > 0 && (
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ color: '#666', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Notable Projects</div>
+                  <div style={{ color: '#a3acc2', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Notable Projects</div>
                   {profile.notableProjects.map((p, i) => (
-                    <div key={i} style={{ background: '#060910', borderRadius: 8, padding: '8px 12px', marginBottom: 6 }}>
-                      <div style={{ color: '#e8e8e8', fontSize: 12, fontWeight: 700 }}>{p.title}</div>
-                      <div style={{ color: '#888', fontSize: 11, marginTop: 2 }}>{p.summary}</div>
+                    <div key={i} style={{ background: '#0b0f1a', borderRadius: 8, padding: '8px 12px', marginBottom: 6 }}>
+                      <div style={{ color: '#eef1f8', fontSize: 12, fontWeight: 700 }}>{p.title}</div>
+                      <div style={{ color: '#a3acc2', fontSize: 11, marginTop: 2 }}>{p.summary}</div>
                     </div>
                   ))}
                 </div>
@@ -220,9 +220,9 @@ export default function ResumeScreening({ user, onSessionStart }) {
 
               {profile.probeAreas?.length > 0 && (
                 <div style={{ marginBottom: 18, background: `${config.color}08`, border: `1px solid ${config.color}22`, borderRadius: 10, padding: 12 }}>
-                  <div style={{ color: config.color, fontSize: 10, fontWeight: 700, marginBottom: 6 }}>💡 THE INTERVIEWER WILL PROBE</div>
+                  <div style={{ color: config.color, fontSize: 10, fontWeight: 700, marginBottom: 6 }}>THE INTERVIEWER WILL PROBE</div>
                   {profile.probeAreas.map((a, i) => (
-                    <div key={i} style={{ color: '#999', fontSize: 11, marginBottom: 4, lineHeight: 1.5 }}>• {a}</div>
+                    <div key={i} style={{ color: '#a3acc2', fontSize: 11, marginBottom: 4, lineHeight: 1.5 }}>• {a}</div>
                   ))}
                 </div>
               )}
@@ -236,7 +236,7 @@ export default function ResumeScreening({ user, onSessionStart }) {
                   fontSize: 15, fontWeight: 800, padding: '14px 0',
                   opacity: starting ? 0.6 : 1,
                 }}>
-                {starting ? '⏳ Preparing interview room...' : `🚀 Start ${config.company} Interview from Resume`}
+                {starting ? '⏳ Preparing interview room...' : `Start ${config.company} Interview from Resume`}
               </button>
             </motion.div>
           )}
