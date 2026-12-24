@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { BackButton } from './components/MobileNav';
 import { motion, AnimatePresence }                         from 'framer-motion';
 import { useNavigate }                                     from 'react-router-dom';
 import axios from 'axios';
@@ -56,15 +57,15 @@ const LEVEL_TITLES = {
 // Podium themes per place
 const PODIUM = {
   1: {
-    place: 'CHAMPION', frame: '#f5c451', faint: 'rgba(245,196,81,.45)', glow: 'rgba(245,196,81,.45)',
-    auraA: '#f5c451', auraB: '#a78bfa',
+    place: 'CHAMPION', frame: '#f2c14e', faint: 'rgba(245,196,81,.45)', glow: 'rgba(245,196,81,.45)',
+    auraA: '#f2c14e', auraB: '#a78bfa',
     top: 'linear-gradient(180deg,#fff3c4,#e0a82e)', front: 'linear-gradient(180deg,#e0a82e,#a16207 65%,#713f12)',
     blockH: 210, rankSize: 88, charW: 180, stageH: 262, aura: 250, sparks: 8,
   },
   2: {
     place: 'SILVER', frame: '#cbd5e1', faint: 'rgba(203,213,225,.35)', glow: 'rgba(165,243,252,.35)',
     auraA: '#a5f3fc', auraB: '#e2e8f0',
-    top: 'linear-gradient(180deg,#f1f5f9,#94a3b8)', front: 'linear-gradient(180deg,#94a3b8,#475569 70%,#334155)',
+    top: 'linear-gradient(180deg,#f1f5f9,#a3acc2)', front: 'linear-gradient(180deg,#a3acc2,#475569 70%,#334155)',
     blockH: 150, rankSize: 64, charW: 150, stageH: 214, aura: 200, sparks: 5,
   },
   3: {
@@ -75,12 +76,10 @@ const PODIUM = {
   },
 };
 
-const FONT_HREF =
-  'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap';
 
-const DISPLAY = "'Chakra Petch', sans-serif";
-const BODY    = "'IBM Plex Sans', system-ui, sans-serif";
-const MONO    = "'JetBrains Mono', ui-monospace, monospace";
+const DISPLAY = 'var(--font-ui)';
+const BODY    = 'var(--font-ui)';
+const MONO    = 'var(--font-ui)';
 
 const STYLE = `
 @keyframes hofSpin{to{transform:rotate(360deg)}}
@@ -157,7 +156,7 @@ function getScore(entry, tab) {
   }
   if (tab === 'weekly') {
     const n = entry.weeklyXp || 0;
-    return { num: n, main: n.toLocaleString(), unit: 'XP', sub: 'this week', color: '#f5c451' };
+    return { num: n, main: n.toLocaleString(), unit: 'XP', sub: 'this week', color: '#f2c14e' };
   }
   const n = entry.xp || 0;
   return { num: n, main: n.toLocaleString(), unit: 'XP', sub: `${entry.credits ?? 0}`, color: '#c4b5fd', coin: true };
@@ -243,7 +242,7 @@ function HeroAvatar({ entry, theme, width, crowned }) {
         </>
       )}
       {crowned && (
-        <path d="M52 22 L60 6 L70 18 L80 6 L88 22 Z" fill="#f5c451" stroke="#6b4b0f" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M52 22 L60 6 L70 18 L80 6 L88 22 Z" fill="#f2c14e" stroke="#6b4b0f" strokeWidth="1.5" strokeLinejoin="round" />
       )}
       {/* item aura orb */}
       <circle cx="118" cy="112" r="11" fill="none" stroke={theme.auraA} strokeWidth="3" />
@@ -330,12 +329,12 @@ function PodiumSpot({ entry, place, tab, isYou, index }) {
                 {score.star && <Icon name="star" size={13} color={score.color} />}
                 {score.main} {score.unit !== 'RATING' && score.unit}
               </span>
-              <span style={{ color: '#8a97ad' }}>Lv{entry.level ?? 1} {LEVEL_NAMES[entry.level] || ''}</span>
+              <span style={{ color: '#a3acc2' }}>Lv{entry.level ?? 1} {LEVEL_NAMES[entry.level] || ''}</span>
             </div>
           </>
         ) : (
           <>
-            <div style={{ position: 'relative', fontFamily: DISPLAY, fontWeight: 700, fontSize: 17, color: '#e6edf6' }}>Unclaimed</div>
+            <div style={{ position: 'relative', fontFamily: DISPLAY, fontWeight: 700, fontSize: 17, color: '#eef1f8' }}>Unclaimed</div>
             <div style={{ position: 'relative', fontFamily: DISPLAY, fontSize: 12, letterSpacing: '.14em', color: t.frame }}>THIS SPOT COULD BE YOURS</div>
           </>
         )}
@@ -388,7 +387,7 @@ function LeaderRow({ entry, tab, currentUid, rank }) {
         background: isYou ? 'rgba(125,211,252,.07)' : '#0c111a',
       }}
     >
-      <span style={{ width: 44, fontFamily: MONO, fontWeight: 700, fontSize: 17, color: rank <= 10 ? '#a78bfa' : '#6b788e' }}>
+      <span style={{ width: 44, fontFamily: MONO, fontWeight: 700, fontSize: 17, color: rank <= 10 ? '#a78bfa' : '#a3acc2' }}>
         #{rank}
       </span>
 
@@ -401,12 +400,12 @@ function LeaderRow({ entry, tab, currentUid, rank }) {
       />
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <span style={{ fontWeight: 600, fontSize: 15, color: isYou ? '#7dd3fc' : '#e6edf6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <span style={{ fontWeight: 600, fontSize: 15, color: isYou ? '#7dd3fc' : '#eef1f8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {entry.name}
           {isYou && <span style={{ fontSize: 11, marginLeft: 6, color: '#7dd3fc' }}>(You)</span>}
         </span>
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <span style={{ fontFamily: DISPLAY, fontSize: 11, fontWeight: 600, letterSpacing: '.1em', color: rank <= 10 ? '#a78bfa' : '#8a97ad', textTransform: 'uppercase' }}>
+          <span style={{ fontFamily: DISPLAY, fontSize: 11, fontWeight: 600, letterSpacing: '.1em', color: rank <= 10 ? '#a78bfa' : '#a3acc2', textTransform: 'uppercase' }}>
             {getTitle(entry, tab)}
           </span>
           <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: '#12223f', color: '#93c5fd', whiteSpace: 'nowrap' }}>
@@ -425,7 +424,7 @@ function LeaderRow({ entry, tab, currentUid, rank }) {
           {score.star && <Icon name="star" size={14} color={score.color} />}
           {score.main} {score.unit !== 'RATING' && score.unit}
         </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: MONO, fontSize: 12, color: score.coin ? '#d4b45a' : '#6b788e' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: MONO, fontSize: 12, color: score.coin ? '#d4b45a' : '#a3acc2' }}>
           {score.coin && <Icon name="coin" size={12} strokeWidth={2.5} />}
           {score.sub}
         </span>
@@ -437,9 +436,9 @@ function LeaderRow({ entry, tab, currentUid, rank }) {
 // ── Collapsible filter console (Global tab) ────────────────────────────────────
 const selectStyle = {
   height: 44, borderRadius: 10, border: '1px solid #263045', background: '#0f1520',
-  color: '#e6edf6', padding: '0 12px', fontFamily: BODY, fontSize: 14, cursor: 'pointer', width: '100%',
+  color: '#eef1f8', padding: '0 12px', fontFamily: BODY, fontSize: 14, cursor: 'pointer', width: '100%',
 };
-const labelStyle = { display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#8a97ad', letterSpacing: '.08em' };
+const labelStyle = { display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#a3acc2', letterSpacing: '.08em' };
 
 function FilterConsole({
   open, setOpen,
@@ -470,15 +469,15 @@ function FilterConsole({
         type="button" className="hof-btn" aria-expanded={open} onClick={() => setOpen(o => !o)}
         style={{
           width: '100%', minHeight: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          gap: 12, padding: '0 20px', background: 'transparent', border: 0, color: '#e6edf6', cursor: 'pointer',
+          gap: 12, padding: '0 20px', background: 'transparent', border: 0, color: '#eef1f8', cursor: 'pointer',
         }}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <Icon name="filter" size={18} color="#7dd3fc" />
           <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 15, letterSpacing: '.12em', whiteSpace: 'nowrap' }}>FILTER CONSOLE</span>
-          <span className="hof-hide-sm" style={{ fontSize: 13, color: '#8a97ad', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{summary}</span>
+          <span className="hof-hide-sm" style={{ fontSize: 13, color: '#a3acc2', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{summary}</span>
         </span>
-        <Icon name="chevron" size={18} color="#8a97ad" style={{ transition: 'transform .2s ease', transform: `rotate(${open ? 180 : 0}deg)` }} />
+        <Icon name="chevron" size={18} color="#a3acc2" style={{ transition: 'transform .2s ease', transform: `rotate(${open ? 180 : 0}deg)` }} />
       </button>
 
       <AnimatePresence initial={false}>
@@ -505,7 +504,7 @@ function FilterConsole({
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <span style={{ fontSize: 12, color: '#8a97ad', letterSpacing: '.08em' }}>REGION</span>
+                <span style={{ fontSize: 12, color: '#a3acc2', letterSpacing: '.08em' }}>REGION</span>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {COUNTRIES.map(c => {
                     const on = filterCountry === c.code;
@@ -516,7 +515,7 @@ function FilterConsole({
                         style={{
                           display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px',
                           borderRadius: 10, cursor: 'pointer', fontFamily: BODY, fontSize: 13,
-                          background: on ? '#12223f' : '#0f1520', color: on ? '#e6edf6' : '#c9d4e5',
+                          background: on ? '#12223f' : '#0f1520', color: on ? '#eef1f8' : '#c9d4e5',
                           border: `1px solid ${on ? '#7dd3fc' : '#263045'}`,
                           boxShadow: on ? '0 0 14px rgba(125,211,252,.3)' : 'none',
                         }}
@@ -612,7 +611,7 @@ function YouAnchor({ user, userData, entries, myRanks, tab }) {
           </span>
           <img
             src={avatarSrc(entry)} alt=""
-            style={{ width: 44, height: 44, borderRadius: 12, objectFit: 'cover', background: heroPalette(entry.uid).chip, boxShadow: `0 0 0 2px #0d1117, 0 0 0 4px ${frame}` }}
+            style={{ width: 44, height: 44, borderRadius: 12, objectFit: 'cover', background: heroPalette(entry.uid).chip, boxShadow: `0 0 0 2px #121828, 0 0 0 4px ${frame}` }}
           />
           <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <span style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -628,7 +627,7 @@ function YouAnchor({ user, userData, entries, myRanks, tab }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, color: '#9aa7bd' }}>
             <span>
               Lv{level} {LEVEL_NAMES[level]}
-              {!maxed && <> → <span style={{ color: '#e6edf6' }}>Lv{level + 1} {LEVEL_NAMES[level + 1]}</span></>}
+              {!maxed && <> → <span style={{ color: '#eef1f8' }}>Lv{level + 1} {LEVEL_NAMES[level + 1]}</span></>}
             </span>
             <span style={{ fontFamily: MONO }}>{maxed ? 'MAX TIER' : `${xp.toLocaleString()} / ${ceil.toLocaleString()} XP`}</span>
           </div>
@@ -637,16 +636,16 @@ function YouAnchor({ user, userData, entries, myRanks, tab }) {
               initial={{ width: 0 }}
               animate={{ width: `${pct}%` }}
               transition={{ delay: 0.7, duration: 0.9, ease: 'easeOut' }}
-              style={{ height: '100%', borderRadius: 999, background: 'linear-gradient(90deg,#7c5cff,#f5c451)', boxShadow: '0 0 12px rgba(245,196,81,.6)' }}
+              style={{ height: '100%', borderRadius: 999, background: 'linear-gradient(90deg,#7c5cff,#f2c14e)', boxShadow: '0 0 12px rgba(245,196,81,.6)' }}
             />
           </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
-          <span style={{ fontSize: 11, letterSpacing: '.14em', color: '#8a97ad', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontSize: 11, letterSpacing: '.14em', color: '#a3acc2', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <Icon name="target" size={12} /> {headline}
           </span>
-          <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 15, color: good ? '#4ade80' : '#f5c451' }}>{detail}</span>
+          <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 15, color: good ? '#3ddc97' : '#f2c14e' }}>{detail}</span>
         </div>
       </motion.div>
     </div>
@@ -668,15 +667,6 @@ export default function Leaderboard({ user, userData }) {
   const [filterCountry, setFilterCountry] = useState('');
   const [filtersOpen,   setFiltersOpen]   = useState(false);
 
-  // Load display fonts once
-  useEffect(() => {
-    if (document.querySelector('link[data-hof-fonts]')) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = FONT_HREF;
-    link.setAttribute('data-hof-fonts', '1');
-    document.head.appendChild(link);
-  }, []);
 
   const fetchBoard = useCallback(async () => {
     setLoading(true);
@@ -714,35 +704,30 @@ export default function Leaderboard({ user, userData }) {
   const rest    = entries.slice(3);
 
   const rankPills = [
-    { label: 'Global',  value: myRanks.globalRank,  color: '#22c55e' },
+    { label: 'Global',  value: myRanks.globalRank,  color: '#3ddc97' },
     { label: 'Arena',   value: myRanks.arenaRank,   color: '#f97316' },
-    { label: 'Weekly',  value: myRanks.weeklyRank,  color: '#f5c451' },
+    { label: 'Weekly',  value: myRanks.weeklyRank,  color: '#f2c14e' },
     { label: 'Creator', value: myRanks.creatorRank, color: '#a78bfa' },
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#07090e', color: '#e6edf6', fontFamily: BODY, overflowX: 'hidden', position: 'relative' }}>
+    <div style={{ minHeight: '100vh', background: 'transparent', color: '#eef1f8', fontFamily: BODY, overflowX: 'hidden', position: 'relative' }}>
       <style>{STYLE}</style>
 
       {/* ── Top bar ── */}
       <div style={{ maxWidth: 1240, margin: '0 auto', padding: '20px 16px 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14, position: 'relative', zIndex: 3 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <button
-            type="button" className="hof-btn" onClick={() => navigate('/world')}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 44, padding: '0 16px', borderRadius: 10, border: '1px solid #263045', background: '#0f1520', color: '#c9d4e5', fontSize: 14, fontWeight: 500, cursor: 'pointer' }}
-          >
-            <Icon name="back" size={16} /> Back
-          </button>
+          <BackButton to="/world" />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 13, letterSpacing: '.32em', color: '#f5c451' }}>DSA LIFE SIMULATOR</span>
-            <span style={{ fontSize: 13, color: '#8a97ad' }}>Compete. Climb. Conquer.</span>
+            <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 13, letterSpacing: '.32em', color: '#f2c14e' }}>DSA LIFE SIMULATOR</span>
+            <span style={{ fontSize: 13, color: '#a3acc2' }}>Compete. Climb. Conquer.</span>
           </div>
         </div>
         <div className="hof-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', maxWidth: '100%' }}>
           {rankPills.map(({ label, value, color }) => (
             <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', borderRadius: 10, border: '1px solid #1f2838', background: '#0c111a', flexShrink: 0 }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: color }} />
-              <span style={{ fontSize: 12, color: '#8a97ad' }}>{label}</span>
+              <span style={{ fontSize: 12, color: '#a3acc2' }}>{label}</span>
               <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 14 }}>{value ? `#${value}` : '—'}</span>
             </div>
           ))}
@@ -764,11 +749,11 @@ export default function Leaderboard({ user, userData }) {
         </div>
 
         <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '6px 14px', borderRadius: 999, border: '1px solid rgba(245,196,81,.45)', background: 'rgba(245,196,81,.08)', fontFamily: DISPLAY, fontSize: 13, fontWeight: 600, letterSpacing: '.2em', color: '#f5c451' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '6px 14px', borderRadius: 999, border: '1px solid rgba(245,196,81,.45)', background: 'rgba(245,196,81,.08)', fontFamily: DISPLAY, fontSize: 13, fontWeight: 600, letterSpacing: '.2em', color: '#f2c14e' }}>
             <Icon name="trophy" size={14} /> SEASON 1 · {tabMeta.caption}
           </div>
-          <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: 'clamp(44px, 7vw, 92px)', lineHeight: 0.95, letterSpacing: '.04em', color: '#fff7dd', textShadow: '0 0 24px rgba(245,196,81,.55), 0 4px 0 #8a5a12, 0 8px 0 #4a2f08, 0 18px 40px rgba(0,0,0,.6)' }}>
-            HALL OF FAME
+          <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: 'clamp(44px, 7vw, 92px)', lineHeight: 0.95, letterSpacing: '.04em', color: 'var(--app-ink)', textShadow: '0 0 24px rgba(245,196,81,.55), 0 4px 0 #8a5a12, 0 8px 0 #4a2f08, 0 18px 40px rgba(0,0,0,.6)' }}>
+            Hall of Fame
           </h1>
           <p style={{ margin: 0, maxWidth: 520, fontSize: 16, color: '#9aa7bd' }}>
             Only three names stand on the podium. Every solved problem is a step closer to yours.
@@ -785,8 +770,8 @@ export default function Leaderboard({ user, userData }) {
                   style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 112, minHeight: 52,
                     padding: '8px 14px', borderRadius: 10, cursor: 'pointer', flexShrink: 0,
-                    background: on ? '#f5c451' : 'transparent', color: on ? '#1a1205' : '#c9d4e5',
-                    border: `1px solid ${on ? '#f5c451' : '#263045'}`, boxShadow: on ? '0 0 22px rgba(245,196,81,.45)' : 'none',
+                    background: on ? '#f2c14e' : 'transparent', color: on ? '#1a1205' : '#c9d4e5',
+                    border: `1px solid ${on ? '#f2c14e' : '#263045'}`, boxShadow: on ? '0 0 22px rgba(245,196,81,.45)' : 'none',
                   }}
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: DISPLAY, fontWeight: 700, fontSize: 15, letterSpacing: '.04em' }}>
@@ -847,7 +832,7 @@ export default function Leaderboard({ user, userData }) {
         </AnimatePresence>
 
         {activeTab === 'weekly' && weekStart && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(245,196,81,.07)', border: '1px solid rgba(245,196,81,.3)', borderRadius: 12, padding: '12px 16px', fontSize: 13, color: '#f5c451' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(245,196,81,.07)', border: '1px solid rgba(245,196,81,.3)', borderRadius: 12, padding: '12px 16px', fontSize: 13, color: '#f2c14e' }}>
             <Icon name="flame" size={16} />
             Week started {new Date(weekStart).toDateString()}. Resets Monday 00:00 UTC.
           </div>
@@ -868,8 +853,8 @@ export default function Leaderboard({ user, userData }) {
         )}
 
         {!loading && !error && entries.length === 0 && (
-          <div style={{ textAlign: 'center', padding: 48, borderRadius: 16, border: '1px dashed #263045', color: '#8a97ad' }}>
-            <div style={{ fontFamily: DISPLAY, fontSize: 20, fontWeight: 700, color: '#e6edf6', marginBottom: 6 }}>The hall is empty</div>
+          <div style={{ textAlign: 'center', padding: 48, borderRadius: 16, border: '1px dashed #263045', color: '#a3acc2' }}>
+            <div style={{ fontFamily: DISPLAY, fontSize: 20, fontWeight: 700, color: '#eef1f8', marginBottom: 6 }}>The hall is empty</div>
             No players yet. Be the first name carved here.
           </div>
         )}
@@ -877,8 +862,8 @@ export default function Leaderboard({ user, userData }) {
         {!loading && !error && rest.length > 0 && (
           <>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '6px 4px 0' }}>
-              <span style={{ fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.14em', fontSize: 14, color: '#8a97ad' }}>THE CONTENDERS</span>
-              <span style={{ fontSize: 13, color: '#6b788e' }}>Ranks 4 to {entries.length}</span>
+              <span style={{ fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.14em', fontSize: 14, color: '#a3acc2' }}>THE CONTENDERS</span>
+              <span style={{ fontSize: 13, color: '#a3acc2' }}>Ranks 4 to {entries.length}</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {rest.map((entry, i) => (
