@@ -86,11 +86,14 @@
 .ar-cta .arc { fill: none; stroke: #fff6d0; stroke-width: 2.4; filter: drop-shadow(0 0 6px #ffe08a) drop-shadow(0 0 14px #ff7a1a); opacity: 0; }
 .ar-cta .sheen { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%); transform: translateX(-120%); animation: ar-sheen 2.8s ease-in-out infinite; pointer-events: none; }
 @keyframes ar-sheen { 60%, 100% { transform: translateX(120%); } }
-.ar-cta.searching { background: linear-gradient(100deg, #2a0a14, #4a0d1e 50%, #2a0a14); animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-accent) 60%, transparent) inset, 0 0 40px color-mix(in srgb, var(--app-accent) 35%, transparent); }
+.ar-cta.searching { color: #fff !important; background: linear-gradient(100deg, #2a0a14, #4a0d1e 50%, #2a0a14); animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-accent) 60%, transparent) inset, 0 0 40px color-mix(in srgb, var(--app-accent) 35%, transparent); }
 .ar-cta.found { background: linear-gradient(100deg, #0b5a33, #1fbf6a 60%, #8bff9a); animation: none; cursor: default; }
 .ar-found { border-radius: var(--app-r-sm); display: flex; margin-top: 12px; padding: 14px 16px; border: 1px solid #3ddc97; background: rgba(10, 40, 24, .7); align-items: center; gap: 14px; }
 .ar-found img { border-radius: var(--app-r-sm); width: 46px; height: 46px; border: 2px solid #ff6b6b; object-fit: cover; } .ar-found b { font-size: 15px; } .ar-found small { display: block; font-size: 12px; color: var(--muted); }
 .ar-back { border-radius: var(--app-r-sm); margin-top: 10px; width: 100%; }
+.ar-practice { margin-top: 10px; width: 100%; } .ar-practice.on { border-color: var(--app-accent); background: color-mix(in srgb, var(--app-accent) 18%, var(--app-bg)); }
+.ar-offer { margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--app-r-sm); background: var(--app-bg); font-size: 13px; line-height: 1.45; text-align: center; }
+.ar-nostats { margin: 0; padding: 14px 16px; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; position: relative; z-index: 2; }
 .ar-toast { border-radius: var(--app-r-sm); position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 90; padding: 11px 16px; border: 1px solid #ff8aa0; background: var(--app-bg); color: #ffd0d9; font-size: 13px; max-width: calc(100% - 32px); }
 
 /* battle + result */
