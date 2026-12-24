@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
@@ -8,7 +9,7 @@ import API_BASE from './config';
 // Backend can override any of strengths / weaknesses / stats per member later.
 const TEAM_MEMBERS = {
   maya: {
-    id: 'maya', name: 'Maya Chen', role: 'Tech Lead', cls: 'Strategist', color: '#b18cff',
+    id: 'maya', name: 'Maya Chen', role: 'Tech Lead', cls: 'Strategist', color: '#a78bfa',
     look: { skin: '#e2b089', hair: '#1c120c', shirt: '#4c3a7a', style: 'bun', glasses: false },
     strengths:  ['Breaks big problems into safe steps', 'Mentors without taking over'],
     weaknesses: ['Over-engineers when stakes are high', 'Slow to commit without data'],
@@ -29,7 +30,7 @@ const TEAM_MEMBERS = {
     stats: [['Architecture', 4], ['Delivery', 7], ['Communication', 6]],
   },
   jordan: {
-    id: 'jordan', name: 'Jordan Mills', role: 'Product Manager', cls: 'Bard', color: '#ffb020',
+    id: 'jordan', name: 'Jordan Mills', role: 'Product Manager', cls: 'Bard', color: '#f2c14e',
     look: { skin: '#d9a77c', hair: '#4a2f1d', shirt: '#7a4a2a', style: 'bob', glasses: false },
     strengths:  ['Turns business goals into scope', 'Shields the team from stakeholders'],
     weaknesses: ['Commits to dates too early', 'Struggles to say no to clients'],
@@ -45,15 +46,13 @@ const TEAM_MEMBERS = {
 };
 
 // ── Theme ─────────────────────────────────────────────────────────────────────
-const DIFF_COLORS = { Easy: '#3ddc97', Medium: '#ffb020', Hard: '#ff4d5e' };
-const DISPLAY = "'Oxanium', sans-serif";
-const BODY    = "'IBM Plex Sans', system-ui, sans-serif";
-const MONO    = "'JetBrains Mono', ui-monospace, monospace";
-const FONT_HREF =
-  'https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap';
+const DIFF_COLORS = { Easy: '#3ddc97', Medium: '#f2c14e', Hard: '#ff6b6b' };
+const DISPLAY = 'var(--font-ui)';
+const BODY    = 'var(--font-ui)';
+const MONO    = 'var(--font-ui)';
 
 const STYLE = `
-.ts-silver{background:linear-gradient(180deg,#ffffff 0%,#e3e8ef 42%,#8e98a8 52%,#d9dfe8 72%,#f4f6f9 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ts-silver{color:var(--app-ink)}
 @keyframes tsBlink{0%,49%{opacity:1}50%,100%{opacity:.15}}
 @keyframes tsAlert{0%,100%{box-shadow:0 0 0 1px rgba(255,77,94,.35),0 0 18px rgba(255,77,94,.18),0 18px 30px rgba(0,0,0,.5)}50%{box-shadow:0 0 0 1px rgba(255,77,94,.75),0 0 34px rgba(255,77,94,.42),0 18px 30px rgba(0,0,0,.5)}}
 @keyframes tsHazard{to{background-position:28px 0}}
@@ -68,12 +67,12 @@ const STYLE = `
 .ts-float{animation:tsFloat 3.6s ease-in-out infinite}
 .ts-ring{animation:tsSpin 14s linear infinite}
 .ts-sweep{animation:tsSweep 3.4s ease-in-out infinite}
-.ts-skel{background:linear-gradient(90deg,#0d131d 0,#162030 50%,#0d131d 100%);background-size:800px 100%;animation:tsShimmer 1.4s linear infinite}
+.ts-skel{background:linear-gradient(90deg,#121828 0,#162030 50%,#121828 100%);background-size:800px 100%;animation:tsShimmer 1.4s linear infinite}
 .ts-card{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease}
 .ts-btn{transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,color .15s ease}
-.ts-card:focus-visible,.ts-btn:focus-visible{outline:2px solid #5ad8ff;outline-offset:3px}
+.ts-card:focus-visible,.ts-btn:focus-visible{outline:2px solid #35c4e6;outline-offset:3px}
 .ts-dossier:hover{background:#0e1520}
-.ts-scroll{scrollbar-width:thin;scrollbar-color:#243045 transparent}
+.ts-scroll{scrollbar-width:thin;scrollbar-color:#273148 transparent}
 @media (max-width:900px){
   .ts-desk{transform:none !important}
   .ts-hide-sm{display:none !important}
@@ -86,17 +85,17 @@ const STYLE = `
 
 const MOODS = [
   { color: '#3ddc97', glow: 'rgba(61,220,151,.35)' },
-  { color: '#5ad8ff', glow: 'rgba(90,216,255,.35)' },
-  { color: '#ffb020', glow: 'rgba(255,176,32,.38)' },
-  { color: '#ff4d5e', glow: 'rgba(255,77,94,.45)'  },
+  { color: '#35c4e6', glow: 'rgba(53, 196, 230,.35)' },
+  { color: '#f2c14e', glow: 'rgba(255,176,32,.38)' },
+  { color: '#ff6b6b', glow: 'rgba(255,77,94,.45)'  },
 ];
 
 const TIERS = {
-  crisis:    { label: 'CRISIS',    color: '#ff4d5e', stakes: 1.4, base: { health: 40, debt: 55, budget: 68 },
+  crisis:    { label: 'CRISIS',    color: '#ff6b6b', stakes: 1.4, base: { health: 40, debt: 55, budget: 68 },
                icon: 'M12 9v4 M12 17h.01 M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6A2 2 0 0 0 22 18L13.7 3.9a2 2 0 0 0-3.4 0z' },
   blueprint: { label: 'BLUEPRINT', color: '#6cb6ff', stakes: 1.0, base: { health: 66, debt: 76, budget: 50 },
                icon: 'M3 3h18v18H3z M3 9h18 M9 9v12' },
-  launch:    { label: 'LAUNCH',    color: '#b18cff', stakes: 1.1, base: { health: 78, debt: 34, budget: 30 },
+  launch:    { label: 'LAUNCH',    color: '#a78bfa', stakes: 1.1, base: { health: 78, debt: 34, budget: 30 },
                icon: 'M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2 M9 12a13 13 0 0 1 11-9 13 13 0 0 1-9 11z M9 12l3 3 M15 9h.01' },
   training:  { label: 'TRAINING',  color: '#3ddc97', stakes: 0.5, base: { health: 84, debt: 46, budget: 22 },
                icon: 'M2 9l10-5 10 5-10 5z M6 11v5c3 2 9 2 12 0v-5' },
@@ -140,7 +139,7 @@ const POSTURES = {
   aggressive: { label: 'Aggressive', health: -8, debt: 14, budget: -3, morale: -12, note: 'Ship fast, cut corners. Cheap today, expensive next quarter.' },
 };
 
-const TAG_COLORS = ['#ff5ea8', '#5ad8ff', '#ffb020', '#3ddc97', '#b18cff', '#ff7a59', '#7cf0e0'];
+const TAG_COLORS = ['#ff5ea8', '#35c4e6', '#f2c14e', '#3ddc97', '#a78bfa', '#ff7a59', '#7cf0e0'];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function alpha(hex, a) {
@@ -186,7 +185,7 @@ function moodFor(s, id) {
 function memberOf(idOrObj) {
   if (!idOrObj) return null;
   if (typeof idOrObj === 'string') return TEAM_MEMBERS[idOrObj] || null;
-  return TEAM_MEMBERS[idOrObj.id] || { cls: 'Specialist', color: '#8f9bae', look: null, strengths: [], weaknesses: [], stats: [], ...idOrObj };
+  return TEAM_MEMBERS[idOrObj.id] || { cls: 'Specialist', color: '#a3acc2', look: null, strengths: [], weaknesses: [], stats: [], ...idOrObj };
 }
 
 // ── Icons + portraits ─────────────────────────────────────────────────────────
@@ -232,7 +231,7 @@ const HAIR = {
 function Portrait({ member, level = 0, size = 48, ring = true, glow = false }) {
   const lk  = member?.look || { skin: '#d9a77c', hair: '#2b1d14', shirt: '#2f4b7c', style: 'side', glasses: false };
   const lvl = Math.max(0, Math.min(3, level));
-  const c   = member?.color || '#8f9bae';
+  const c   = member?.color || '#a3acc2';
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={member?.name || 'Teammate'}
       style={{ flexShrink: 0, borderRadius: '50%', boxShadow: ring ? `0 0 0 2px #070a10, 0 0 0 ${size > 60 ? 4 : 3}px ${c}${glow ? `, 0 0 22px ${alpha(c, 0.45)}` : ''}` : 'none' }}>
@@ -275,8 +274,8 @@ function MoodChip({ mood }) {
   );
 }
 
-const shell = { minHeight: '100vh', background: '#05070b', color: '#dfe5ee', fontFamily: BODY, position: 'relative', overflowX: 'hidden' };
-const sectionLabel = { fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.2em', fontSize: 12, color: '#95a1b3' };
+const shell = { minHeight: '100vh', background: 'transparent', color: '#eef1f8', fontFamily: BODY, position: 'relative', overflowX: 'hidden' };
+const sectionLabel = { fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.2em', fontSize: 12, color: '#a3acc2' };
 
 // ── Scenario Selector (Command Center) ────────────────────────────────────────
 function ScenarioSelector({ onStart, loading, error, onBack }) {
@@ -323,20 +322,17 @@ function ScenarioSelector({ onStart, loading, error, onBack }) {
       <div style={{ position: 'absolute', left: '50%', top: -280, width: 1500, height: 820, marginLeft: -750, background: 'radial-gradient(ellipse at 50% 40%, rgba(108,182,255,.11), rgba(177,140,255,.06) 45%, transparent 70%)', pointerEvents: 'none' }} />
 
       {/* Command bar */}
-      <div style={{ position: 'relative', zIndex: 3, borderBottom: '1px solid #141c29', background: 'rgba(8,11,17,.85)' }}>
+      <div style={{ position: 'relative', zIndex: 3, borderBottom: '1px solid #273148', background: 'rgba(8,11,17,.85)' }}>
         <div style={{ maxWidth: 1360, margin: '0 auto', padding: '18px 24px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-            <button type="button" className="ts-btn" onClick={onBack}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 44, padding: '0 16px', borderRadius: 10, border: '1px solid #243045', background: '#0c1119', color: '#c9d1dc', fontSize: 14, cursor: 'pointer' }}>
-              <Icon d={I.back} /> Back
-            </button>
+            <BackButton onClick={onBack} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <span style={{ width: 48, height: 48, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(177,140,255,.5)', background: '#100c1c', boxShadow: '0 0 20px rgba(177,140,255,.3)' }}>
-                <Icon d={I.team} size={24} color="#b18cff" />
+              <span style={{ width: 48, height: 48, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(177,140,255,.5)', background: '#121828', boxShadow: '0 0 20px rgba(177,140,255,.3)' }}>
+                <Icon d={I.team} size={24} color="#a78bfa" />
               </span>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <h1 className="ts-silver" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 800, fontSize: 'clamp(26px, 3.4vw, 40px)', letterSpacing: '.05em', lineHeight: 1 }}>TEAM SIMULATION</h1>
-                <span style={{ fontSize: 14, color: '#95a1b3' }}>Work with an AI-powered engineering team. Real decisions. Real dynamics. Real feedback.</span>
+                <h1 className="ts-silver" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 800, fontSize: 'clamp(26px, 3.4vw, 40px)', letterSpacing: '.05em', lineHeight: 1 }}>Team Simulation</h1>
+                <span style={{ fontSize: 14, color: '#a3acc2' }}>Work with an AI-powered engineering team. Real decisions. Real dynamics. Real feedback.</span>
               </div>
             </div>
           </div>
@@ -345,9 +341,9 @@ function ScenarioSelector({ onStart, loading, error, onBack }) {
               <span className="ts-blink-slow" style={{ width: 8, height: 8, borderRadius: '50%', background: '#3ddc97', boxShadow: '0 0 10px #3ddc97' }} />
               <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 13, letterSpacing: '.14em', color: '#3ddc97' }}>SIM CORE ONLINE</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 10, border: '1px solid #1c2636', background: '#0b1018' }}>
-              <span style={{ fontSize: 12, letterSpacing: '.14em', color: '#8794a8' }}>AGENTS READY</span>
-              <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 15, color: '#e8edf4' }}>{Object.keys(TEAM_MEMBERS).length}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 10, border: '1px solid #273148', background: '#0b1018' }}>
+              <span style={{ fontSize: 12, letterSpacing: '.14em', color: '#a3acc2' }}>AGENTS READY</span>
+              <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 15, color: '#eef1f8' }}>{Object.keys(TEAM_MEMBERS).length}</span>
             </div>
           </div>
         </div>
@@ -360,15 +356,15 @@ function ScenarioSelector({ onStart, loading, error, onBack }) {
         <div style={{ flex: '999 1 600px', minWidth: 0 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, padding: '0 4px' }}>
             <span style={{ ...sectionLabel, fontSize: 13 }}>SELECT MISSION</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12, color: '#95a1b3' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span className="ts-blink" style={{ width: 8, height: 8, borderRadius: 2, background: '#ff4d5e' }} />Crisis</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12, color: '#a3acc2' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span className="ts-blink" style={{ width: 8, height: 8, borderRadius: 2, background: '#ff6b6b' }} />Crisis</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, border: '1px dashed #6cb6ff' }} />Blueprint</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: '#b18cff' }} />Launch</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: '#a78bfa' }} />Launch</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: '#3ddc97' }} />Training</span>
             </div>
           </div>
 
-          <div style={{ position: 'relative', borderRadius: 22, border: '1px solid #172131', background: 'linear-gradient(180deg, #0a0f17, #06090e)', padding: '24px 20px 30px', overflow: 'hidden', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.04), 0 40px 80px rgba(0,0,0,.55)' }}>
+          <div style={{ position: 'relative', borderRadius: 22, border: '1px solid #172131', background: 'linear-gradient(180deg, #0b0f1a, #06090e)', padding: '24px 20px 30px', overflow: 'hidden', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.04), 0 40px 80px rgba(0,0,0,.55)' }}>
             <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%', perspective: 500, pointerEvents: 'none', overflow: 'hidden' }}>
               <div style={{ position: 'absolute', left: '-40%', right: '-40%', top: 0, bottom: -120, transform: 'rotateX(70deg)', transformOrigin: '50% 0', backgroundImage: 'linear-gradient(rgba(108,182,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(108,182,255,.12) 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'linear-gradient(to bottom, transparent, #000 40%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 40%)' }} />
             </div>
@@ -392,7 +388,7 @@ function ScenarioSelector({ onStart, loading, error, onBack }) {
             )}
 
             {!fetchLoading && !fetchError && scenarios.length === 0 && (
-              <div style={{ position: 'relative', textAlign: 'center', padding: 48, color: '#95a1b3' }}>
+              <div style={{ position: 'relative', textAlign: 'center', padding: 48, color: '#a3acc2' }}>
                 <div className="ts-silver" style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 22, marginBottom: 6 }}>No missions available</div>
                 Check back soon for new team scenarios.
               </div>
@@ -416,12 +412,12 @@ function ScenarioSelector({ onStart, loading, error, onBack }) {
             <CommandCenter s={sel} posture={posture} setPosture={setPosture} open={open} setOpen={setOpen} tick={tick}
               loading={loading} error={error} onStart={() => onStart(sel.id)} />
           ) : (
-            <div style={{ borderRadius: 20, border: '1px dashed #243045', background: '#090d14', padding: 28, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <span style={{ width: 64, height: 64, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #243045', background: '#0d131d' }}>
+            <div style={{ borderRadius: 20, border: '1px dashed #273148', background: '#090d14', padding: 28, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+              <span style={{ width: 64, height: 64, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #273148', background: '#121828' }}>
                 <Icon d={I.doc} size={28} color="#5a6880" />
               </span>
               <span className="ts-silver" style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 20 }}>AWAITING MISSION</span>
-              <span style={{ fontSize: 14, color: '#95a1b3', maxWidth: 300 }}>Pick a scenario to brief your squad and preview its impact.</span>
+              <span style={{ fontSize: 14, color: '#a3acc2', maxWidth: 300 }}>Pick a scenario to brief your squad and preview its impact.</span>
             </div>
           )}
         </div>
@@ -433,7 +429,7 @@ function ScenarioSelector({ onStart, loading, error, onBack }) {
 function MissionCard({ s, index, isSel, onPick }) {
   const tierKey = tierOf(s);
   const t   = TIERS[tierKey];
-  const dc  = DIFF_COLORS[s.difficulty] || '#8f9bae';
+  const dc  = DIFF_COLORS[s.difficulty] || '#a3acc2';
   const squad = (s.teamComposition || []).map(memberOf).filter(Boolean);
 
   const skins = {
@@ -459,7 +455,7 @@ function MissionCard({ s, index, isSel, onPick }) {
       }}
     >
       {tierKey === 'crisis' && (
-        <span className="ts-hazard" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 6, background: 'repeating-linear-gradient(45deg, #ff4d5e 0 10px, #2a0a10 10px 20px)', backgroundSize: '28px 6px' }} />
+        <span className="ts-hazard" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 6, background: 'repeating-linear-gradient(45deg, #ff6b6b 0 10px, #2a0a10 10px 20px)', backgroundSize: '28px 6px' }} />
       )}
       {tierKey === 'blueprint' && [
         { left: 8, top: 8, borderLeft: '2px solid #6cb6ff', borderTop: '2px solid #6cb6ff' },
@@ -469,7 +465,7 @@ function MissionCard({ s, index, isSel, onPick }) {
       ].map((pos, k) => <span key={k} style={{ position: 'absolute', width: 14, height: 14, ...pos }} />)}
       {tierKey === 'launch' && (
         <>
-          <span style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2, background: 'linear-gradient(90deg, transparent, #b18cff, #5ad8ff, transparent)' }} />
+          <span style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2, background: 'linear-gradient(90deg, transparent, #a78bfa, #35c4e6, transparent)' }} />
           <span className="ts-sweep" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '30%', background: 'linear-gradient(90deg, transparent, rgba(177,140,255,.08), transparent)', pointerEvents: 'none' }} />
         </>
       )}
@@ -481,7 +477,7 @@ function MissionCard({ s, index, isSel, onPick }) {
         <span className={tierKey === 'crisis' ? 'ts-blink' : ''} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: DISPLAY, fontWeight: 800, fontSize: 11, letterSpacing: '.22em', color: t.color }}>
           <Icon d={t.icon} size={13} strokeWidth={2.4} />{t.label}
         </span>
-        <span style={{ fontFamily: MONO, fontSize: 11, color: '#8794a8' }}>SIM-{String(index + 1).padStart(2, '0')}</span>
+        <span style={{ fontFamily: MONO, fontSize: 11, color: '#a3acc2' }}>SIM-{String(index + 1).padStart(2, '0')}</span>
       </span>
 
       <span style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -490,7 +486,7 @@ function MissionCard({ s, index, isSel, onPick }) {
         </span>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span className="ts-silver" style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 19, lineHeight: 1.15 }}>{s.title}</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: '#95a1b3' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: '#a3acc2' }}>
             <span style={{ padding: '2px 9px', borderRadius: 999, border: `1px solid ${alpha(dc, 0.5)}`, background: alpha(dc, 0.12), fontFamily: DISPLAY, fontWeight: 700, fontSize: 11, letterSpacing: '.1em', color: dc, textTransform: 'uppercase' }}>{s.difficulty}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: MONO }}><Icon d={I.clock} size={12} strokeWidth={2.2} />{s.duration} min</span>
           </span>
@@ -511,10 +507,10 @@ function MissionCard({ s, index, isSel, onPick }) {
       </span>
 
       <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 'auto', paddingTop: 8, borderTop: '1px solid rgba(255,255,255,.06)' }}>
-        <span style={{ fontSize: 12, letterSpacing: '.14em', color: '#8794a8' }}>SQUAD</span>
+        <span style={{ fontSize: 12, letterSpacing: '.14em', color: '#a3acc2' }}>SQUAD</span>
         <span style={{ display: 'flex' }}>
           {squad.map(m => (
-            <span key={m.id} title={`${m.name} · ${m.role}`} style={{ width: 30, height: 30, marginLeft: -6, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0d1420', border: `2px solid ${m.color}`, boxShadow: `0 0 10px ${alpha(m.color, 0.4)}`, fontFamily: DISPLAY, fontWeight: 700, fontSize: 11, color: '#f2f5f9' }}>
+            <span key={m.id} title={`${m.name} · ${m.role}`} style={{ width: 30, height: 30, marginLeft: -6, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0d1420', border: `2px solid ${m.color}`, boxShadow: `0 0 10px ${alpha(m.color, 0.4)}`, fontFamily: DISPLAY, fontWeight: 700, fontSize: 11, color: '#eef1f8' }}>
               {initials(m.name)}
             </span>
           ))}
@@ -545,7 +541,7 @@ function CommandCenter({ s, posture, setPosture, open, setOpen, tick, loading, e
     const d    = fore - r.now;
     const good = r.up ? d >= 0 : d <= 0;
     const col  = d === 0 ? '#aab4c3' : good ? '#3ddc97' : '#ff6b78';
-    const bar  = r.up ? (r.now < 50 ? '#ff6b78' : '#5ad8ff') : (r.now > 60 ? '#ffb020' : '#5ad8ff');
+    const bar  = r.up ? (r.now < 50 ? '#ff6b78' : '#35c4e6') : (r.now > 60 ? '#f2c14e' : '#35c4e6');
     return { ...r, fore, d, col, bar };
   });
 
@@ -561,14 +557,14 @@ function CommandCenter({ s, posture, setPosture, open, setOpen, tick, loading, e
             <span className={tierKey === 'crisis' ? 'ts-blink' : ''} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: DISPLAY, fontWeight: 800, fontSize: 12, letterSpacing: '.22em', color: t.color }}>
               <span style={{ width: 8, height: 8, borderRadius: 2, background: t.color, boxShadow: `0 0 10px ${t.color}` }} />{t.label} MISSION
             </span>
-            <span style={{ fontFamily: MONO, fontSize: 12, color: '#8794a8' }}>{s.difficulty?.toUpperCase()} · {s.duration} MIN</span>
+            <span style={{ fontFamily: MONO, fontSize: 12, color: '#a3acc2' }}>{s.difficulty?.toUpperCase()} · {s.duration} MIN</span>
           </div>
           <h2 className="ts-silver" style={{ margin: '10px 0 6px', fontFamily: DISPLAY, fontWeight: 800, fontSize: 28, lineHeight: 1.1 }}>{s.title}</h2>
           <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#c2cad6' }}>{s.context}</p>
           {s.objective && (
             <div style={{ marginTop: 12, display: 'flex', gap: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${alpha(t.color, 0.35)}`, background: alpha(t.color, 0.06) }}>
               <Icon d={I.target} size={16} color={t.color} style={{ marginTop: 2 }} />
-              <span style={{ fontSize: 13, lineHeight: 1.55, color: '#d3dae4' }}><strong style={{ color: t.color, fontWeight: 600 }}>Objective: </strong>{s.objective}</span>
+              <span style={{ fontSize: 13, lineHeight: 1.55, color: '#c9d1e2' }}><strong style={{ color: t.color, fontWeight: 600 }}>Objective: </strong>{s.objective}</span>
             </div>
           )}
         </div>
@@ -583,7 +579,7 @@ function CommandCenter({ s, posture, setPosture, open, setOpen, tick, loading, e
                   <Portrait member={m} level={m.mood.level} size={74} glow />
                 </div>
                 <span style={{ width: 64, height: 12, borderRadius: '50%', background: `radial-gradient(ellipse, ${m.color}, transparent 70%)`, opacity: 0.8 }} />
-                <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 13, color: '#f2f5f9', whiteSpace: 'nowrap' }}>{m.name.split(' ')[0]}</span>
+                <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 13, color: '#eef1f8', whiteSpace: 'nowrap' }}>{m.name.split(' ')[0]}</span>
                 <span style={{ marginTop: -4, fontSize: 11, letterSpacing: '.12em', color: m.color, textTransform: 'uppercase' }}>{m.cls}</span>
               </div>
             ))}
@@ -595,33 +591,33 @@ function CommandCenter({ s, posture, setPosture, open, setOpen, tick, loading, e
       <div style={{ borderRadius: 18, border: '1px solid #172131', background: '#090d14', padding: 18 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
           <span style={{ ...sectionLabel, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <span className="ts-blink-slow" style={{ width: 6, height: 6, borderRadius: '50%', background: '#5ad8ff' }} />IMPACT FORECAST
+            <span className="ts-blink-slow" style={{ width: 6, height: 6, borderRadius: '50%', background: '#35c4e6' }} />IMPACT FORECAST
           </span>
-          <div role="group" aria-label="Leadership posture" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 10, border: '1px solid #1c2636', background: '#070a10' }}>
+          <div role="group" aria-label="Leadership posture" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 10, border: '1px solid #273148', background: '#070a10' }}>
             {Object.keys(POSTURES).map(id => {
               const on = posture === id;
               return (
                 <button key={id} type="button" aria-pressed={on} className="ts-btn" onClick={() => setPosture(id)}
-                  style={{ minHeight: 36, padding: '0 12px', borderRadius: 7, cursor: 'pointer', font: 'inherit', fontSize: 12, fontWeight: 600, background: on ? t.color : 'transparent', color: on ? '#06080c' : '#c3ccd8', border: `1px solid ${on ? t.color : 'transparent'}`, boxShadow: on ? `0 0 14px ${alpha(t.color, 0.35)}` : 'none' }}>
+                  style={{ minHeight: 36, padding: '0 12px', borderRadius: 7, cursor: 'pointer', font: 'inherit', fontSize: 12, fontWeight: 600, background: on ? t.color : 'transparent', color: on ? '#0b0f1a' : '#c9d1e2', border: `1px solid ${on ? t.color : 'transparent'}`, boxShadow: on ? `0 0 14px ${alpha(t.color, 0.35)}` : 'none' }}>
                   {POSTURES[id].label}
                 </button>
               );
             })}
           </div>
         </div>
-        <p style={{ margin: '0 0 14px', fontSize: 13, color: '#8f9bae' }}>{pz.note}</p>
+        <p style={{ margin: '0 0 14px', fontSize: 13, color: '#a3acc2' }}>{pz.note}</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
           {rows.map(r => (
             <div key={r.label} style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid #1a2433', background: '#0b1018', display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ fontSize: 12, letterSpacing: '.12em', color: '#95a1b3' }}>{r.label}</span>
+                <span style={{ fontSize: 12, letterSpacing: '.12em', color: '#a3acc2' }}>{r.label}</span>
                 <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, color: r.col }}>{r.d > 0 ? '+' : ''}{r.d}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 22, color: '#e8edf4' }}>{r.now}</span>
+                <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 22, color: '#eef1f8' }}>{r.now}</span>
                 <Icon d={I.arrow} size={14} color="#5a6880" strokeWidth={2.4} />
                 <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 22, color: r.col, textShadow: `0 0 12px ${alpha(r.col, 0.5)}` }}>{r.fore}</span>
-                <span style={{ fontSize: 12, color: '#8794a8' }}>{r.unit}</span>
+                <span style={{ fontSize: 12, color: '#a3acc2' }}>{r.unit}</span>
               </div>
               <div style={{ position: 'relative', height: 8, borderRadius: 4, background: '#151d2a' }}>
                 <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${r.now}%`, borderRadius: 4, background: r.bar, transition: 'width .6s ease' }} />
@@ -636,13 +632,13 @@ function CommandCenter({ s, posture, setPosture, open, setOpen, tick, loading, e
       <div style={{ borderRadius: 18, border: '1px solid #172131', background: '#090d14', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px 12px' }}>
           <span style={sectionLabel}>SQUAD DOSSIERS</span>
-          <span style={{ fontSize: 12, color: '#8794a8' }}>Tap a member to expand</span>
+          <span style={{ fontSize: 12, color: '#a3acc2' }}>Tap a member to expand</span>
         </div>
         {squad.map(m => {
           const isOpen = !!open[m.id];
           const mc = MOODS[m.mood.level].color;
           return (
-            <div key={m.id} style={{ borderTop: '1px solid #141c29' }}>
+            <div key={m.id} style={{ borderTop: '1px solid #273148' }}>
               <button type="button" aria-expanded={isOpen} onClick={() => toggle(m.id)} className="ts-btn ts-dossier"
                 style={{ width: '100%', minHeight: 64, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 18px', background: 'transparent', border: 0, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
                 <Portrait member={m} level={m.mood.level} size={42} />
@@ -651,10 +647,10 @@ function CommandCenter({ s, posture, setPosture, open, setOpen, tick, loading, e
                     <span style={{ fontWeight: 600, fontSize: 15, color: '#eef2f7' }}>{m.name}</span>
                     <ClassPill member={m} />
                   </span>
-                  <span style={{ fontSize: 13, color: '#95a1b3' }}>{m.role}</span>
+                  <span style={{ fontSize: 13, color: '#a3acc2' }}>{m.role}</span>
                 </span>
                 <MoodChip mood={m.mood} />
-                <Icon d={I.chev} size={18} color="#8794a8" style={{ transition: 'transform .2s ease', transform: `rotate(${isOpen ? 180 : 0}deg)` }} />
+                <Icon d={I.chev} size={18} color="#a3acc2" style={{ transition: 'transform .2s ease', transform: `rotate(${isOpen ? 180 : 0}deg)` }} />
               </button>
               <AnimatePresence initial={false}>
                 {isOpen && (
@@ -664,16 +660,16 @@ function CommandCenter({ s, posture, setPosture, open, setOpen, tick, loading, e
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                           <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#3ddc97' }}>STRENGTHS</span>
                           {(m.strengths || []).map(x => (
-                            <span key={x} style={{ display: 'flex', gap: 8, fontSize: 13, lineHeight: 1.45, color: '#d3dae4' }}>
+                            <span key={x} style={{ display: 'flex', gap: 8, fontSize: 13, lineHeight: 1.45, color: '#c9d1e2' }}>
                               <Icon d={I.plus} size={14} color="#3ddc97" strokeWidth={2.6} style={{ marginTop: 2 }} />{x}
                             </span>
                           ))}
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#ffb020' }}>WEAKNESSES</span>
+                          <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#f2c14e' }}>WEAKNESSES</span>
                           {(m.weaknesses || []).map(x => (
-                            <span key={x} style={{ display: 'flex', gap: 8, fontSize: 13, lineHeight: 1.45, color: '#d3dae4' }}>
-                              <Icon d={I.minus} size={14} color="#ffb020" strokeWidth={2.6} style={{ marginTop: 2 }} />{x}
+                            <span key={x} style={{ display: 'flex', gap: 8, fontSize: 13, lineHeight: 1.45, color: '#c9d1e2' }}>
+                              <Icon d={I.minus} size={14} color="#f2c14e" strokeWidth={2.6} style={{ marginTop: 2 }} />{x}
                             </span>
                           ))}
                         </div>
@@ -681,13 +677,13 @@ function CommandCenter({ s, posture, setPosture, open, setOpen, tick, loading, e
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', borderRadius: 12, border: `1px solid ${alpha(mc, 0.4)}`, background: alpha(mc, 0.07) }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                          <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#95a1b3' }}>EMOTIONAL STATE</span>
+                          <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#a3acc2' }}>EMOTIONAL STATE</span>
                           <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 12, letterSpacing: '.14em', color: mc }}>{m.mood.label.toUpperCase()}</span>
                         </div>
                         <div style={{ display: 'flex', gap: 4 }}>
                           {[0, 1, 2, 3].map(k => <span key={k} style={{ flex: 1, height: 6, borderRadius: 3, background: k <= m.mood.level ? mc : '#1d2636' }} />)}
                         </div>
-                        {m.mood.note && <span style={{ fontSize: 13, lineHeight: 1.5, color: '#d3dae4' }}>{m.mood.note}</span>}
+                        {m.mood.note && <span style={{ fontSize: 13, lineHeight: 1.5, color: '#c9d1e2' }}>{m.mood.note}</span>}
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -697,7 +693,7 @@ function CommandCenter({ s, posture, setPosture, open, setOpen, tick, loading, e
                             <div style={{ flex: 1, height: 6, borderRadius: 3, background: '#151d2a', overflow: 'hidden' }}>
                               <div style={{ height: '100%', width: `${value * 10}%`, borderRadius: 3, background: m.color, boxShadow: `0 0 8px ${alpha(m.color, 0.4)}` }} />
                             </div>
-                            <span style={{ width: 22, textAlign: 'right', fontFamily: MONO, fontSize: 12, color: '#e8edf4' }}>{value}</span>
+                            <span style={{ width: 22, textAlign: 'right', fontFamily: MONO, fontSize: 12, color: '#eef1f8' }}>{value}</span>
                           </div>
                         ))}
                       </div>
@@ -735,7 +731,7 @@ function CommandCenter({ s, posture, setPosture, open, setOpen, tick, loading, e
 function MessageBubble({ msg, isNew, mood }) {
   const isUser = msg.type === 'user';
   const member = !isUser && memberOf(msg.from);
-  const c = member?.color || '#8f9bae';
+  const c = member?.color || '#a3acc2';
 
   return (
     <motion.div
@@ -750,7 +746,7 @@ function MessageBubble({ msg, isNew, mood }) {
         {!isUser && member && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, marginLeft: 2 }}>
             <span style={{ color: c, fontSize: 13, fontWeight: 600 }}>{member.name}</span>
-            <span style={{ color: '#8794a8', fontSize: 12 }}>{member.role}</span>
+            <span style={{ color: '#a3acc2', fontSize: 12 }}>{member.role}</span>
           </div>
         )}
         <div style={{
@@ -758,14 +754,14 @@ function MessageBubble({ msg, isNew, mood }) {
           border: `1px solid ${isUser ? 'rgba(177,140,255,.45)' : alpha(c, 0.3)}`,
           boxShadow: isUser ? '0 0 18px rgba(177,140,255,.12)' : `0 0 14px ${alpha(c, 0.08)}`,
           borderRadius: isUser ? '14px 14px 4px 14px' : '14px 14px 14px 4px',
-          padding: '10px 14px', color: '#e8edf4', fontSize: 14, lineHeight: 1.65, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
+          padding: '10px 14px', color: '#eef1f8', fontSize: 14, lineHeight: 1.65, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
         }}>
           {msg.text}
         </div>
       </div>
 
       {isUser && (
-        <div style={{ width: 36, height: 36, borderRadius: '50%', flexShrink: 0, background: 'rgba(177,140,255,.14)', border: '2px solid #b18cff', boxShadow: '0 0 12px rgba(177,140,255,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: DISPLAY, fontSize: 11, fontWeight: 800, color: '#d9c8ff' }}>
+        <div style={{ width: 36, height: 36, borderRadius: '50%', flexShrink: 0, background: 'rgba(177,140,255,.14)', border: '2px solid #a78bfa', boxShadow: '0 0 12px rgba(177,140,255,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: DISPLAY, fontSize: 11, fontWeight: 800, color: '#d9c8ff' }}>
           YOU
         </div>
       )}
@@ -786,7 +782,7 @@ function TypingIndicator({ member, mood }) {
             style={{ width: 6, height: 6, borderRadius: '50%', background: member.color }} />
         ))}
       </div>
-      <span style={{ color: '#8794a8', fontSize: 12 }}>{member.name} is typing...</span>
+      <span style={{ color: '#a3acc2', fontSize: 12 }}>{member.name} is typing...</span>
     </motion.div>
   );
 }
@@ -874,12 +870,12 @@ function SimulationScreen({ session, user, onComplete, completing }) {
   }, [input, sending, session.sessionId, user?.uid, scenario.teamComposition]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div style={{ height: '100vh', background: '#05070b', color: '#dfe5ee', fontFamily: BODY, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div style={{ height: '100vh', background: 'transparent', color: '#eef1f8', fontFamily: BODY, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
       {/* Header */}
       <div style={{ minHeight: 64, background: '#090d14', borderBottom: `1px solid ${alpha(t.color, 0.45)}`, boxShadow: `0 0 24px ${alpha(t.color, 0.12)}`, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 20px', flexShrink: 0, position: 'relative' }}>
         {tierKey === 'crisis' && (
-          <span className="ts-hazard" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 4, background: 'repeating-linear-gradient(45deg, #ff4d5e 0 10px, #2a0a10 10px 20px)', backgroundSize: '28px 4px' }} />
+          <span className="ts-hazard" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 4, background: 'repeating-linear-gradient(45deg, #ff6b6b 0 10px, #2a0a10 10px 20px)', backgroundSize: '28px 4px' }} />
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <span style={{ width: 40, height: 40, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0d1522', border: `1px solid ${alpha(t.color, 0.5)}`, boxShadow: `0 0 14px ${alpha(t.color, 0.2)}` }}>
@@ -890,7 +886,7 @@ function SimulationScreen({ session, user, onComplete, completing }) {
               <span className="ts-silver" style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 18, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{scenario.title}</span>
               <span className={tierKey === 'crisis' ? 'ts-blink' : ''} style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 10, letterSpacing: '.2em', color: t.color }}>{t.label}</span>
             </div>
-            <div style={{ color: '#8f9bae', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{scenario.subtitle}</div>
+            <div style={{ color: '#a3acc2', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{scenario.subtitle}</div>
           </div>
         </div>
 
@@ -902,9 +898,9 @@ function SimulationScreen({ session, user, onComplete, completing }) {
               </span>
             ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 10, background: urgent ? 'rgba(255,77,94,.12)' : '#070b11', border: `1px solid ${urgent ? 'rgba(255,77,94,.55)' : '#1c2636'}` }}>
-            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#8f9bae' }}>SPRINT</span>
-            <span className={urgent ? 'ts-blink' : ''} style={{ fontFamily: MONO, fontWeight: 700, fontSize: 18, color: urgent ? '#ff6b78' : '#e8edf4' }}>{formatTime(remaining)}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 10, background: urgent ? 'rgba(255,77,94,.12)' : '#0b0f1a', border: `1px solid ${urgent ? 'rgba(255,77,94,.55)' : '#273148'}` }}>
+            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#a3acc2' }}>SPRINT</span>
+            <span className={urgent ? 'ts-blink' : ''} style={{ fontFamily: MONO, fontWeight: 700, fontSize: 18, color: urgent ? '#ff6b78' : '#eef1f8' }}>{formatTime(remaining)}</span>
           </div>
           <button type="button" onClick={onComplete} disabled={completing} className="ts-btn"
             style={{ height: 44, padding: '0 16px', borderRadius: 10, border: 0, background: 'linear-gradient(180deg, #eef1f6, #a9b3c2)', color: '#0a0d12', fontFamily: DISPLAY, fontWeight: 800, fontSize: 13, letterSpacing: '.1em', cursor: completing ? 'wait' : 'pointer', opacity: completing ? 0.7 : 1 }}>
@@ -928,7 +924,7 @@ function SimulationScreen({ session, user, onComplete, completing }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: t.color, fontFamily: DISPLAY, fontSize: 11, fontWeight: 700, letterSpacing: '.18em', marginBottom: 6 }}>
                 <Icon d={I.target} size={13} /> YOUR OBJECTIVE
               </div>
-              <p style={{ color: '#d3dae4', fontSize: 13, lineHeight: 1.6, margin: 0 }}>{scenario.objective}</p>
+              <p style={{ color: '#c9d1e2', fontSize: 13, lineHeight: 1.6, margin: 0 }}>{scenario.objective}</p>
             </div>
           )}
 
@@ -938,7 +934,7 @@ function SimulationScreen({ session, user, onComplete, completing }) {
               {team.map(m => {
                 const speaking = typingWho?.id === m.id;
                 return (
-                  <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 12, border: `1px solid ${speaking || lastSpeaker === m.id ? alpha(m.color, 0.5) : '#141c29'}`, background: speaking ? alpha(m.color, 0.08) : '#0a0e15', transition: 'all .2s ease' }}>
+                  <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 12, border: `1px solid ${speaking || lastSpeaker === m.id ? alpha(m.color, 0.5) : '#273148'}`, background: speaking ? alpha(m.color, 0.08) : '#0a0e15', transition: 'all .2s ease' }}>
                     <Portrait member={m} level={moods[m.id]?.level ?? 0} size={38} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -955,8 +951,8 @@ function SimulationScreen({ session, user, onComplete, completing }) {
           </div>
 
           <div style={{ padding: '10px 12px', background: '#0a0e15', borderRadius: 12, border: '1px solid #172131' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#95a1b3', fontFamily: DISPLAY, fontSize: 11, fontWeight: 700, letterSpacing: '.18em', marginBottom: 6 }}>
-              <Icon d={I.bolt} size={13} color="#ffb020" /> FIELD TIP
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#a3acc2', fontFamily: DISPLAY, fontSize: 11, fontWeight: 700, letterSpacing: '.18em', marginBottom: 6 }}>
+              <Icon d={I.bolt} size={13} color="#f2c14e" /> FIELD TIP
             </div>
             <div style={{ color: '#aab4c3', fontSize: 13, lineHeight: 1.55 }}>Ask questions, push back on bad ideas, own decisions. Your team is watching how you lead.</div>
           </div>
@@ -987,8 +983,8 @@ function SimulationScreen({ session, user, onComplete, completing }) {
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
                 placeholder="Reply to your team..." rows={2}
                 style={{
-                  flex: 1, background: '#05080d', borderRadius: 12, padding: '12px 14px', color: '#e8edf4', fontSize: 14, outline: 'none', resize: 'none', lineHeight: 1.5, fontFamily: BODY,
-                  border: `1px solid ${input.trim() ? alpha(t.color, 0.6) : '#1c2636'}`,
+                  flex: 1, background: '#05080d', borderRadius: 12, padding: '12px 14px', color: '#eef1f8', fontSize: 14, outline: 'none', resize: 'none', lineHeight: 1.5, fontFamily: BODY,
+                  border: `1px solid ${input.trim() ? alpha(t.color, 0.6) : '#273148'}`,
                   boxShadow: input.trim() ? `0 0 16px ${alpha(t.color, 0.15)}` : 'none',
                   transition: 'border-color .15s ease, box-shadow .15s ease',
                 }}
@@ -1017,8 +1013,8 @@ function ResultScreen({ report, scenario, onRedo, onHome }) {
   const tierKey = tierOf(scenario);
   const t = TIERS[tierKey];
   const verdictColors = {
-    'Exceptional Leader': '#3ddc97', 'Strong Collaborator': '#b18cff',
-    'Good Team Player': '#5ab0ff',   'Needs Development': '#ffb020',
+    'Exceptional Leader': '#3ddc97', 'Strong Collaborator': '#a78bfa',
+    'Good Team Player': '#5ab0ff',   'Needs Development': '#f2c14e',
   };
   const score        = report?.overallScore;
   const hasScore     = typeof score === 'number';
@@ -1028,8 +1024,8 @@ function ResultScreen({ report, scenario, onRedo, onHome }) {
   const xpEarned     = hasScore && score > 0 ? Math.round(score * 0.3) : 0;
 
   const scoreItems = [
-    { label: 'Collaboration', value: report?.collaborationScore, color: '#b18cff' },
-    { label: 'Leadership',    value: report?.leadershipScore,    color: '#ffb020' },
+    { label: 'Collaboration', value: report?.collaborationScore, color: '#a78bfa' },
+    { label: 'Leadership',    value: report?.leadershipScore,    color: '#f2c14e' },
     { label: 'Technical',     value: report?.technicalScore,     color: '#5ab0ff' },
     { label: 'Communication', value: report?.communicationScore, color: '#3ddc97' },
   ].filter(s => typeof s.value === 'number');
@@ -1047,7 +1043,7 @@ function ResultScreen({ report, scenario, onRedo, onHome }) {
             <Icon d={t.icon} size={13} /> {t.label} MISSION DEBRIEF
           </div>
           <h2 className="ts-silver" style={{ margin: '12px 0 4px', fontFamily: DISPLAY, fontSize: 'clamp(26px, 4vw, 36px)', fontWeight: 800, letterSpacing: '.04em' }}>SPRINT COMPLETE</h2>
-          <p style={{ color: '#95a1b3', margin: 0, fontSize: 14 }}>{scenario?.title}</p>
+          <p style={{ color: '#a3acc2', margin: 0, fontSize: 14 }}>{scenario?.title}</p>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 22, marginBottom: 26 }}>
@@ -1058,7 +1054,7 @@ function ResultScreen({ report, scenario, onRedo, onHome }) {
           </motion.div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontFamily: DISPLAY, color: verdictColor, fontWeight: 800, fontSize: 22, letterSpacing: '.02em' }}>{report?.verdict}</span>
-            <span style={{ color: '#95a1b3', fontSize: 13 }}>Team Simulation Rating</span>
+            <span style={{ color: '#a3acc2', fontSize: 13 }}>Team Simulation Rating</span>
             {xpEarned > 0 && <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 15, color: '#c4b5fd' }}>+{xpEarned} XP</span>}
           </div>
         </div>
@@ -1070,7 +1066,7 @@ function ResultScreen({ report, scenario, onRedo, onHome }) {
               {scoreItems.map(s => (
                 <div key={s.label} style={{ padding: '10px 12px', borderRadius: 12, border: '1px solid #1a2433', background: '#0b1018' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <span style={{ color: '#c3ccd8', fontSize: 13 }}>{s.label}</span>
+                    <span style={{ color: '#c9d1e2', fontSize: 13 }}>{s.label}</span>
                     <span style={{ color: s.color, fontFamily: MONO, fontSize: 13, fontWeight: 700 }}>{s.value}</span>
                   </div>
                   <div style={{ height: 8, background: '#151d2a', borderRadius: 4, overflow: 'hidden' }}>
@@ -1084,16 +1080,16 @@ function ResultScreen({ report, scenario, onRedo, onHome }) {
         )}
 
         {report?.summary && (
-          <div style={{ background: '#0a0f17', border: '1px solid #1f2a3c', borderRadius: 14, padding: '14px 16px', marginBottom: 16 }}>
+          <div style={{ background: '#0b0f1a', border: '1px solid #1f2a3c', borderRadius: 14, padding: '14px 16px', marginBottom: 16 }}>
             <div style={{ ...sectionLabel, marginBottom: 6 }}>MANAGER'S TAKE</div>
-            <div style={{ color: '#d3dae4', fontSize: 14, lineHeight: 1.7 }}>{report.summary}</div>
+            <div style={{ color: '#c9d1e2', fontSize: 14, lineHeight: 1.7 }}>{report.summary}</div>
           </div>
         )}
 
         {report?.keyMoment && (
           <div style={{ background: alpha(t.color, 0.06), border: `1px solid ${alpha(t.color, 0.3)}`, borderRadius: 14, padding: '14px 16px', marginBottom: 16 }}>
             <div style={{ ...sectionLabel, color: t.color, display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}><Icon d={I.bolt} size={13} /> KEY MOMENT</div>
-            <div style={{ color: '#d3dae4', fontSize: 14, lineHeight: 1.6, fontStyle: 'italic' }}>"{report.keyMoment}"</div>
+            <div style={{ color: '#c9d1e2', fontSize: 14, lineHeight: 1.6 }}>"{report.keyMoment}"</div>
           </div>
         )}
 
@@ -1102,16 +1098,16 @@ function ResultScreen({ report, scenario, onRedo, onHome }) {
             <div style={{ background: 'rgba(61,220,151,.05)', border: '1px solid rgba(61,220,151,.25)', borderRadius: 14, padding: '12px 14px' }}>
               <div style={{ ...sectionLabel, color: '#3ddc97', marginBottom: 8 }}>STRENGTHS</div>
               {(report?.strengths || []).map((s, i) => (
-                <div key={i} style={{ color: '#d3dae4', fontSize: 13, marginBottom: 6, display: 'flex', gap: 8, lineHeight: 1.5 }}>
+                <div key={i} style={{ color: '#c9d1e2', fontSize: 13, marginBottom: 6, display: 'flex', gap: 8, lineHeight: 1.5 }}>
                   <Icon d={I.plus} size={14} color="#3ddc97" strokeWidth={2.6} style={{ marginTop: 2 }} />{s}
                 </div>
               ))}
             </div>
             <div style={{ background: 'rgba(255,176,32,.05)', border: '1px solid rgba(255,176,32,.25)', borderRadius: 14, padding: '12px 14px' }}>
-              <div style={{ ...sectionLabel, color: '#ffb020', marginBottom: 8 }}>IMPROVE</div>
+              <div style={{ ...sectionLabel, color: '#f2c14e', marginBottom: 8 }}>IMPROVE</div>
               {(report?.improvements || []).map((s, i) => (
-                <div key={i} style={{ color: '#d3dae4', fontSize: 13, marginBottom: 6, display: 'flex', gap: 8, lineHeight: 1.5 }}>
-                  <Icon d={I.arrow} size={14} color="#ffb020" strokeWidth={2.4} style={{ marginTop: 2 }} />{s}
+                <div key={i} style={{ color: '#c9d1e2', fontSize: 13, marginBottom: 6, display: 'flex', gap: 8, lineHeight: 1.5 }}>
+                  <Icon d={I.arrow} size={14} color="#f2c14e" strokeWidth={2.4} style={{ marginTop: 2 }} />{s}
                 </div>
               ))}
             </div>
@@ -1134,7 +1130,7 @@ function ResultScreen({ report, scenario, onRedo, onHome }) {
                         <span style={{ color: '#eef2f7', fontSize: 14, fontWeight: 600 }}>{member.name}</span>
                         <ClassPill member={member} />
                       </div>
-                      <div style={{ color: '#c3ccd8', fontSize: 13, lineHeight: 1.55 }}>{fbText}</div>
+                      <div style={{ color: '#c9d1e2', fontSize: 13, lineHeight: 1.55 }}>{fbText}</div>
                     </div>
                   </div>
                 );
@@ -1145,7 +1141,7 @@ function ResultScreen({ report, scenario, onRedo, onHome }) {
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           <button type="button" className="ts-btn" onClick={onRedo}
-            style={{ flex: '1 1 200px', minHeight: 50, background: '#0c1119', border: '1px solid #243045', borderRadius: 12, color: '#c9d1dc', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
+            style={{ flex: '1 1 200px', minHeight: 50, background: '#121828', border: '1px solid #273148', borderRadius: 12, color: '#c9d1e2', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
             Try another scenario
           </button>
           <button type="button" className="ts-btn" onClick={onHome}
@@ -1169,14 +1165,6 @@ export default function TeamSimulation({ user, userData, setUserData }) {
   const [error,      setError]      = useState(null);
   const completingRef = useRef(false);
 
-  useEffect(() => {
-    if (document.querySelector('link[data-ts-fonts]')) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = FONT_HREF;
-    link.setAttribute('data-ts-fonts', '1');
-    document.head.appendChild(link);
-  }, []);
 
   const startSim = async (scenarioId) => {
     setLoading(true);
