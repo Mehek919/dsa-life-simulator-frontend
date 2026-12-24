@@ -9,6 +9,7 @@ import { computeOdyssey } from './odysseyData';
 import { loadLook } from './avatarKit';
 import previewCity from './assets/layout-city-3d.jpg';
 import previewLobby from './assets/layout-lobby-2d.jpg';
+import { StreakFlame, enterZone } from './components/GameFeel';
 import './World.css';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -63,7 +64,7 @@ const SCENE_LOOK = {
   'team-sim': ['🤝', 'office'], lab: ['🧪', 'flask'],
   leaderboard: ['🏅', 'podium'], submissions: ['📜', 'workshop'], story: ['📖', 'library'], office: ['💼', 'tower'],
 };
-const GROUP_HEX = { battle: '#ff6b6b', train: '#5aa9ff', records: '#f4b740' };
+const GROUP_HEX = { battle: '#ff6b6b', train: '#5aa9ff', records: '#f2c14e' };
 const GROUP_NAME = { battle: 'Battle zone', train: 'Training ground', records: 'Hall of records' };
 // Ring order around the island: training in the west, battles in the north, records in the east.
 const SCENE_PLACES = ['train', 'battle', 'records'].flatMap((gid) => GROUPS.find((g) => g.id === gid).places.map((p) => ({
@@ -144,7 +145,7 @@ function Portrait({ uid, userData, initial, level }) {
     let cleanup = null, dead = false;
     import('./avatarKit').then((m) => {
       if (dead || !ref.current) return;
-      cleanup = m.mountAvatarBust(ref.current, m.loadLook(uid, userData), '#39d98a');
+      cleanup = m.mountAvatarBust(ref.current, m.loadLook(uid, userData), '#3ddc97');
       setOk(true);
     }).catch(() => {});
     return () => { dead = true; if (cleanup) cleanup(); };
@@ -288,7 +289,8 @@ export default function World({ user, userData, onLogout }) {
   const [nearId, setNearId] = useState(null);
   const [sceneReady, setSceneReady] = useState(false);
   const [questsOpen, setQuestsOpen] = useState(false);
-  const [questMin, setQuestMin] = useState(false);
+  const [questMin, setQuestMin] = useState(true); // starts as a slim bar so the city stays visible
+  const [hintOn, setHintOn] = useState(true);
   const stageRef = useRef(null);
   const sceneRef = useRef(null);
   const searchRef = useRef(null);
@@ -335,6 +337,13 @@ export default function World({ user, userData, onLogout }) {
   useEffect(() => {
     if (sceneRef.current && sceneRef.current.setPaused) sceneRef.current.setPaused(pickerOpen || confirmLogout);
   }, [pickerOpen, confirmLogout, sceneReady]);
+  // Controls hint: shown on arrival, then it gets out of the way
+  useEffect(() => {
+    if (!sceneReady) return undefined;
+    setHintOn(true);
+    const t = setTimeout(() => setHintOn(false), 9000);
+    return () => clearTimeout(t);
+  }, [sceneReady]);
   const switchView = (v) => { setView(v); setMenuOpen(false); setPickerOpen(false); try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* ignore */ } };
   const openPicker = () => { setMenuOpen(false); setPickerOpen(true); };
 
@@ -430,9 +439,11 @@ export default function World({ user, userData, onLogout }) {
   // ── 3D: entering whatever door the player stands at ──
   const enterPlace = useCallback((id) => {
     if (!id) return;
-    if (id === 'odyssey') { play(); return; }
+    if (id === 'odyssey') { enterZone({ label: 'Odyssey Gate', color: current?.color || '#35c4e6', go: play }); return; }
     const p = ALL_PLACES.find((x) => x.id === id);
-    if (p) openPlace(p);
+    if (!p) return;
+    if (p.gated && !unlocked) openPlace(p);
+    else enterZone({ label: p.label, color: GROUP_HEX[groupOf(p.id).id], go: () => openPlace(p) });
   }, [current, unlocked, solvedCount]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (view !== '3d') return undefined;
@@ -522,7 +533,7 @@ export default function World({ user, userData, onLogout }) {
 
           <div className="ew-bar-right">
             <div className={`ew-res flame${streak > 0 ? ' on' : ''}`} title={`${streak} day streak`}>
-              <Icon name="flame" size={17} /><b>{streak}</b>
+              <StreakFlame days={streak} /><b>{streak}</b>
             </div>
             <div className="ew-res coin" title={`${credits} credits`}>
               <Icon name="coin" size={17} /><b>{credits}</b>
@@ -603,7 +614,7 @@ export default function World({ user, userData, onLogout }) {
 
         {/* Door prompt */}
         {nearId && (
-          <div className={`w3-prompt${nearLocked ? ' locked' : ''}`} role="status" style={{ '--g': nearId === 'odyssey' ? (current?.color || '#39d98a') : GROUP_HEX[nearGroup?.id] }}>
+          <div className={`w3-prompt${nearLocked ? ' locked' : ''}`} role="status" style={{ '--g': nearId === 'odyssey' ? (current?.color || '#3ddc97') : GROUP_HEX[nearGroup?.id] }}>
             <div className="w3-prompt-ic">{nearId === 'odyssey' ? '⭐' : nearLocked ? <Icon name="lock" size={22} /> : SCENE_LOOK[nearId][0]}</div>
             <div className="w3-prompt-txt">
               <small>{nearId === 'odyssey' ? 'Main quest' : nearGroup ? GROUP_NAME[nearGroup.id] : ''}</small>
@@ -617,10 +628,9 @@ export default function World({ user, userData, onLogout }) {
         )}
 
         {/* Controls hint */}
-        <div className="w3-hint" aria-hidden="true">
+        {hintOn && !nearId && <div className="w3-hint" aria-hidden="true">
           <span><kbd>Click</kbd> walk</span><span><kbd>Drag</kbd> look</span><span className="w3-hint-k"><kbd>WASD</kbd> move</span><span className="w3-hint-k"><kbd>Scroll</kbd> zoom</span>
-        </div>
-        <button className="w3-listbtn" onClick={openPicker}><Icon name="list" size={16} /> Layout</button>
+        </div>}
 
         {picker}
         {toast && <div className="ew-toast" role="status"><Icon name="lock" size={16} />{toast}</div>}
@@ -653,7 +663,7 @@ export default function World({ user, userData, onLogout }) {
 
           <div className="ew-bar-right">
             <div className={`ew-res flame${streak > 0 ? ' on' : ''}`} title={`${streak} day streak`}>
-              <Icon name="flame" size={17} /><b>{streak}</b>
+              <StreakFlame days={streak} /><b>{streak}</b>
             </div>
             <div className="ew-res coin" title={`${credits} credits`}>
               <Icon name="coin" size={17} /><b>{credits}</b>
@@ -856,7 +866,6 @@ export default function World({ user, userData, onLogout }) {
         </section>
       </main>
 
-      <button className="w3-listbtn" onClick={openPicker}><Icon name="list" size={14} /> Layout</button>
       {picker}
         {toast && <div className="ew-toast" role="status"><Icon name="lock" size={16} />{toast}</div>}
       {tourStep >= 0 && <Tour steps={tourSteps} step={tourStep} onNext={nextTour} onSkip={endTour} />}
