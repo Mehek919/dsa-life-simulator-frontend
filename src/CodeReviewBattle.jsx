@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { BackButton } from './components/MobileNav';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -750,7 +749,7 @@ function ReviewScreen({ session, onSubmit, submitting, submitError }) {
             <label htmlFor="crb-review" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Your review</label>
             <textarea
               id="crb-review" ref={taRef} value={review} onChange={e => setReview(e.target.value)}
-              placeholder={'Example:\n\nLine 6: SQL injection. The username is interpolated straight into the query, so an attacker can pass \' OR \'1\'=\'1 and bypass auth.\n\nLine 15: Plain text password comparison. Store and compare hashes with bcrypt or argon2.'}
+              placeholder={'How to write it (this example is not from this PR):\n\nLine 3: Wrong loop limit. The loop uses <= and reads one item past the end of the list, so the last page crashes. Use < instead.'}
               className="crb-scroll"
               style={{
                 flex: 1, minHeight: 180, background: '#05080d', borderRadius: 12, padding: '12px 14px', color: '#eef1f8', fontSize: 14, fontFamily: BODY,
