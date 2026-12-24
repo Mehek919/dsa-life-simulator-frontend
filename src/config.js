@@ -11,6 +11,14 @@ export const UNLOCK_AT = 3;
 export const countSolved = (userData, progress) =>
   Math.max(userData?.problemsSolved || 0, Object.values(progress || {}).filter((p) => p?.solved).length);
 
+// What other players see: first name and one letter, never the full name or an email address.
+// The backend leaderboard uses the same rule.
+export const publicName = (name) => {
+  const [first, ...rest] = String(name || '').split('@')[0].split(/[\s._]+/).filter(Boolean);
+  if (!first) return 'Player';
+  return rest.length ? `${first} ${[...rest[rest.length - 1]][0].toUpperCase()}.` : first;
+};
+
 // [name, lowest ELO, colour]. Everyone starts at 1000 ELO, which is Bronze.
 export const ELO_TIERS = [
   ['Bronze', 0, '#c98a52'], ['Silver', 1100, '#b8c4d6'], ['Gold', 1250, '#f2c14e'],
