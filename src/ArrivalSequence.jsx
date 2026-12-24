@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
@@ -258,7 +259,7 @@ export default function ArrivalSequence({
         <div className="arr-brand"><span className="chip" />{companyName}<span className="muted"> · {roundLabel}</span></div>
         <ol className="arr-steps" aria-label="Progress">{flow.map((s) => <li key={s} className={s === step ? 'on' : flow.indexOf(s) < flow.indexOf(step) ? 'done' : ''} />)}</ol>
         <div className="arr-actions">
-          <button onClick={() => { setMuted((m) => !m); window.speechSynthesis?.cancel?.(); }}>{muted ? '🔇 Sound off' : '🔊 Sound on'}</button>
+          <button onClick={() => { setMuted((m) => !m); window.speechSynthesis?.cancel?.(); }}>{muted ? 'Sound off' : 'Sound on'}</button>
           <button onClick={skipAll}>Skip to interview →</button>
         </div>
       </header>
