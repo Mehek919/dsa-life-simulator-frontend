@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { BackButton } from './components/MobileNav';
 import { motion, AnimatePresence } from 'framer-motion';
 import Editor from '@monaco-editor/react';
 import {
@@ -456,7 +457,7 @@ const defaultInputFor = (problem) =>
 // ── Monaco editor ─────────────────────────────────────────────────────────────
 const EDITOR_OPTIONS = {
   fontSize:                 14,
-  fontFamily:               '"Fira Code", "Cascadia Code", "JetBrains Mono", Consolas, monospace',
+  fontFamily:               'var(--font-mono)',
   fontLigatures:            true,
   minimap:                  { enabled: false },
   tabSize:                  4,
@@ -484,13 +485,13 @@ function defineEvoTheme(monaco) {
     inherit: true,
     rules:   [],
     colors:  {
-      'editor.background':                '#0d1117',
-      'editorGutter.background':          '#060910',
+      'editor.background':                '#121828',
+      'editorGutter.background':          '#0b0f1a',
       'editorLineNumber.foreground':      '#3a4a5a',
-      'editorLineNumber.activeForeground': '#22d3ee',
+      'editorLineNumber.activeForeground': '#35c4e6',
       'editor.lineHighlightBackground':   '#111a27',
-      'editorCursor.foreground':          '#22d3ee',
-      'editor.selectionBackground':       '#22d3ee33',
+      'editorCursor.foreground':          '#35c4e6',
+      'editor.selectionBackground':       '#35c4e633',
     },
   });
 }
@@ -498,7 +499,7 @@ function defineEvoTheme(monaco) {
 function CodeEditorPane({ code, onChange, language }) {
   const monacoLang = (LANGUAGES.find(l => l.id === language) || LANGUAGES[0]).monaco;
   return (
-    <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', background: '#0d1117' }}>
+    <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', background: '#121828' }}>
       <Editor
         height="100%"
         language={monacoLang}
@@ -516,17 +517,17 @@ function CodeEditorPane({ code, onChange, language }) {
 // ── Output panel ──────────────────────────────────────────────────────────────
 function OutputPanel({ result, testResults, activeTab, onTabChange }) {
   const blockLabel = {
-    color: '#555', fontSize: 10, fontWeight: 700,
+    color: '#a3acc2', fontSize: 10, fontWeight: 700,
     textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6,
   };
   const blockPre = {
-    background:   '#0d1117',
-    border:       '1px solid #1e2a3a',
+    background:   '#121828',
+    border:       '1px solid #273148',
     borderRadius: 8,
     padding:      '12px',
-    color:        '#e8e8e8',
+    color:        '#eef1f8',
     fontSize:     13,
-    fontFamily:   'monospace',
+    fontFamily:   'var(--font-mono)',
     margin:       0,
     whiteSpace:   'pre-wrap',
     wordBreak:    'break-word',
@@ -537,12 +538,12 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
       display:       'flex',
       flexDirection: 'column',
       height:        '100%',
-      background:    '#060910',
+      background:    '#0b0f1a',
     }}>
       {/* Tabs */}
       <div style={{
         display:      'flex',
-        borderBottom: '1px solid #1e2a3a',
+        borderBottom: '1px solid #273148',
         flexShrink:   0,
       }}>
         {['output', 'tests'].map(tab => (
@@ -553,8 +554,8 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
               padding:       '10px 20px',
               background:    'transparent',
               border:        'none',
-              borderBottom:  activeTab === tab ? '2px solid #22d3ee' : '2px solid transparent',
-              color:         activeTab === tab ? '#22d3ee' : '#555',
+              borderBottom:  activeTab === tab ? '2px solid #35c4e6' : '2px solid transparent',
+              color:         activeTab === tab ? '#35c4e6' : '#a3acc2',
               cursor:        'pointer',
               fontSize:      13,
               fontWeight:    600,
@@ -588,9 +589,9 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
                   flexWrap:     'wrap',
                 }}>
                   <span style={{
-                    background:   result.success ? '#00c89622' : '#ff4d4d22',
-                    border:       `1px solid ${result.success ? '#00c89644' : '#ff4d4d44'}`,
-                    color:        result.success ? '#00c896' : '#ff4d4d',
+                    background:   result.success ? '#3ddc9722' : '#ff6b6b22',
+                    border:       `1px solid ${result.success ? '#3ddc9744' : '#ff6b6b44'}`,
+                    color:        result.success ? '#3ddc97' : '#ff6b6b',
                     borderRadius: 20,
                     padding:      '2px 12px',
                     fontSize:     12,
@@ -599,12 +600,12 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
                     {result.success ? '✓ Accepted' : `✗ ${result.statusDesc || 'Error'}`}
                   </span>
                   {result.time && (
-                    <span style={{ color: '#555', fontSize: 11 }}>⏱ {result.time}s</span>
+                    <span style={{ color: '#a3acc2', fontSize: 11 }}>⏱ {result.time}s</span>
                   )}
                   {result.memory && (
-                    <span style={{ color: '#555', fontSize: 11 }}>💾 {(result.memory / 1024).toFixed(1)} MB</span>
+                    <span style={{ color: '#a3acc2', fontSize: 11 }}>{(result.memory / 1024).toFixed(1)} MB</span>
                   )}
-                  <span style={{ color: '#333', fontSize: 11 }}>
+                  <span style={{ color: '#a3acc2', fontSize: 11 }}>
                     {result.elapsed}ms round-trip
                   </span>
                 </div>
@@ -628,11 +629,11 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
                 {/* stderr */}
                 {result.stderr && (
                   <div>
-                    <div style={{ ...blockLabel, color: '#ff4d4d' }}>Error</div>
+                    <div style={{ ...blockLabel, color: '#ff6b6b' }}>Error</div>
                     <pre style={{
                       ...blockPre,
-                      background: '#ff4d4d11',
-                      border:     '1px solid #ff4d4d33',
+                      background: '#ff6b6b11',
+                      border:     '1px solid #ff6b6b33',
                       color:      '#ff6b6b',
                     }}>
                       {result.stderr}
@@ -658,23 +659,23 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.05 }}
                   style={{
-                    background:   tc.passed ? '#00c89608' : '#ff4d4d08',
-                    border:       `1px solid ${tc.passed ? '#00c89633' : '#ff4d4d33'}`,
+                    background:   tc.passed ? '#3ddc9708' : '#ff6b6b08',
+                    border:       `1px solid ${tc.passed ? '#3ddc9733' : '#ff6b6b33'}`,
                     borderRadius: 10,
                     padding:      '12px 14px',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                     <span style={{
-                      color:      tc.passed ? '#00c896' : '#ff4d4d',
+                      color:      tc.passed ? '#3ddc97' : '#ff6b6b',
                       fontSize:   13, fontWeight: 700,
                     }}>
                       {tc.passed ? '✓' : '✗'} Test {i + 1}
                       {tc.label ? ` - ${tc.label}` : ''}
                     </span>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      {tc.time   && <span style={{ color: '#555', fontSize: 11 }}>⏱ {tc.time}s</span>}
-                      {tc.memory && <span style={{ color: '#555', fontSize: 11 }}>💾 {(tc.memory / 1024).toFixed(1)}MB</span>}
+                      {tc.time   && <span style={{ color: '#a3acc2', fontSize: 11 }}>⏱ {tc.time}s</span>}
+                      {tc.memory && <span style={{ color: '#a3acc2', fontSize: 11 }}>{(tc.memory / 1024).toFixed(1)}MB</span>}
                       {!tc.passed && tc.statusDesc && (
                         <span style={{ color: '#ff6b6b', fontSize: 11 }}>{tc.statusDesc}</span>
                       )}
@@ -688,18 +689,18 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
                       { label: 'Output',   value: tc.output || tc.stderr || '(no output)' },
                     ].map(({ label, value }) => (
                       <div key={label}>
-                        <div style={{ color: '#555', fontSize: 10, fontWeight: 700,
+                        <div style={{ color: '#a3acc2', fontSize: 10, fontWeight: 700,
                           textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>
                           {label}
                         </div>
                         <pre style={{
-                          background:   '#0d1117',
-                          border:       '1px solid #1e2a3a',
+                          background:   '#121828',
+                          border:       '1px solid #273148',
                           borderRadius: 6,
                           padding:      '6px 10px',
-                          color:        '#c8c8c8',
+                          color:        '#c9d1e2',
                           fontSize:     12,
-                          fontFamily:   'monospace',
+                          fontFamily:   'var(--font-mono)',
                           margin:       0,
                           whiteSpace:   'pre-wrap',
                           wordBreak:    'break-word',
@@ -712,7 +713,7 @@ function OutputPanel({ result, testResults, activeTab, onTabChange }) {
 
                   {tc.error && (
                     <div style={{ color: '#ff6b6b', fontSize: 12, marginTop: 6 }}>
-                      ⚠ {tc.error}
+                      {tc.error}
                     </div>
                   )}
                 </motion.div>
@@ -732,6 +733,7 @@ export default function CodeEditor({
   user,
   defaultLanguage = 'python3',
   hideHints = false, // when true (Mock Interview), hints button/panel are not rendered at all. Odyssey omits this prop and keeps current behavior.
+  mockInterview = false, // rendered inside the interview screen, so fill the parent instead of the window
   onBack,           // optional: when provided, a "Back" button is shown above the problem title
 }) {
   // Function signature read from the problem's examples/test cases (or problem.signature).
@@ -875,7 +877,7 @@ export default function CodeEditor({
       if (passed) {
         setIsSolved(true);
         showToast(
-          `🎉 Accepted! +${res.xp || 0} XP +${res.credits || 0} Credits`,
+          `Accepted! +${res.xp || 0} XP +${res.credits || 0} Credits`,
           'success'
         );
         // Odyssey only: Mock Interview passes hideHints, so no short there.
@@ -885,7 +887,7 @@ export default function CodeEditor({
 
       if (nextAttemptsUsed >= MAX_ATTEMPTS) {
         setShowSolution(true);
-        showToast('❌ 3 attempts used. Solution unlocked.', 'warn');
+        showToast('3 attempts used. Solution unlocked.', 'warn');
         return;
       }
 
@@ -941,18 +943,18 @@ export default function CodeEditor({
   }, []);
 
   const diffColor = {
-    Easy:   '#00c896', Medium: '#f5c542', Hard: '#ff4d4d',
-    easy:   '#00c896', medium: '#f5c542', hard: '#ff4d4d',
+    Easy:   '#3ddc97', Medium: '#f2c14e', Hard: '#ff6b6b',
+    easy:   '#3ddc97', medium: '#f2c14e', hard: '#ff6b6b',
   }[problem?.difficulty] || '#888';
 
   return (
     <div style={{
       display:    'flex',
-      height:     '100vh',
-      background: '#0a0a14',
-      fontFamily: 'Arial, sans-serif',
+      height:     mockInterview ? '100%' : '100vh', // the interview adds its own header and footer
+      background: '#0b0f1a',
+      fontFamily: 'var(--font-ui)',
       overflow:   'hidden',
-      color:      '#e8e8e8',
+      color:      '#eef1f8',
       position:   'relative',
     }}>
 
@@ -962,36 +964,21 @@ export default function CodeEditor({
         flexShrink:    0,
         display:       'flex',
         flexDirection: 'column',
-        borderRight:   '1px solid #1e2a3a',
+        borderRight:   '1px solid #273148',
         overflow:      'hidden',
       }}>
         {/* Problem header */}
         <div style={{
           padding:      '16px 20px',
-          borderBottom: '1px solid #1e2a3a',
-          background:   '#0d1117',
+          borderBottom: '1px solid #273148',
+          background:   '#121828',
           flexShrink:   0,
         }}>
           {onBack && (
-            <button
-              onClick={onBack}
-              style={{
-                background:   'transparent',
-                border:       '1px solid #1e2a3a',
-                borderRadius: 8,
-                color:        '#22d3ee',
-                cursor:       'pointer',
-                fontSize:     12,
-                fontWeight:   700,
-                padding:      '4px 12px',
-                marginBottom: 10,
-              }}
-            >
-              ← Back
-            </button>
+            <BackButton onClick={onBack} style={{ marginBottom: 10 }} />
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#e8e8e8' }}>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#eef1f8' }}>
               {problem?.title || 'Untitled Problem'}
             </h2>
             <span style={{
@@ -1012,11 +999,11 @@ export default function CodeEditor({
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {problem.tags.map(tag => (
                 <span key={tag} style={{
-                  background:   '#1e2a3a',
+                  background:   '#273148',
                   borderRadius: 20,
                   padding:      '2px 8px',
                   fontSize:     10,
-                  color:        '#666',
+                  color:        '#a3acc2',
                 }}>
                   {tag}
                 </span>
@@ -1028,35 +1015,45 @@ export default function CodeEditor({
         {/* Problem body */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
           {/* Description */}
-          <p style={{ color: '#c8c8c8', fontSize: 14, lineHeight: 1.7, margin: '0 0 20px' }}>
+          <p style={{ color: '#c9d1e2', fontSize: 14, lineHeight: 1.7, margin: '0 0 20px' }}>
             {problem?.description || 'No description provided.'}
           </p>
+
+          {/* Requirements (frontend and system design rounds) */}
+          {problem?.requirements?.length > 0 && (
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ color: '#a3acc2', fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Requirements</div>
+              <ul style={{ margin: 0, padding: '0 0 0 18px', color: '#c9d1e2', fontSize: 14, lineHeight: 1.7 }}>
+                {problem.requirements.map((r, i) => <li key={i}>{r}</li>)}
+              </ul>
+            </div>
+          )}
 
           {/* Examples */}
           {problem?.examples?.map((ex, i) => (
             <div key={i} style={{ marginBottom: 16 }}>
-              <div style={{ color: '#888', fontSize: 11, fontWeight: 700,
+              <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700,
                 textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
                 Example {i + 1}
               </div>
               <div style={{
-                background:   '#0d1117',
-                border:       '1px solid #1e2a3a',
+                background:   '#121828',
+                border:       '1px solid #273148',
                 borderRadius: 10,
                 padding:      '12px 14px',
                 fontSize:     13,
-                fontFamily:   'monospace',
+                fontFamily:   'var(--font-mono)',
               }}>
                 <div style={{ marginBottom: 4 }}>
-                  <span style={{ color: '#555' }}>Input: </span>
+                  <span style={{ color: '#a3acc2' }}>Input: </span>
                   <span style={{ color: '#c3e88d' }}>{ex.input}</span>
                 </div>
                 <div style={{ marginBottom: ex.explanation ? 4 : 0 }}>
-                  <span style={{ color: '#555' }}>Output: </span>
+                  <span style={{ color: '#a3acc2' }}>Output: </span>
                   <span style={{ color: '#89ddff' }}>{ex.output}</span>
                 </div>
                 {ex.explanation && (
-                  <div style={{ color: '#666', marginTop: 6, fontSize: 12, lineHeight: 1.5 }}>
+                  <div style={{ color: '#a3acc2', marginTop: 6, fontSize: 12, lineHeight: 1.5 }}>
                     {ex.explanation}
                   </div>
                 )}
@@ -1067,13 +1064,13 @@ export default function CodeEditor({
           {/* Constraints */}
           {problem?.constraints?.length > 0 && (
             <div style={{ marginBottom: 20 }}>
-              <div style={{ color: '#888', fontSize: 11, fontWeight: 700,
+              <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700,
                 textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
                 Constraints
               </div>
-              <ul style={{ margin: 0, padding: '0 0 0 18px', color: '#777', fontSize: 13, lineHeight: 1.8 }}>
+              <ul style={{ margin: 0, padding: '0 0 0 18px', color: '#a3acc2', fontSize: 13, lineHeight: 1.8 }}>
                 {problem.constraints.map((c, i) => (
-                  <li key={i} style={{ fontFamily: 'monospace' }}>{c}</li>
+                  <li key={i} style={{ fontFamily: 'var(--font-mono)' }}>{c}</li>
                 ))}
               </ul>
             </div>
@@ -1088,12 +1085,12 @@ export default function CodeEditor({
           width:      '5px',
           flexShrink: 0,
           cursor:     'col-resize',
-          background: '#1e2a3a',
+          background: '#273148',
           transition: 'background 0.2s',
           zIndex:     10,
         }}
-        onMouseEnter={e => e.currentTarget.style.background = '#22d3ee44'}
-        onMouseLeave={e => e.currentTarget.style.background = '#1e2a3a'}
+        onMouseEnter={e => e.currentTarget.style.background = '#35c4e644'}
+        onMouseLeave={e => e.currentTarget.style.background = '#273148'}
       />
 
       {/* ── Right panel: Editor + Output ── */}
@@ -1107,8 +1104,8 @@ export default function CodeEditor({
           alignItems:     'center',
           justifyContent: 'space-between',
           padding:        '8px 16px',
-          borderBottom:   '1px solid #1e2a3a',
-          background:     '#0d1117',
+          borderBottom:   '1px solid #273148',
+          background:     '#121828',
           flexShrink:     0,
           gap:            10,
           flexWrap:       'wrap',
@@ -1119,10 +1116,10 @@ export default function CodeEditor({
               value={langId}
               onChange={e => handleLangChange(e.target.value)}
               style={{
-                background:   '#060910',
-                border:       '1px solid #1e2a3a',
+                background:   '#0b0f1a',
+                border:       '1px solid #273148',
                 borderRadius: 8,
-                color:        '#e8e8e8',
+                color:        '#eef1f8',
                 fontSize:     13,
                 padding:      '6px 10px',
                 cursor:       'pointer',
@@ -1138,7 +1135,7 @@ export default function CodeEditor({
           </div>
           <div
             style={{
-              color: '#22d3ee',
+              color: '#35c4e6',
               fontWeight: 700,
               fontSize: 13,
             }}
@@ -1151,10 +1148,10 @@ export default function CodeEditor({
               onClick={handleRun}
               disabled={running || submitting}
               style={{
-                background:   '#1e2a3a',
-                border:       '1px solid #22d3ee33',
+                background:   '#273148',
+                border:       '1px solid #35c4e633',
                 borderRadius: 8,
-                color:        '#22d3ee',
+                color:        '#35c4e6',
                 cursor:       running ? 'not-allowed' : 'pointer',
                 fontSize:     13,
                 fontWeight:   600,
@@ -1170,10 +1167,10 @@ export default function CodeEditor({
               onClick={handleTest}
               disabled={running || submitting}
               style={{
-                background:   '#1e2a3a',
-                border:       '1px solid #a855f733',
+                background:   '#273148',
+                border:       '1px solid #a78bfa33',
                 borderRadius: 8,
-                color:        '#a855f7',
+                color:        '#a78bfa',
                 cursor:       running ? 'not-allowed' : 'pointer',
                 fontSize:     13,
                 fontWeight:   600,
@@ -1182,14 +1179,14 @@ export default function CodeEditor({
                 transition:   'all 0.2s',
               }}
             >
-              🧪 Test
+              Test
             </button>
             {!hideHints && hints.length > 0 && (
               <button
                 onClick={() => setShowHint(true)}
                 style={{
-                  background: '#f59e0b22',
-                  border: '1px solid #f59e0b66',
+                  background: '#f2c14e22',
+                  border: '1px solid #f2c14e66',
                   borderRadius: 8,
                   color: '#fbbf24',
                   cursor: 'pointer',
@@ -1198,7 +1195,7 @@ export default function CodeEditor({
                   padding: '7px 16px',
                 }}
               >
-                💡 Hints ({visibleHints.length}/2)
+                Hints ({visibleHints.length}/2)
               </button>
             )}
             <button
@@ -1208,17 +1205,17 @@ export default function CodeEditor({
               }}
               disabled={!solutionUnlocked}
               style={{
-                background: solutionUnlocked ? '#a855f722' : '#1e2a3a',
-                border: solutionUnlocked ? '1px solid #a855f766' : '1px solid #2a3645',
+                background: solutionUnlocked ? '#a78bfa22' : '#273148',
+                border: solutionUnlocked ? '1px solid #a78bfa66' : '1px solid #273148',
                 borderRadius: 8,
-                color: solutionUnlocked ? '#c084fc' : '#555',
+                color: solutionUnlocked ? '#c084fc' : '#a3acc2',
                 cursor: solutionUnlocked ? 'pointer' : 'not-allowed',
                 fontSize: 13,
                 fontWeight: 700,
                 padding: '7px 16px',
               }}
             >
-              {solutionUnlocked ? '📖 Solution' : '🔒 Solution'}
+              {solutionUnlocked ? 'Solution' : 'Solution'}
             </button>
 
             {onSubmit && (
@@ -1228,8 +1225,8 @@ export default function CodeEditor({
                 style={{
                   background:
                     submitting || !canSubmit
-                      ? '#1e2a3a'
-                      : 'linear-gradient(135deg,#00c896,#1a73e8)',
+                      ? '#273148'
+                      : 'linear-gradient(135deg,#3ddc97,#35c4e6)',
                   border: 'none',
                   borderRadius: 8,
                   color: '#fff',
@@ -1239,10 +1236,10 @@ export default function CodeEditor({
                   padding: '7px 20px',
                   opacity: running || submitting || !canSubmit ? 0.7 : 1,
                   transition: 'all 0.2s',
-                  boxShadow: submitting || !canSubmit ? 'none' : '0 0 16px #00c89633',
+                  boxShadow: submitting || !canSubmit ? 'none' : '0 0 16px #3ddc9733',
                 }}
               >
-                {submitting ? '⏳ Submitting...' : `🚀 Submit A${currentAttempt}`}
+                {submitting ? '⏳ Submitting...' : `Submit A${currentAttempt}`}
               </button>
             )}
           </div>
@@ -1258,12 +1255,12 @@ export default function CodeEditor({
 
           {/* Custom input */}
           <div style={{
-            borderTop:  '1px solid #1e2a3a',
+            borderTop:  '1px solid #273148',
             padding:    '8px 16px',
             flexShrink: 0,
-            background: '#060910',
+            background: '#0b0f1a',
           }}>
-            <div style={{ color: '#555', fontSize: 10, fontWeight: 700,
+            <div style={{ color: '#a3acc2', fontSize: 10, fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
               {driven ? `Custom input (${inputHint(sig)})` : 'stdin (custom input)'}
             </div>
@@ -1275,12 +1272,12 @@ export default function CodeEditor({
               style={{
                 width:        '100%',
                 boxSizing:    'border-box',
-                background:   '#0d1117',
-                border:       '1px solid #1e2a3a',
+                background:   '#121828',
+                border:       '1px solid #273148',
                 borderRadius: 6,
-                color:        '#888',
+                color:        '#a3acc2',
                 fontSize:     12,
-                fontFamily:   'monospace',
+                fontFamily:   'var(--font-mono)',
                 padding:      '6px 10px',
                 outline:      'none',
                 resize:       'none',
@@ -1296,11 +1293,11 @@ export default function CodeEditor({
             height:     '5px',
             flexShrink: 0,
             cursor:     'row-resize',
-            background: '#1e2a3a',
+            background: '#273148',
             transition: 'background 0.2s',
           }}
-          onMouseEnter={e => e.currentTarget.style.background = '#22d3ee44'}
-          onMouseLeave={e => e.currentTarget.style.background = '#1e2a3a'}
+          onMouseEnter={e => e.currentTarget.style.background = '#35c4e644'}
+          onMouseLeave={e => e.currentTarget.style.background = '#273148'}
         />
 
         {/* Output */}
@@ -1326,16 +1323,16 @@ export default function CodeEditor({
           padding: 24,
         }}>
           <div style={{
-            background: '#0d1117',
-            border: '1px solid #a855f766',
+            background: '#121828',
+            border: '1px solid #a78bfa66',
             borderRadius: 18,
             padding: 24,
             maxWidth: 760,
             width: '100%',
             maxHeight: '85vh',
             overflow: 'auto',
-            color: '#e8e8e8',
-            boxShadow: '0 0 40px #a855f733',
+            color: '#eef1f8',
+            boxShadow: '0 0 40px #a78bfa33',
           }}>
             <button
               onClick={() => setShowSolution(false)}
@@ -1343,7 +1340,7 @@ export default function CodeEditor({
                 float: 'right',
                 background: 'transparent',
                 border: 'none',
-                color: '#888',
+                color: '#a3acc2',
                 fontSize: 24,
                 cursor: 'pointer',
               }}
@@ -1352,7 +1349,7 @@ export default function CodeEditor({
             </button>
 
             <h2 style={{ color: '#c084fc', marginTop: 0 }}>
-              📖 {problem?.solution?.title || 'Solution Explanation'}
+              {problem?.solution?.title || 'Solution Explanation'}
             </h2>
 
             <p style={{ color: '#ccc', lineHeight: 1.8 }}>
@@ -1361,7 +1358,7 @@ export default function CodeEditor({
                 'This problem tried to look scary, but relax. It is just a normal DSA pattern wearing a dramatic hoodie.'}
             </p>
 
-            <h3 style={{ color: '#22d3ee' }}>Approach</h3>
+            <h3 style={{ color: '#35c4e6' }}>Approach</h3>
             <ul style={{ lineHeight: 1.8 }}>
               {(problem?.solution?.approach || [
                 'Understand the input and output.',
@@ -1373,10 +1370,10 @@ export default function CodeEditor({
               ))}
             </ul>
 
-            <h3 style={{ color: '#00c896' }}>Code</h3>
+            <h3 style={{ color: '#3ddc97' }}>Code</h3>
             <pre style={{
-              background: '#05070c',
-              border: '1px solid #1e2a3a',
+              background: '#0b0f1a',
+              border: '1px solid #273148',
               borderRadius: 12,
               padding: 16,
               color: '#f8f8f2',
@@ -1393,7 +1390,7 @@ export default function CodeEditor({
     return nums`}
             </pre>
 
-            <h3 style={{ color: '#f59e0b' }}>Complexity</h3>
+            <h3 style={{ color: '#f2c14e' }}>Complexity</h3>
             <p style={{ lineHeight: 1.7 }}>
               Time: {problem?.solution?.complexity?.time || problem?.timeComplexity || 'O(n)'}<br />
               Space: {problem?.solution?.complexity?.space || problem?.spaceComplexity || 'O(n)'}
@@ -1419,14 +1416,14 @@ export default function CodeEditor({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: '#0d1117',
-              border: '1px solid #f59e0b88',
+              background: '#121828',
+              border: '1px solid #f2c14e88',
               borderRadius: 18,
               padding: 24,
               maxWidth: 700,
               width: '90%',
               color: '#fff',
-              boxShadow: '0 0 40px #f59e0b44',
+              boxShadow: '0 0 40px #f2c14e44',
             }}
           >
             <button
@@ -1435,7 +1432,7 @@ export default function CodeEditor({
                 float: 'right',
                 background: 'transparent',
                 border: 'none',
-                color: '#aaa',
+                color: '#a3acc2',
                 fontSize: 24,
                 cursor: 'pointer',
               }}
@@ -1444,18 +1441,18 @@ export default function CodeEditor({
             </button>
 
             <h2 style={{ color: '#fbbf24', marginTop: 0 }}>
-              💡 Hints (Attempt {currentAttempt}/3)
+              Hints (Attempt {currentAttempt}/3)
             </h2>
 
             {visibleHints.length === 0 ? (
-              <p style={{ color: '#aaa' }}>No hints available.</p>
+              <p style={{ color: '#a3acc2' }}>No hints available.</p>
             ) : (
               visibleHints.map((hint, index) => (
                 <div
                   key={index}
                   style={{
                     background: '#1f2937',
-                    border: '1px solid #f59e0b55',
+                    border: '1px solid #f2c14e55',
                     borderRadius: 12,
                     padding: 14,
                     marginBottom: 12,
@@ -1473,8 +1470,8 @@ export default function CodeEditor({
               onClick={() => setShowHint(false)}
               style={{
                 marginTop: 10,
-                background: '#f59e0b22',
-                border: '1px solid #f59e0b66',
+                background: '#f2c14e22',
+                border: '1px solid #f2c14e66',
                 borderRadius: 10,
                 color: '#fbbf24',
                 padding: '9px 16px',
@@ -1517,18 +1514,18 @@ export default function CodeEditor({
               left:         '50%',
               transform:    'translateX(-50%)',
               zIndex:       999,
-              background:   toast.type === 'success' ? '#00c89622'
-                          : toast.type === 'error'   ? '#ff4d4d22'
-                          :                            '#1e2a3a',
+              background:   toast.type === 'success' ? '#3ddc9722'
+                          : toast.type === 'error'   ? '#ff6b6b22'
+                          :                            '#273148',
               border:       `1px solid ${
-                            toast.type === 'success' ? '#00c89644'
-                          : toast.type === 'error'   ? '#ff4d4d44'
+                            toast.type === 'success' ? '#3ddc9744'
+                          : toast.type === 'error'   ? '#ff6b6b44'
                           :                            '#ffffff22'}`,
               borderRadius: 30,
               padding:      '10px 24px',
-              color:        toast.type === 'success' ? '#00c896'
+              color:        toast.type === 'success' ? '#3ddc97'
                           : toast.type === 'error'   ? '#ff6b6b'
-                          :                            '#e8e8e8',
+                          :                            '#eef1f8',
               fontSize:     13,
               fontWeight:   600,
               boxShadow:    '0 4px 20px #00000066',
