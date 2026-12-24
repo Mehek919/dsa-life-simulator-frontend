@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackButton } from './components/MobileNav';
 import './Visualizer.css';
 import { ALGOS, CUSTOM_EXAMPLE, KIND_COLOR, binary, fmt, normalize, ptrColor, randArr } from './visualizerSteps';
 const MONACO_BASE = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/';
@@ -457,6 +458,7 @@ export default function Visualizer() {
   return (
     <div className="uv">
       <div className="wrap">
+        <BackButton to="/world" style={{ alignSelf: 'flex-start' }} />
         <header className="top">
           <div>
             <h1>Universal Algorithm Visualizer</h1>
