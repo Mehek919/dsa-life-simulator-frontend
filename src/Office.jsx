@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE from './config';
@@ -8,7 +9,7 @@ import './Office.css';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 const LEVEL_NAMES = { 1: 'Junior', 2: 'Mid', 3: 'Senior', 4: 'Lead', 5: 'Legend' };
-const LEVEL_COLORS = { 1: '#22d3ee', 2: '#a855f7', 3: '#f59e0b', 4: '#ef4444', 5: '#00ff88' };
+const LEVEL_COLORS = { 1: '#35c4e6', 2: '#a78bfa', 3: '#f2c14e', 4: '#ff6b6b', 5: '#00ff88' };
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const toDate = (ts) => (!ts ? null : ts._seconds != null ? new Date(ts._seconds * 1000) : ts.seconds != null ? new Date(ts.seconds * 1000) : new Date(ts));
@@ -23,20 +24,20 @@ const isToday = (ts) => { const d = toDate(ts); const n = new Date(); return !!d
 
 // Icon + color per event type (a book for story, a sword for battle, …)
 const EVENT_ICONS = {
-  challenge_completed: ['✅', '#39ff88'], challenge_solved: ['✅', '#39ff88'], challenge_attempted: ['🎯', '#35e0ff'],
-  arena_win: ['⚔️', '#ff6b6b'], arena_loss: ['🛡️', '#9aa9b4'], arena_draw: ['⚔️', '#f4b740'], level_up: ['🎉', '#f4b740'],
-  challenge_created: ['🧪', '#b18cff'], challenge_published: ['🧪', '#b18cff'], credits_earned: ['💰', '#f4b740'], xp_earned: ['✨', '#b18cff'],
+  challenge_completed: ['✅', '#3ddc97'], challenge_solved: ['✅', '#3ddc97'], challenge_attempted: ['🎯', '#35c4e6'],
+  arena_win: ['⚔️', '#ff6b6b'], arena_loss: ['🛡️', '#a3acc2'], arena_draw: ['⚔️', '#f2c14e'], level_up: ['🎉', '#f2c14e'],
+  challenge_created: ['🧪', '#a78bfa'], challenge_published: ['🧪', '#a78bfa'], credits_earned: ['💰', '#f2c14e'], xp_earned: ['✨', '#a78bfa'],
 };
 function eventStyle(act) {
   if (EVENT_ICONS[act.type]) return EVENT_ICONS[act.type];
   const s = `${act.type || ''} ${act.message || act.description || ''}`.toLowerCase();
   if (s.includes('story') || s.includes('chapter')) return ['📖', '#ff6bd6'];
-  if (s.includes('contest')) return ['🏆', '#f4b740'];
-  if (s.includes('interview')) return ['🎙️', '#35e0ff'];
-  if (s.includes('certif')) return ['📜', '#39ff88'];
+  if (s.includes('contest')) return ['🏆', '#f2c14e'];
+  if (s.includes('interview')) return ['🎙️', '#35c4e6'];
+  if (s.includes('certif')) return ['📜', '#3ddc97'];
   if (s.includes('arena') || s.includes('battle')) return ['⚔️', '#ff6b6b'];
   if (s.includes('streak')) return ['🔥', '#ff9f43'];
-  return ['📌', '#9aa9b4'];
+  return ['📌', '#a3acc2'];
 }
 
 // ── Quest board ────────────────────────────────────────────────────────────────
@@ -68,11 +69,11 @@ function WeeklyChart({ dailyXp, weeklyXp }) {
   const [tip, setTip] = useState(null);
   const best = Math.max(...vals);
   return (
-    <section className="panel" style={{ '--pc': '#b18cff' }} aria-labelledby="of-wk">
-      <div className="phd"><h2 id="of-wk">WEEKLY XP</h2><span><b style={{ color: '#b18cff' }}>{weeklyXp} XP</b> this week{best > 0 ? ` · best ${best}` : ''}</span></div>
+    <section className="panel" style={{ '--pc': '#a78bfa' }} aria-labelledby="of-wk">
+      <div className="phd"><h2 id="of-wk">WEEKLY XP</h2><span><b style={{ color: '#a78bfa' }}>{weeklyXp} XP</b> this week{best > 0 ? ` · best ${best}` : ''}</span></div>
       <div className="chart">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-          <defs><linearGradient id="of-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b18cff" stopOpacity=".45" /><stop offset="1" stopColor="#b18cff" stopOpacity="0" /></linearGradient></defs>
+          <defs><linearGradient id="of-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a78bfa" stopOpacity=".45" /><stop offset="1" stopColor="#a78bfa" stopOpacity="0" /></linearGradient></defs>
           {[0, 0.5, 1].map((f) => <line key={f} className="gl" x1="20" x2={W - 20} y1={top + f * (H - top - bottom)} y2={top + f * (H - top - bottom)} />)}
           {area && <path className="area" d={area} />}
           {line && <path className="line" d={line} />}
@@ -101,7 +102,7 @@ function SystemTicker({ activities, loading }) {
     seen.current = new Set(ids);
   }, [activities]);
   return (
-    <section className="panel" style={{ '--pc': '#35e0ff' }} aria-labelledby="of-log">
+    <section className="panel" style={{ '--pc': '#35c4e6' }} aria-labelledby="of-log">
       <div className="phd"><h2 id="of-log"><i className="dot" />LIVE SYSTEM LOG</h2><span>updates every minute</span></div>
       <div className="log" aria-live="polite">
         {loading && !activities.length ? [0, 1, 2].map((i) => <div key={i} className="skel" style={{ minHeight: 44, marginBottom: 6 }} />)
@@ -174,10 +175,10 @@ export default function Office({ user, userData: propUserData }) {
     const today = activities.filter((a) => isToday(a.createdAt));
     const has = (types) => today.some((a) => types.includes(a.type));
     return [
-      { id: 'challenges', label: 'Daily Challenges', desc: 'Solve 3 AI-generated DSA challenges', icon: '🏢', color: '#39ff88', progress: Math.min(completedToday, 3), goal: 3, onClick: () => setShowChallenges(true) },
+      { id: 'challenges', label: 'Daily Challenges', desc: 'Solve 3 AI-generated DSA challenges', icon: '🏢', color: '#3ddc97', progress: Math.min(completedToday, 3), goal: 3, onClick: () => setShowChallenges(true) },
       { id: 'arena', label: 'Arena Battle', desc: '1v1 real-time coding battle', icon: '⚔️', color: '#ff6b6b', progress: has(['arena_win', 'arena_loss', 'arena_draw']) ? 1 : 0, goal: 1, cta: 'GO', onClick: () => navigate('/arena') },
-      { id: 'hub', label: 'Community Hub', desc: 'Attempt a challenge from another player', icon: '🏛️', color: '#35e0ff', progress: has(['challenge_solved', 'challenge_attempted']) ? 1 : 0, goal: 1, cta: 'BROWSE', onClick: () => navigate('/hub') },
-      { id: 'lab', label: 'Create a Challenge', desc: 'Publish a challenge and earn Credits', icon: '🧪', color: '#b18cff', progress: has(['challenge_published', 'challenge_created']) ? 1 : 0, goal: 1, cta: 'BUILD', onClick: () => navigate('/lab') },
+      { id: 'hub', label: 'Community Hub', desc: 'Attempt a challenge from another player', icon: '🏛️', color: '#35c4e6', progress: has(['challenge_solved', 'challenge_attempted']) ? 1 : 0, goal: 1, cta: 'BROWSE', onClick: () => navigate('/hub') },
+      { id: 'lab', label: 'Create a Challenge', desc: 'Publish a challenge and earn Credits', icon: '🧪', color: '#a78bfa', progress: has(['challenge_published', 'challenge_created']) ? 1 : 0, goal: 1, cta: 'BUILD', onClick: () => navigate('/lab') },
     ].map((q) => ({ ...q, done: q.progress >= q.goal }));
   }, [activities, completedToday, navigate]);
   const doneCount = quests.filter((q) => q.done).length;
@@ -186,7 +187,6 @@ export default function Office({ user, userData: propUserData }) {
 
   return (
     <div className="of">
-      <div className="crt" aria-hidden="true" />
       {showChallenges && (
         <div className="modal" onClick={() => { setShowChallenges(false); fetchStats(); }}>
           <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Daily challenges">
@@ -197,8 +197,7 @@ export default function Office({ user, userData: propUserData }) {
 
       <div className="page">
         <div className="top">
-          <button className="btn" onClick={() => navigate('/world')}>&larr; World</button>
-          <div className="path"><b>{firstName.toLowerCase()}</b>@<i>dsalifesimulator</i>:~/office$</div>
+          <BackButton to="/world" />
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <span className="lvl" style={{ '--lc': lc }}>{LEVEL_NAMES[level] || 'Legend'} · Lv {level}</span>
           </div>
@@ -210,7 +209,7 @@ export default function Office({ user, userData: propUserData }) {
 
         <div className="stats">
           {loadStats && !stats ? [0, 1, 2, 3].map((i) => <div key={i} className="skel" />) : [
-            ['XP', xp.toLocaleString(), '#b18cff'], ['CREDITS', credits.toLocaleString(), '#f4b740'], ['ELO', elo, '#ff6b6b'], ['WEEKLY XP', weeklyXp, '#35e0ff'],
+            ['XP', xp.toLocaleString(), '#a78bfa'], ['CREDITS', credits.toLocaleString(), '#f2c14e'], ['ELO', elo, '#ff6b6b'], ['WEEKLY XP', weeklyXp, '#35c4e6'],
           ].map(([l, v, c]) => <div key={l} className="stat" style={{ '--c': c }}><small>{l}</small><b>{v}</b></div>)}
         </div>
         <div className="xpbar" style={{ '--lc': lc }}>
@@ -221,7 +220,7 @@ export default function Office({ user, userData: propUserData }) {
 
         <div className="grid2">
           <div className="col">
-            <section className="panel" style={{ '--pc': '#39ff88' }} aria-labelledby="of-q">
+            <section className="panel" style={{ '--pc': '#3ddc97' }} aria-labelledby="of-q">
               <div className="phd"><h2 id="of-q">TODAY'S QUESTS</h2><span>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</span></div>
               <div className="boardsum"><span>{doneCount}/{quests.length} done</span><span className="bar"><i style={{ width: `${(doneCount / quests.length) * 100}%` }} /></span></div>
               {doneCount === quests.length && <div className="allclear" role="status">★ All quests cleared today. Every reward is already in your balance.</div>}
