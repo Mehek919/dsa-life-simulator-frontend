@@ -6,6 +6,8 @@ import {
   sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink,
   linkWithCredential, updateProfile,
 } from 'firebase/auth';
+import { Link } from 'react-router-dom';
+import { BackButton } from './components/MobileNav';
 import './Login.css';
 
 // ── Providers ───────────────────────────────────────────────────────────────
@@ -217,7 +219,7 @@ function Login({ onLogin }) {
 
             <p className="lg-fine">
               Free, no credit card. Side effects may include enjoying dynamic programming.
-              By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+              By continuing you agree to the <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.
             </p>
           </section>
         </main>
@@ -275,8 +277,91 @@ function Login({ onLogin }) {
         </ul>
         <button type="button" className="lg-cta" onClick={toSignin}>Start practicing free</button>
         <p className="lg-fine">Takes 10 seconds. No credit card.</p>
+        <p className="lg-fine"><Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy Policy</Link></p>
       </section>
     </div>
   );
 }
+// ─── Terms and Privacy ────────────────────────────────────────────────────────
+// Shown at /terms and /privacy, also without signing in. Change LEGAL_DATE when the text changes.
+const LEGAL_DATE = '24 December 2026';
+const CONTACT = 'arena@dsalifesimulator.com';
+const LEGAL = {
+  terms: {
+    title: 'Terms of Use',
+    intro: 'These terms apply when you use DSA Life Simulator at dsalifesimulator.com. By creating an account or signing in, you agree to them.',
+    sections: [
+      ['What the site offers', ['DSA Life Simulator is a place to practice coding interviews: problems, AI mock interviews, code review, battles against other players, and tests that companies can set up.']],
+      ['Your account', ['Give a real email address that belongs to you, and keep your sign-in safe.', 'You are responsible for what happens in your account. Tell us if you think somebody else is using it.']],
+      ['Playing fair', ['Do not use other accounts or programs to raise your XP, ELO or rank.', 'Do not attack, overload or copy the site, and do not use the code runner for anything except solving problems.', 'Do not post anything illegal, hateful or private about other people.', 'We may remove content, reset scores, or limit or close an account that breaks these rules.']],
+      ['Your code and content', ['Your code and answers stay yours. You allow us to store, run, check and show them as far as the site needs it to work.', 'Challenges that you publish in the Hub are visible to other players.']],
+      ['AI feedback', ['Interviewers, scores, hints and hiring reports are created by AI and can be wrong. They are for practice only. They are not a real hiring decision and not a promise that you will get a job.']],
+      ['Company names', ['Company names are used to describe the style of an interview. Except where a company has set up its own test here, DSA Life Simulator is not connected to or approved by these companies. All names belong to their owners.']],
+      ['Company tests', ['If a company invites you to a test, that company sees your result and decides what to do with it. The test page tells you before the start if it is supervised.']],
+      ['XP, credits and ranks', ['XP, credits, ranks and badges are part of the game. They have no money value and cannot be exchanged for money.']],
+      ['Availability', ['The site is offered as it is. We work to keep it running and correct, but we cannot promise that it is always available or free of errors. Keep your own copy of code that matters to you.']],
+      ['Changes', ['We may change the site or these terms. The date at the top shows the latest version.']],
+    ],
+  },
+  privacy: {
+    title: 'Privacy Policy',
+    intro: 'This page explains what DSA Life Simulator stores about you, why, and who else can see it.',
+    sections: [
+      ['What we store', [
+        'Account: your name, email address and profile picture from Google, GitHub or Microsoft, or your email address if you sign in with a link.',
+        'Progress: your onboarding answers, submitted code, attempts, XP, credits, streaks, ranks and battle results.',
+        'Interviews: your answers, messages, code and reports, and any job description that you paste in.',
+        'Interview checks: how often you left the tab or pasted text during an interview.',
+        'Things you publish, such as challenges in the Hub.',
+      ]],
+      ['Camera and microphone', [
+        'In mock interviews the camera is off until you turn it on. While it is on, a small picture is saved about every 30 seconds.',
+        'In company tests with camera supervision, a picture is saved about once a minute for the company that invited you.',
+        'If you answer by voice, your browser turns your speech into text. Some browsers send the sound to their maker for that. We store the text, not the sound.',
+      ]],
+      ['Why we use it', ['To run the site, save your progress, check your code, create interview questions and reports, keep the rankings fair, send reminders that you can turn off, and find and fix errors. We do not sell your data.']],
+      ['What other players see', ['Rankings and activity lists show your first name with one letter, your picture, country, level, XP, ELO, credits and similar game numbers. They do not show your email address.']],
+      ['Companies', ['A company that invites you to a test sees your name, code, score, the checks listed above and, if it uses them, the camera pictures.']],
+      ['Services that work for us', [
+        'Google Firebase: sign-in, database, files, usage and speed statistics.',
+        'Vercel and Render: hosting for the website and the server.',
+        'Groq: AI interviewer, feedback and reports. It receives your interview answers and code.',
+        'Judge0 through RapidAPI: runs the code that you submit.',
+        'Sentry: error reports. When an error happens, it can include a replay of the page.',
+        'UI Avatars and DiceBear: create a picture from your name if you have none.',
+        'These services may process data in other countries.',
+      ]],
+      ['In your browser', ['We use browser storage to keep you signed in and to remember settings, such as your world view.']],
+      ['Your choices', ['You can ask for a copy of your data, a correction, or the deletion of your account and data. Write to us from the email address of your account.']],
+      ['Changes', ['If this policy changes, the new version appears here with a new date.']],
+    ],
+  },
+};
+
+export function Legal({ page }) {
+  const doc = LEGAL[page];
+  const other = page === 'terms' ? 'privacy' : 'terms';
+  useEffect(() => { window.scrollTo(0, 0); }, [page]);
+  return (
+    <div className="lg-page">
+      <main className="lg-legal">
+        <BackButton to="/" />
+        <h1>{doc.title}</h1>
+        <p className="lg-fine">Last updated: {LEGAL_DATE}</p>
+        <p>{doc.intro}</p>
+        {doc.sections.map(([title, lines]) => (
+          <section key={title}>
+            <h2>{title}</h2>
+            {lines.length === 1 ? <p>{lines[0]}</p> : <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>}
+          </section>
+        ))}
+        <section>
+          <h2>Contact</h2>
+          <p>Questions? Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. See also our <Link to={`/${other}`}>{LEGAL[other].title}</Link>.</p>
+        </section>
+      </main>
+    </div>
+  );
+}
+
 export default Login;
