@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
@@ -32,7 +31,12 @@ const FLOWS = {
 const DURATIONS = { arrive: 4600, lobby: 7000, walk: 3600, meet: 3600, device: 4200, waiting: 6500, join: 3400, results: 5600 };
 const SKIPPABLE = { lobby: 2500, waiting: 2500, results: 2500 };
 const FORMAT_LABEL = { onsite: 'Onsite visit', video: 'Video interview', pair: 'Pair programming session', campus: 'Campus drive · virtual panel' };
-const TYPE_LABEL = { coding: 'Coding', 'system-design': 'System design', behavioral: 'Behavioral' };
+const TYPE_LABEL = {
+  coding: 'Coding', 'system-design': 'System design', behavioral: 'Behavioral', frontend: 'Frontend', 'db-debug': 'Database debugging',
+  'api-integration': 'API design', 'cloud-arch': 'Cloud architecture', 'distributed-systems': 'Distributed systems', 'ai-fluency': 'AI fluency',
+  'ai-native': 'AI-native', autonomous: 'Autonomous AI', personalized: 'Personalized', voice: 'Voice', 'technical-screening': 'Technical screening',
+  'recruiter-call': 'Recruiter call', 'management-round': 'Management round',
+};
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 async function authHeaders() {
@@ -180,8 +184,10 @@ export default function ArrivalSequence({
 }) {
   const x = useMemo(() => getExperience(company, round, interviewType), [company, round, interviewType]);
   const persona = getPersona(company, round);
-  const companyName = getPersona(company).name;
-  const personaRound = (persona.rounds || []).find((r) => r.id === round) || (persona.rounds || [])[0];
+  // Without a chosen company, greet with the site name and show the round the candidate picked.
+  const isGeneral = getPersona(company).basis === 'general';
+  const companyName = isGeneral ? 'DSA Life Simulator' : getPersona(company).name;
+  const personaRound = isGeneral ? null : (persona.rounds || []).find((r) => r.id === round) || (persona.rounds || [])[0];
   const roundLabel = `${personaRound ? personaRound.label : TYPE_LABEL[interviewType] || 'Interview'}${personaRound ? ` · ${personaRound.minutes} min` : ''}`;
   const flow = FLOWS[x.format] || FLOWS.onsite;
   const [c1, c2] = x.palette;
