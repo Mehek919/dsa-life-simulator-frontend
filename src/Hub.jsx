@@ -1,10 +1,9 @@
-
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { BackButton } from './components/MobileNav';
 import { db } from './firebase';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import axios from 'axios';
-import API_BASE from './config';
+import API_BASE, { publicName } from './config';
 import { useNavigate } from 'react-router-dom';
 import './Hub.css';
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -140,7 +139,7 @@ function ActivityFeed() {
         return (
           <li key={ev.id} className={newIds.has(ev.id) ? 'fresh' : ''}>
             <span className="ico">{ev.photoURL ? <img src={ev.photoURL} alt="" /> : m.icon}</span>
-            <span><b>{ev.name || 'Someone'}</b> {m.label}{ev.message ? <span style={{ color: 'var(--muted)' }}> · {ev.message}</span> : null}
+            <span><b>{publicName(ev.name)}</b> {m.label}{ev.message ? <span style={{ color: 'var(--muted)' }}> · {ev.message}</span> : null}
               <small>{m.icon} {timeAgo(ev.createdAt)}{newIds.has(ev.id) && <span className="live">● LIVE</span>}</small></span>
           </li>
         );
@@ -285,7 +284,7 @@ export default function Hub({ user, userData, setUserData }) {
     setSubmitting(true);
     try {
       const res = await axios.post(`${API_BASE}/challenges/publish`, {
-        userId: uid, creatorName: user.displayName || 'Anonymous',
+        userId: uid, creatorName: publicName(user.displayName),
         question: form.question.trim(), options: form.options.map((o) => o.trim()), correctAnswer: form.options[form.correctIdx].trim(),
         explanation: form.explanation.trim(), topic: form.topic, difficulty: form.difficulty, creditCost: cost,
       });
@@ -338,7 +337,7 @@ export default function Hub({ user, userData, setUserData }) {
                     <span className="kicker"><i />CHALLENGE OF THE DAY</span>
                     <h3 id="hb-cotd"><Rich text={daily.question} /></h3>
                     <div className="meta"><Tag color={DC[diffKey(daily.difficulty)]}>{diffKey(daily.difficulty).toUpperCase()}</Tag><Tag color="#a78bfa">{topicLabel(daily.topic).toUpperCase()}</Tag>
-                      {daily.starter ? <Tag color="#35c4e6">STARTER · BY DSA LIFE SIMULATOR</Tag> : <Tag color="#f2c14e">+{SOLVE_REWARD.credits} CR · BY {String(daily.creatorName || 'ANONYMOUS').toUpperCase()}</Tag>}</div>
+                      {daily.starter ? <Tag color="#35c4e6">STARTER · BY DSA LIFE SIMULATOR</Tag> : <Tag color="#f2c14e">+{SOLVE_REWARD.credits} CR · BY {publicName(daily.creatorName).toUpperCase()}</Tag>}</div>
                     <PlayBlock key={daily.id} item={daily} userId={uid} onAttempt={handleAttempt} onRate={handleRate} onResult={onDailyResult} />
                   </div>
                   <div className="cube" ref={cubeHost} aria-hidden="true" />
@@ -350,7 +349,7 @@ export default function Hub({ user, userData, setUserData }) {
                 <section className="card b creators" aria-labelledby="hb-cr"><h2 id="hb-cr">top creators</h2>
                   {creators.length
                     ? creators.map((c, i) => <div key={c.uid || i} className="slot"><span className="av" style={{ borderStyle: 'solid' }}>{c.photoURL ? <img src={c.photoURL} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : `#${i + 1}`}</span>
-                        <span>{c.name || 'Anonymous'}<small>{c.challengesCreated} challenge{c.challengesCreated === 1 ? '' : 's'}{c.avgChallengeRating ? ` · ★ ${Number(c.avgChallengeRating).toFixed(1)}` : ''}</small></span><span style={{ color: 'var(--amber)', fontSize: 12 }}>{c.photoURL ? `#${i + 1}` : ''}</span></div>)
+                        <span>{publicName(c.name)}<small>{c.challengesCreated} challenge{c.challengesCreated === 1 ? '' : 's'}{c.avgChallengeRating ? ` · ★ ${Number(c.avgChallengeRating).toFixed(1)}` : ''}</small></span><span style={{ color: 'var(--amber)', fontSize: 12 }}>{c.photoURL ? `#${i + 1}` : ''}</span></div>)
                     : <div className="slot"><span className="av">#1</span><span>This spot is open<small>Publish the first challenge and lead the board</small></span><span /></div>}
                   <button className="cta" style={{ width: '100%', marginTop: 10 }} onClick={() => setActiveTab('create')}>Create a challenge</button></section>
               </div>
@@ -372,7 +371,7 @@ export default function Hub({ user, userData, setUserData }) {
                       <span className="meta"><Tag color={DC[diffKey(p.difficulty)]}>{diffKey(p.difficulty).toUpperCase()}</Tag><Tag color="#a78bfa">{topicLabel(p.topic)}</Tag></span>
                       <span className="q"><Rich text={p.question} /></span>
                       {p.starter ? <span className="by">Starter · by DSA Life Simulator</span>
-                        : <span className="stats"><span>by {p.creatorName || 'Anonymous'}</span><span>{p.attempts ?? 0}</span><span>{p.passes ?? 0}</span><span>⭐ {p.rating ? Number(p.rating).toFixed(1) : '—'}</span>{!own && <span className="reward">+{SOLVE_REWARD.credits} CR</span>}</span>}
+                        : <span className="stats"><span>by {publicName(p.creatorName)}</span><span>{p.attempts ?? 0}</span><span>{p.passes ?? 0}</span><span>⭐ {p.rating ? Number(p.rating).toFixed(1) : 'New'}</span>{!own && <span className="reward">+{SOLVE_REWARD.credits} CR</span>}</span>}
                     </button>
                   );
                 }) : <div className="empty">No puzzles match these filters.</div>}
@@ -468,7 +467,7 @@ export default function Hub({ user, userData, setUserData }) {
             <header><span className="meta"><Tag color={DC[diffKey(opened.difficulty)]}>{diffKey(opened.difficulty).toUpperCase()}</Tag><Tag color="#a78bfa">{topicLabel(opened.topic)}</Tag>
               {opened.starter ? <Tag color="#35c4e6">STARTER</Tag> : <Tag color="#f2c14e">+{SOLVE_REWARD.credits} CR</Tag>}</span><button className="btn" onClick={closePlay}>Close</button></header>
             <h3 id="hb-mq" style={{ margin: '14px 0 4px', fontSize: 18, lineHeight: 1.45 }}><Rich text={opened.question} /></h3>
-            {!opened.starter && <div className="stats" style={{ marginBottom: 6 }}><span>by {opened.creatorName || 'Anonymous'}</span><span>{opened.attempts ?? 0} attempts</span><span>{opened.passes ?? 0} solved</span><span>⭐ {opened.rating ? Number(opened.rating).toFixed(1) : '—'}/5</span></div>}
+            {!opened.starter && <div className="stats" style={{ marginBottom: 6 }}><span>by {publicName(opened.creatorName)}</span><span>{opened.attempts ?? 0} attempts</span><span>{opened.passes ?? 0} solved</span><span>⭐ {opened.rating ? Number(opened.rating).toFixed(1) : 'New'}/5</span></div>}
             <PlayBlock key={opened.id} item={opened} userId={uid} onAttempt={handleAttempt} onRate={handleRate} autoFocus
               onResult={(ok) => { if (opened.starter && ok) setSolvedStarters((s) => new Set(s).add(opened.id)); }} />
           </div>
