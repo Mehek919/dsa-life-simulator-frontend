@@ -9,13 +9,12 @@ import { useNavigate }                              from 'react-router-dom';
 import axios                                        from 'axios';
 import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db }                                       from './firebase';
-import API_BASE                                     from './config';
+import API_BASE, { XP_PER_LEVEL, ELO_TIERS, eloTierIndex } from './config';
 import usePushNotifications                         from './usePushNotifications';
 import './Profile.css';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const LEVEL_NAMES = { 1: 'Junior', 2: 'Mid', 3: 'Senior', 4: 'Lead', 5: 'Legend' };
-const XP_PER_LEVEL = 500;
 // Tier titles: colour, what each unlocks, and the gear previewed when you tap it.
 const TIERS = [
   { name: 'Junior', color: '#3ddc97', unlock: 'Starter gear: headset, glasses. Banners: Neon City, Grid Run.', acc: 'headset' },
@@ -37,7 +36,6 @@ const TOP_COLORS = ['#35c4e6', '#d9644a', '#4e9f5d', '#f2b53a', '#7a5ac8', '#ece
 const HAIR_COLORS = ['#2b1d14', '#5a3a22', '#c98b3a', '#e8d27a', '#b5462e'];
 const DEFAULT_LOOK = { banner: 'neon', hair: 'short', hairColor: '#2b1d14', top: 'hoodie', topColor: '#35c4e6', acc: 'headset', skin: '#f0b894', build: 'broad', face: 'plain', bottom: 'pants', bottomColor: '#2f3b55' };
 // Same ELO bands as the Arena record
-const ELO_TIERS = [['Bronze', 0], ['Gold', 1000], ['Diamond', 1200], ['Master', 1500], ['Grandmaster', 1800]];
 const STREAK_GOALS = [[3, '3 days'], [7, '1 week'], [14, '2 weeks'], [30, '1 month']];
 const ACTIVITY_LABELS = {
   challenge_solved: 'SOLVED', challenge_attempted: 'ATTEMPT', challenge_published: 'PUBLISHED', arena_win: 'ARENA WIN',
@@ -299,7 +297,7 @@ function LifeRolePanel({ userData, onFindRole }) {
 
 function ArenaPanel({ userData }) {
   const wins = userData?.arenaWins ?? 0, losses = userData?.arenaLosses ?? 0, total = wins + losses, winPct = total > 0 ? Math.round((wins / total) * 100) : 0;
-  const elo = userData?.elo ?? 1000, ti = ELO_TIERS.reduce((a, t, i) => (elo >= t[1] ? i : a), 0);
+  const elo = userData?.elo ?? 1000, ti = eloTierIndex(elo);
   return (
     <div className="pf-bento">
       <Card className="c-third" title="elo"><div className="pf-big"><CountUp value={elo} /></div><div className="pf-sub">{ELO_TIERS[ti][0]}</div></Card>
@@ -458,7 +456,7 @@ export default function Profile({ user, userData }) {
   const [xpBar, setXpBar] = useState(0);
   useEffect(() => { const id = requestAnimationFrame(() => setXpBar(xpInfo.progress)); return () => cancelAnimationFrame(id); }, [xpInfo.progress]);
   const ringC = 2 * Math.PI * 50;
-  const elo = userData?.elo ?? 1000, eloIdx = ELO_TIERS.reduce((a, t, i) => (elo >= t[1] ? i : a), 0), eloNext = ELO_TIERS[eloIdx + 1];
+  const elo = userData?.elo ?? 1000, eloIdx = eloTierIndex(elo), eloNext = ELO_TIERS[eloIdx + 1];
   const unlockedCount = Array.isArray(unlocked) ? unlocked.length : Object.keys(unlocked || {}).length;
   const role = userData?.lifeRole, skipped = userData?.onboardingSkipped || role?.source === 'skipped';
   const name = user?.displayName || 'DSA Coder';
@@ -538,7 +536,7 @@ export default function Profile({ user, userData }) {
                 <div className="pf-big"><CountUp value={elo} /></div>
                 <div className="pf-sub">{ELO_TIERS[eloIdx][0]}{eloNext ? ` · ${eloNext[1] - elo} to ${eloNext[0]}` : ' · top tier'}</div>
                 <div className="pf-ladder">{ELO_TIERS.map((t, i) => <i key={t[0]} className={`${i <= eloIdx ? 'on ' : ''}${i === eloIdx ? 'here' : ''}`} />)}</div>
-                <div className="pf-ladlab"><span>{ELO_TIERS[0][0]}</span><span>{ELO_TIERS[4][0]}</span></div>
+                <div className="pf-ladlab"><span>{ELO_TIERS[0][0]}</span><span>{ELO_TIERS[ELO_TIERS.length - 1][0]}</span></div>
               </Card>
               <Card className="c-role" title="life role">
                 <div className="pf-rolename">{role?.primary || 'Explorer'}</div>
