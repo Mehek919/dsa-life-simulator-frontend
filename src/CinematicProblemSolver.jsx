@@ -7,7 +7,7 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import axios from 'axios';
 import API_BASE from './config';
-import CodeEditor from './CodeEditor';
+import CodeEditor, { useIsPhone } from './CodeEditor';
 // ─────────────────────────────────────────────────────────────────────────────
 // ATTEMPT REWARD TABLE
 // attempt 1 → full XP/credits, no hints, no solution
@@ -212,7 +212,7 @@ function XPDecayBar({ attemptNumber, baseXP, baseCredits }) {
   return (
     <div style={{ background: '#121828', border: '1px solid #ffffff11', borderRadius: 12, padding: '12px 14px', marginBottom: 8 }}>
       <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
-        Reward Decay — Attempt #{attemptNumber}
+        Reward Decay: Attempt #{attemptNumber}
       </div>
       <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end' }}>
         {configs.map((cfg, i) => {
@@ -333,7 +333,7 @@ function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBac
         <motion.button key="reveal" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
               onClick={onReveal}
               style={{ width: '100%', background: 'var(--app-accent)', border: 0, borderRadius: 12, color: 'var(--app-accent-ink)', cursor: 'pointer', fontSize: 16, fontWeight: 700, padding: '14px 0', boxShadow: `0 0 20px ${companyColor}33` }}>
-              {attemptNumber > 1 ? `Attempt #${attemptNumber} — Start Coding` : 'Accept Mission'}
+              {attemptNumber > 1 ? `Attempt #${attemptNumber}: Start Coding` : 'Accept Mission'}
             </motion.button>
       </motion.div>
     </div>
@@ -363,7 +363,7 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
           <motion.div animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 1, repeat: passed ? 3 : 0 }}
             style={{ fontSize: 48, marginBottom: 8 }}>{passed ? '🎉' : '💪'}</motion.div>
           <h2 style={{ color: passed ? '#3ddc97' : '#ff6b6b', fontSize: 20, fontWeight: 900, margin: '0 0 6px' }}>
-            {passed ? 'All Tests Passed!' : 'Not Quite — Keep Going!'}
+            {passed ? 'All Tests Passed!' : 'Not Quite. Keep Going!'}
           </h2>
           <div style={{ color: '#a3acc2', fontSize: 13 }}>{passed ? `Solved on attempt #${attemptNumber}` : `Attempt #${attemptNumber} failed`}</div>
         </div>
@@ -430,7 +430,7 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {allAttempts.map((a, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                  <span style={{ color: '#a3acc2' }}>#{a.attemptNumber} — {getAttemptConfig(a.attemptNumber).label}</span>
+                  <span style={{ color: '#a3acc2' }}>#{a.attemptNumber}: {getAttemptConfig(a.attemptNumber).label}</span>
                   <span style={{ color: a.passed ? '#3ddc97' : '#ff6b6b' }}>{a.passed ? `✓ +${a.xpAwarded}XP` : '✗ 0XP'}</span>
                 </div>
               ))}
@@ -463,10 +463,10 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
         <div style={{ background: '#ffffff06', border: '1px solid #ffffff0a', borderRadius: 10, padding: '10px 14px', marginBottom: 16 }}>
           <div style={{ color: '#a3acc2', fontSize: 11 }}>
             📊 <strong style={{ color: '#a3acc2' }}>Company Profile Visible:</strong>{' '}
-            {attemptNumber === 1 ? '⭐⭐⭐ First-try solve — Strong signal for FAANG/Enterprise roles' :
-             attemptNumber === 2 ? '⭐⭐ Solved with hints — Good candidate, used guidance' :
-             attemptNumber === 3 ? '⭐ Solved after struggle — Shows persistence' :
-             attemptNumber >= 4  ? 'Solved after viewing solution — Learning mode' :
+            {attemptNumber === 1 ? '⭐⭐⭐ First-try solve: strong signal for FAANG/Enterprise roles' :
+             attemptNumber === 2 ? '⭐⭐ Solved with hints: good candidate, used guidance' :
+             attemptNumber === 3 ? '⭐ Solved after struggle: shows persistence' :
+             attemptNumber >= 4  ? 'Solved after viewing solution: learning mode' :
              'Profile updated'}
           </div>
         </div>
@@ -493,13 +493,14 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
 // SIDE PANEL — hints + solution (rendered alongside editor)
 // ─────────────────────────────────────────────────────────────────────────────
 function SideAssistPanel({ problem, attemptNumber, attemptConfig, onClose }) {
-  const [tab, setTab] = useState('problem');
+  const phone = useIsPhone();
+  const [tab, setTab] = useState(phone ? 'hints' : 'problem'); // a phone opens this with its Hints button
   const tabs = ['problem', 'hints', ...(attemptConfig.solutionUnlocked ? ['solution'] : [])];
 
   return (
     <motion.div initial={{ x: 320, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 320, opacity: 0 }}
       transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 320, background: '#121828', borderLeft: '1px solid #273148', zIndex: 30, display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-ui)' }}>
+      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: phone ? '100%' : 320, background: '#121828', borderLeft: '1px solid #273148', zIndex: 30, display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-ui)' }}>
 
       {/* Header */}
       <div style={{ padding: '12px 14px', borderBottom: '1px solid #273148', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -509,7 +510,7 @@ function SideAssistPanel({ problem, attemptNumber, attemptConfig, onClose }) {
             Attempt #{attemptNumber} · {getAttemptConfig(attemptNumber).badge}
           </div>
         </div>
-        <button onClick={onClose} title="Hide panel" style={{ background: 'none', border: 'none', color: '#a3acc2', cursor: 'pointer', fontSize: 16 }}>✕</button>
+        <button onClick={onClose} aria-label="Close the panel" style={{ background: 'none', border: 'none', color: '#a3acc2', cursor: 'pointer', fontSize: 18, minWidth: 44, minHeight: 44, flexShrink: 0 }}>✕</button>
       </div>
 
       {/* Tabs */}
@@ -589,7 +590,8 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
   const [result,        setResult]        = useState(null);
   const [attemptNumber, setAttemptNumber] = useState(1);
   const [allAttempts,   setAllAttempts]   = useState([]);
-  const [showSidePanel, setShowSidePanel] = useState(true);
+  const phone = useIsPhone();
+  const [showSidePanel, setShowSidePanel] = useState(() => window.innerWidth >= 1200); // smaller screens need the space for the editor
   const [saving,        setSaving]        = useState(false);
   const lastSubmission = useRef(null); // last payload sent to the backend, kept so a failed save can be retried
 
@@ -830,25 +832,28 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
 
       {/* ── Phase 2 + 3: Code editor (the result screen overlays the same editor) ── */}
       {(phase === 'editor' || phase === 'result') && (
-        <motion.div key="editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ height: '100vh', position: 'relative' }}>
-          <div style={{ marginRight: showSidePanel ? 320 : 0, height: '100%', transition: 'margin-right 0.3s' }}>
+        <motion.div key="editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ height: phone ? '100dvh' : '100vh', position: 'relative' }}>
+          <div style={{ marginRight: showSidePanel && !phone ? 320 : 0, height: '100%', transition: 'margin-right 0.3s' }}>
             <CodeEditor
               problem={problem}
               user={user}
               onSubmit={handleSubmit}
               onHintUsed={() => {}}
               onBack={handleBack}
+              onAssist={() => setShowSidePanel(true)}
+              fill
               defaultLanguage="python3"
             />
           </div>
 
           {/* Toggle side panel button */}
-          <button
+          {!phone && <button
             onClick={() => setShowSidePanel(p => !p)}
+            aria-label={showSidePanel ? 'Hide the mission panel' : 'Show the mission panel'}
             style={{ position: 'fixed', right: showSidePanel ? 330 : 8, top: '50%', transform: 'translateY(-50%)', background: '#121828', border: '1px solid #273148', borderRadius: 8, color: '#35c4e6', cursor: 'pointer', padding: '8px 6px', zIndex: 31, fontSize: 14, transition: 'right 0.3s' }}
           >
             {showSidePanel ? '→' : '←'}
-          </button>
+          </button>}
 
           {/* Side assist panel */}
           <AnimatePresence>
