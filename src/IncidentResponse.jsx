@@ -1,18 +1,19 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import API_BASE from './config';
 
 // ── Theme ─────────────────────────────────────────────────────────────────────
-const SEV_COLORS  = { P0: '#ff3355', P1: '#ff8a3d', P2: '#ffb020', P3: '#39ff88' };
+const SEV_COLORS  = { P0: '#ff6b6b', P1: '#ff8a3d', P2: '#f2c14e', P3: '#3ddc97' };
 const SEV_ORDER   = { P0: 0, P1: 1, P2: 2, P3: 3 };
-const DIFF_COLORS = { Easy: '#39ff88', Medium: '#ffb020', Hard: '#ff6680' };
-const GREEN = '#39ff88';
+const DIFF_COLORS = { Easy: '#3ddc97', Medium: '#f2c14e', Hard: '#ff6680' };
+const GREEN = '#3ddc97';  // healthy, resolved
+const ACCENT = '#ff8f5a'; // same as the incident zone accent in src/index.css
 const WHITE = '#f2f7ff';
-const DISPLAY = "'Share Tech Mono', ui-monospace, monospace";
-const MONO    = "'JetBrains Mono', ui-monospace, monospace";
-const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;500;700;800&display=swap';
+const DISPLAY = 'var(--font-ui)';
+const MONO    = 'var(--font-ui)';
 
 const STYLE = `
 @keyframes irBlink{0%,49%{opacity:1}50%,100%{opacity:.12}}
@@ -33,26 +34,26 @@ const STYLE = `
 .ir-blip{animation:irBlip 1.2s ease-out infinite}
 .ir-caret{animation:irCaret 1s steps(1) infinite}
 .ir-flicker{animation:irFlicker 6s linear infinite}
-.ir-skel{background:linear-gradient(90deg,#06100b 0,#0d1f15 50%,#06100b 100%);background-size:800px 100%;animation:irShimmer 1.4s linear infinite}
+.ir-skel{background:linear-gradient(90deg,#0b0f1a 0,#0d1f15 50%,#0b0f1a 100%);background-size:800px 100%;animation:irShimmer 1.4s linear infinite}
 .ir-card{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .ir-btn{transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,color .15s ease}
-.ir-card:focus-visible,.ir-btn:focus-visible{outline:2px solid #39ff88;outline-offset:3px}
-.ir-scroll{scrollbar-width:thin;scrollbar-color:#1d3a2a transparent}
+.ir-card:focus-visible,.ir-btn:focus-visible{outline:2px solid #3ddc97;outline-offset:3px}
+.ir-scroll{scrollbar-width:thin;scrollbar-color:#273148 transparent}
 .ir-input::placeholder{color:#5d8a72}
 @media (max-width:900px){
   .ir-desk{transform:none !important}
   .ir-hide-sm{display:none !important}
   .ir-body{flex-direction:column !important;overflow-y:auto}
-  .ir-side{width:100% !important;border-right:0 !important;border-bottom:1px solid #12261b}
+  .ir-side{width:100% !important;border-right:0 !important;border-bottom:1px solid #273148}
   .ir-chat{min-height:70vh}
 }
 @media (prefers-reduced-motion:reduce){.ir-blink,.ir-blink-slow,.ir-beacon,.ir-pulse,.ir-distress,.ir-scan,.ir-blip,.ir-caret,.ir-flicker,.ir-skel{animation:none}}
 `;
 
 const STATUS = {
-  O: { label: 'OK',       color: '#39ff88', bg: 'rgba(57,255,136,.08)', shadow: '#0b3a20' },
-  W: { label: 'DEGRADED', color: '#ffb020', bg: 'rgba(255,176,32,.08)', shadow: '#4a3200' },
-  D: { label: 'DEAD',     color: '#ff3355', bg: 'rgba(255,51,85,.12)',  shadow: '#4a0010' },
+  O: { label: 'OK',       color: '#3ddc97', bg: 'rgba(61,220,151,.08)', shadow: '#0b3a20' },
+  W: { label: 'DEGRADED', color: '#f2c14e', bg: 'rgba(255,176,32,.08)', shadow: '#4a3200' },
+  D: { label: 'DEAD',     color: '#ff6b6b', bg: 'rgba(255,51,85,.12)',  shadow: '#4a0010' },
   H: { label: 'FLOODED',  color: '#ff4dff', bg: 'rgba(255,77,255,.10)', shadow: '#40104a' },
 };
 
@@ -222,8 +223,8 @@ function AudioToggle({ on, onToggle }) {
     <button type="button" onClick={onToggle} aria-pressed={on} className="ir-btn"
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '6px 14px', borderRadius: 8, cursor: 'pointer', font: 'inherit',
-        background: on ? 'rgba(57,255,136,.12)' : '#050c08', color: on ? GREEN : '#b9f5d0',
-        border: `1px solid ${on ? GREEN : '#1d3a2a'}`, boxShadow: on ? '0 0 16px rgba(57,255,136,.35)' : 'none',
+        background: on ? 'rgba(61,220,151,.12)' : '#0b0f1a', color: on ? GREEN : '#b9f5d0',
+        border: `1px solid ${on ? GREEN : '#273148'}`, boxShadow: on ? '0 0 16px rgba(61,220,151,.35)' : 'none',
       }}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={I.speaker} /><path d={on ? I.waveOn : I.waveOff} />
@@ -236,18 +237,18 @@ function AudioToggle({ on, onToggle }) {
   );
 }
 
-function EmergencyLighting({ color = '#ff3355', calm = false }) {
+// heat goes from 0 to 1 while an incident stays open: the red light gets stronger as time runs on
+function EmergencyLighting({ color = '#ff6b6b', calm = false, heat = 0 }) {
   const c = calm ? GREEN : color;
   return (
     <>
-      <div className={calm ? '' : 'ir-pulse'} style={{ position: 'absolute', left: '50%', top: -340, width: 1500, height: 900, marginLeft: -750, background: `radial-gradient(ellipse at 50% 40%, ${alpha(c, calm ? 0.12 : 0.3)}, ${alpha(c, 0.06)} 40%, transparent 68%)`, pointerEvents: 'none', transition: 'background 1s ease' }} />
+      <div className={calm ? '' : 'ir-pulse'} style={{ position: 'absolute', left: '50%', top: -340, width: 1500, height: 900, marginLeft: -750, background: `radial-gradient(ellipse at 50% 40%, ${alpha(c, calm ? 0.06 : 0.14 + heat * 0.24)}, ${alpha(c, 0.06)} 40%, transparent 68%)`, pointerEvents: 'none', transition: 'background 1s ease' }} />
       {!calm && (
-        <div style={{ position: 'absolute', left: '50%', top: -500, width: 1000, height: 1000, marginLeft: -500, pointerEvents: 'none', overflow: 'hidden', borderRadius: '50%', opacity: 0.55 }}>
+        <div style={{ position: 'absolute', left: '50%', top: -500, width: 1000, height: 1000, marginLeft: -500, pointerEvents: 'none', overflow: 'hidden', borderRadius: '50%', opacity: 0.4 + heat * 0.6, transition: 'opacity 2s' }}>
           <div className="ir-beacon" style={{ position: 'absolute', inset: 0, background: `conic-gradient(from 0deg, transparent 0deg, transparent 290deg, ${alpha(c, 0.35)} 340deg, transparent 360deg)`, filter: 'blur(30px)' }} />
         </div>
       )}
-      {!calm && <div className="ir-pulse" style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(120,0,20,.35) 100%)', pointerEvents: 'none', animationDelay: '.9s' }} />}
-      <div style={{ position: 'absolute', inset: 0, backgroundImage: 'repeating-linear-gradient(0deg, rgba(57,255,136,.025) 0 1px, transparent 1px 3px)', pointerEvents: 'none' }} />
+      {!calm && <div className="ir-pulse" style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(120,0,20,' + (0.2 + heat * 0.45).toFixed(2) + ') 100%)', pointerEvents: 'none', animationDelay: '.9s' }} />}
     </>
   );
 }
@@ -260,7 +261,7 @@ function ClusterGrid({ cells, cols, scenario, tick, big = false, prefix = 'node'
           const s = STATUS[ch] || STATUS.W;
           return (
             <span key={i} style={{ position: 'relative', width: 12, height: 12, borderRadius: 3, background: s.color, boxShadow: `0 0 6px ${alpha(s.color, 0.45)}` }}>
-              {ch === 'D' && <span className="ir-blip" style={{ position: 'absolute', inset: 0, borderRadius: 3, border: '1px solid #ff3355' }} />}
+              {ch === 'D' && <span className="ir-blip" style={{ position: 'absolute', inset: 0, borderRadius: 3, border: '1px solid #ff6b6b' }} />}
             </span>
           );
         })}
@@ -276,11 +277,11 @@ function ClusterGrid({ cells, cols, scenario, tick, big = false, prefix = 'node'
             <div key={i} title={`${prefix}-${i + 1}: ${s.label}`} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52, borderRadius: 6, background: s.bg, border: `1px solid ${s.color}`, boxShadow: `0 6px 0 ${s.shadow}, 0 0 14px ${alpha(s.color, ch === 'O' ? 0.25 : 0.45)}`, transition: 'all .6s ease' }}>
               {ch === 'D' && (
                 <>
-                  <span className="ir-blip" style={{ position: 'absolute', left: '50%', top: '50%', width: 16, height: 16, margin: '-8px 0 0 -8px', borderRadius: '50%', border: '2px solid #ff3355' }} />
-                  <span className="ir-blink" style={{ position: 'absolute', right: 5, top: 5, width: 6, height: 6, borderRadius: '50%', background: '#ff3355', boxShadow: '0 0 8px #ff3355' }} />
+                  <span className="ir-blip" style={{ position: 'absolute', left: '50%', top: '50%', width: 16, height: 16, margin: '-8px 0 0 -8px', borderRadius: '50%', border: '2px solid #ff6b6b' }} />
+                  <span className="ir-blink" style={{ position: 'absolute', right: 5, top: 5, width: 6, height: 6, borderRadius: '50%', background: '#ff6b6b', boxShadow: '0 0 8px #ff6b6b' }} />
                 </>
               )}
-              <span style={{ fontSize: 10, color: '#a9c4b4' }}>{prefix}-{i + 1}</span>
+              <span style={{ fontSize: 10, color: '#a3acc2' }}>{prefix}-{i + 1}</span>
               <span style={{ fontFamily: DISPLAY, fontSize: 14, color: s.color }}>{cellValue(ch, scenario, tick)}</span>
             </div>
           );
@@ -292,7 +293,7 @@ function ClusterGrid({ cells, cols, scenario, tick, big = false, prefix = 'node'
 
 function Legend() {
   return (
-    <span style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 11, color: '#a9c4b4' }}>
+    <span style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 11, color: '#a3acc2' }}>
       {['O', 'W', 'D', 'H'].map(k => (
         <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           <span className={k === 'D' ? 'ir-blink' : ''} style={{ width: 8, height: 8, borderRadius: 2, background: STATUS[k].color }} />{STATUS[k].label}
@@ -307,12 +308,12 @@ function LiveChart({ label, display, value, color, tick, seed, flat, height = 56
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ fontSize: 12, color: '#a9c4b4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+        <span style={{ fontSize: 12, color: '#a3acc2', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
         <span style={{ fontFamily: DISPLAY, fontSize: 18, color, textShadow: `0 0 10px ${alpha(color, 0.6)}`, whiteSpace: 'nowrap' }}>{display}</span>
       </div>
       <svg width="100%" height={height} viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label={`${label} trend`}
         style={{ display: 'block', borderRadius: 6, background: 'linear-gradient(180deg, #050a07, #020403)', border: '1px solid #0f1f16' }}>
-        <path d="M0 20H300 M0 40H300 M0 60H300" stroke="rgba(57,255,136,.07)" strokeWidth="1" />
+        <path d="M0 20H300 M0 40H300 M0 60H300" stroke="rgba(61,220,151,.07)" strokeWidth="1" />
         <path d={area} fill={alpha(color, 0.12)} />
         <polyline points={pts} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
@@ -321,14 +322,14 @@ function LiveChart({ label, display, value, color, tick, seed, flat, height = 56
 }
 
 function TerminalLog({ lines, tick, title, sub }) {
-  const LVL = { ERROR: '#ff3355', CRIT: '#ff4dff', WARN: '#ffb020', INFO: GREEN };
+  const LVL = { ERROR: '#ff6b6b', CRIT: '#ff4dff', WARN: '#f2c14e', INFO: GREEN };
   const start = Math.floor(tick / 6) % lines.length;
   const view = Array.from({ length: Math.min(6, lines.length) }, (_, i) => lines[(start + i) % lines.length]);
   return (
-    <div style={{ borderRadius: 16, border: '1px solid #12261b', background: '#020302', padding: '14px 16px' }}>
+    <div style={{ borderRadius: 16, border: '1px solid #273148', background: '#020302', padding: '14px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-        <span style={{ fontFamily: DISPLAY, fontSize: 13, letterSpacing: '.22em', color: GREEN }}>{title}</span>
-        <span style={{ fontSize: 11, color: '#6fa486', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sub}</span>
+        <span style={{ fontFamily: DISPLAY, fontSize: 13, letterSpacing: '.22em', color: ACCENT }}>{title}</span>
+        <span style={{ fontSize: 11, color: '#a3acc2', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sub}</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, lineHeight: 1.5 }}>
         {view.map(([ts, lvl, msg], i) => (
@@ -338,7 +339,7 @@ function TerminalLog({ lines, tick, title, sub }) {
             <span style={{ color: '#d6e6dc', overflow: 'hidden', textOverflow: 'ellipsis' }}>{msg}</span>
           </div>
         ))}
-        <span className="ir-caret" style={{ display: 'inline-block', width: 8, height: 14, background: GREEN }} />
+        <span className="ir-caret" style={{ display: 'inline-block', width: 8, height: 14, background: ACCENT }} />
       </div>
     </div>
   );
@@ -353,8 +354,8 @@ function SevPill({ sev, blink, size = 15 }) {
   );
 }
 
-const shell = { minHeight: '100vh', background: '#030504', color: '#e9f1ff', fontFamily: MONO, position: 'relative', overflowX: 'hidden' };
-const label = { fontFamily: DISPLAY, fontSize: 13, letterSpacing: '.22em', color: GREEN };
+const shell = { minHeight: '100vh', background: 'transparent', color: '#eef1f8', fontFamily: MONO, position: 'relative', overflowX: 'hidden' };
+const label = { fontFamily: DISPLAY, fontSize: 13, letterSpacing: '.22em', color: ACCENT };
 
 // ── Scenario Selector (War Room) ──────────────────────────────────────────────
 function ScenarioSelector({ onStart, loading, error, onBack, audioOn, onToggleAudio, setAlarm }) {
@@ -394,12 +395,12 @@ function ScenarioSelector({ onStart, loading, error, onBack, audioOn, onToggleAu
 
   return (
     <div style={shell}>
-      <EmergencyLighting color={p0Count ? '#ff3355' : '#ff8a3d'} />
+      <EmergencyLighting color={p0Count ? '#ff6b6b' : '#ff8a3d'} />
 
       {/* Distress strip */}
       <div style={{ position: 'relative', zIndex: 3, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '8px 22px', padding: '9px 16px', background: 'rgba(255,51,85,.12)', borderBottom: '1px solid rgba(255,51,85,.5)', fontFamily: DISPLAY, fontSize: 14, letterSpacing: '.2em', color: '#ff8fa3' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          <span className="ir-blink" style={{ width: 10, height: 10, borderRadius: '50%', background: '#ff3355', boxShadow: '0 0 14px #ff3355' }} />
+          <span className="ir-blink" style={{ width: 10, height: 10, borderRadius: '50%', background: '#ff6b6b', boxShadow: '0 0 14px #ff6b6b' }} />
           {p0Count ? 'SEV-0 ACTIVE' : 'INCIDENTS ACTIVE'}
         </span>
         <span style={{ color: '#6b2a36' }}>//</span>
@@ -412,22 +413,15 @@ function ScenarioSelector({ onStart, loading, error, onBack, audioOn, onToggleAu
       <div style={{ position: 'relative', zIndex: 3, maxWidth: 1360, margin: '0 auto', padding: '22px 24px 12px', display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 18 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <button type="button" className="ir-btn" onClick={onBack}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 44, padding: '0 16px', borderRadius: 8, border: '1px solid #1d3a2a', background: '#06100b', color: '#b9f5d0', fontSize: 13, cursor: 'pointer', fontFamily: MONO }}>
-              <Icon d={I.back} /> Back
-            </button>
-            <span style={{ fontSize: 13, color: GREEN }}>
-              oncall@dsalifesimulator:~$ <span style={{ color: '#e9f1ff' }}>pager --status</span>
-              <span className="ir-caret" style={{ display: 'inline-block', width: 8, height: 15, marginLeft: 4, verticalAlign: -2, background: GREEN }} />
-            </span>
+            <BackButton onClick={onBack} />
           </div>
-          <h1 className="ir-flicker" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 400, fontSize: 'clamp(30px, 4.4vw, 56px)', letterSpacing: '.06em', lineHeight: 1, color: WHITE, textShadow: '0 0 18px rgba(233,241,255,.35), 0 0 2px #fff' }}>PRODUCTION INCIDENT RESPONSE</h1>
-          <span style={{ fontSize: 14, color: '#a9c4b4' }}>You're on-call. The pager just fired. Lead your team to resolution.</span>
+          <h1 className="ir-flicker" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 400, fontSize: 'clamp(30px, 4.4vw, 56px)', letterSpacing: '.06em', lineHeight: 1, color: WHITE, textShadow: '0 0 18px rgba(233,241,255,.35), 0 0 2px #fff' }}>Production Incident Response</h1>
+          <span style={{ fontSize: 14, color: '#a3acc2' }}>You're on-call. The pager just fired. Lead your team to resolution.</span>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'stretch' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '8px 14px', borderRadius: 8, border: '1px solid #1d3a2a', background: '#050c08' }}>
-            <span style={{ fontSize: 11, letterSpacing: '.18em', color: '#6fa486' }}>UTC</span>
-            <span style={{ fontFamily: DISPLAY, fontSize: 20, color: GREEN, textShadow: '0 0 10px rgba(57,255,136,.6)' }}>{clock}</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '8px 14px', borderRadius: 8, border: '1px solid #273148', background: '#0b0f1a' }}>
+            <span style={{ fontSize: 11, letterSpacing: '.18em', color: '#a3acc2' }}>UTC</span>
+            <span style={{ fontFamily: DISPLAY, fontSize: 20, color: ACCENT, textShadow: '0 0 10px rgba(255,143,90,.5)' }}>{clock}</span>
           </div>
           {sel && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '8px 14px', borderRadius: 8, border: '1px solid rgba(255,51,85,.5)', background: '#12050a' }}>
@@ -446,11 +440,11 @@ function ScenarioSelector({ onStart, loading, error, onBack, audioOn, onToggleAu
         <div style={{ flex: '999 1 600px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12, padding: '0 4px' }}>
             <span style={{ ...label, fontSize: 14 }}>&gt; INCIDENT QUEUE</span>
-            <span style={{ fontSize: 12, color: '#8fb3a0' }}>sorted by severity</span>
+            <span style={{ fontSize: 12, color: '#a3acc2' }}>sorted by severity</span>
           </div>
-          <div style={{ position: 'relative', borderRadius: 18, border: '1px solid #12261b', background: 'linear-gradient(180deg, #050b08, #020403)', padding: '22px 18px 28px', overflow: 'hidden', boxShadow: 'inset 0 1px 0 rgba(57,255,136,.06), 0 40px 80px rgba(0,0,0,.6)' }}>
+          <div style={{ position: 'relative', borderRadius: 18, border: '1px solid #273148', background: 'linear-gradient(180deg, #050b08, #020403)', padding: '22px 18px 28px', overflow: 'hidden', boxShadow: 'inset 0 1px 0 rgba(61,220,151,.06), 0 40px 80px rgba(0,0,0,.6)' }}>
             <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', perspective: 500, pointerEvents: 'none', overflow: 'hidden' }}>
-              <div style={{ position: 'absolute', left: '-40%', right: '-40%', top: 0, bottom: -120, transform: 'rotateX(70deg)', transformOrigin: '50% 0', backgroundImage: 'linear-gradient(rgba(57,255,136,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(57,255,136,.12) 1px, transparent 1px)', backgroundSize: '44px 44px', maskImage: 'linear-gradient(to bottom, transparent, #000 40%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 40%)' }} />
+              <div style={{ position: 'absolute', left: '-40%', right: '-40%', top: 0, bottom: -120, transform: 'rotateX(70deg)', transformOrigin: '50% 0', backgroundImage: 'linear-gradient(rgba(61,220,151,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(61,220,151,.12) 1px, transparent 1px)', backgroundSize: '44px 44px', maskImage: 'linear-gradient(to bottom, transparent, #000 40%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 40%)' }} />
             </div>
 
             {fetching && (
@@ -473,7 +467,7 @@ function ScenarioSelector({ onStart, loading, error, onBack, audioOn, onToggleAu
             )}
 
             {!fetching && !fetchErr && scenarios.length === 0 && (
-              <div style={{ position: 'relative', textAlign: 'center', padding: 48, color: '#a9c4b4' }}>
+              <div style={{ position: 'relative', textAlign: 'center', padding: 48, color: '#a3acc2' }}>
                 <div style={{ fontFamily: DISPLAY, fontSize: 22, color: GREEN, marginBottom: 6 }}>ALL SYSTEMS NOMINAL</div>
                 No incidents in the queue right now.
               </div>
@@ -496,10 +490,10 @@ function ScenarioSelector({ onStart, loading, error, onBack, audioOn, onToggleAu
           {sel ? (
             <WarRoomPanel s={sel} tick={tick} loading={loading} error={error} onStart={() => onStart(sel.id)} />
           ) : (
-            <div style={{ borderRadius: 16, border: '1px dashed #1d3a2a', background: '#040806', padding: 28, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+            <div style={{ borderRadius: 16, border: '1px dashed #273148', background: '#040806', padding: 28, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
               <Icon d={I.server} size={30} color="#4f7a62" />
-              <span style={{ fontFamily: DISPLAY, fontSize: 20, color: GREEN }}>AWAITING TARGET</span>
-              <span style={{ fontSize: 13, color: '#a9c4b4' }}>Select an incident to open the war room.</span>
+              <span style={{ fontFamily: DISPLAY, fontSize: 20, color: ACCENT }}>AWAITING TARGET</span>
+              <span style={{ fontSize: 13, color: '#a3acc2' }}>Select an incident to open the war room.</span>
             </div>
           )}
         </div>
@@ -527,7 +521,7 @@ function IncidentCard({ s, index, tick, isSel, onPick }) {
         position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', padding: isP0 ? '20px 22px 22px' : 18, borderRadius: 14,
         cursor: 'pointer', font: 'inherit', color: 'inherit', textAlign: 'left',
         gridColumn: isP0 ? '1 / -1' : undefined,
-        background: isP0 ? 'radial-gradient(120% 90% at 0% 0%,rgba(255,51,85,.22),transparent 55%),#0d0306' : 'linear-gradient(180deg,#07100b,#030604)',
+        background: isP0 ? 'radial-gradient(120% 90% at 0% 0%,rgba(255,51,85,.22),transparent 55%),#0d0306' : '#121828',
         border: `1px solid ${isP0 ? 'rgba(255,51,85,.7)' : alpha(sc, 0.45)}`,
         transform: isSel ? 'translateZ(40px) rotateX(-7deg)' : 'translateZ(0)',
         boxShadow: isSel ? `0 0 0 2px ${sc}, 0 0 44px ${alpha(sc, 0.45)}, 0 30px 50px rgba(0,0,0,.7)` : isP0 ? undefined : `0 0 20px ${alpha(sc, 0.12)}, 0 18px 30px rgba(0,0,0,.55)`,
@@ -536,7 +530,7 @@ function IncidentCard({ s, index, tick, isSel, onPick }) {
       {isP0 && (
         <>
           <span className="ir-scan" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 70, background: 'linear-gradient(180deg, transparent, rgba(255,51,85,.10), transparent)', pointerEvents: 'none' }} />
-          <span style={{ position: 'absolute', left: 0, right: 0, top: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '6px 0', background: '#ff3355', color: '#1a0006', fontFamily: DISPLAY, fontSize: 13, letterSpacing: '.3em' }}>
+          <span style={{ position: 'absolute', left: 0, right: 0, top: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '6px 0', background: '#ff6b6b', color: '#1a0006', fontFamily: DISPLAY, fontSize: 13, letterSpacing: '.3em' }}>
             <span className="ir-blink" style={{ width: 8, height: 8, borderRadius: '50%', background: '#1a0006' }} />
             DISTRESS{money ? ' · REVENUE CRITICAL' : ''}
             <span className="ir-blink" style={{ width: 8, height: 8, borderRadius: '50%', background: '#1a0006' }} />
@@ -552,11 +546,11 @@ function IncidentCard({ s, index, tick, isSel, onPick }) {
             </span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span style={{ fontFamily: DISPLAY, fontSize: isP0 ? 26 : 19, lineHeight: 1.1, color: WHITE, textShadow: '0 0 10px rgba(233,241,255,.25)' }}>{s.title}</span>
-              <span style={{ fontSize: 12, color: '#8fb3a0' }}>{s.service}</span>
+              <span style={{ fontSize: 12, color: '#a3acc2' }}>{s.service}</span>
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
               <SevPill sev={s.severity} blink={isP0} />
-              <span style={{ fontSize: 11, letterSpacing: '.12em', color: DIFF_COLORS[s.difficulty] || '#a9c4b4', textTransform: 'uppercase' }}>{s.difficulty}</span>
+              <span style={{ fontSize: 11, letterSpacing: '.12em', color: DIFF_COLORS[s.difficulty] || '#a3acc2', textTransform: 'uppercase' }}>{s.difficulty}</span>
             </span>
           </span>
 
@@ -576,12 +570,12 @@ function IncidentCard({ s, index, tick, isSel, onPick }) {
         </span>
 
         <span style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: '1 1 220px', minWidth: 0 }}>
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 12px', borderRadius: 8, background: '#040806', border: `1px solid ${money ? 'rgba(255,51,85,.55)' : '#12261b'}` }}>
-            <span style={{ fontSize: 11, letterSpacing: '.18em', color: '#8fb3a0' }}>{imp.label}</span>
-            <span style={{ fontFamily: DISPLAY, fontSize: isP0 ? 44 : 24, lineHeight: 1.05, color: money ? '#ff3355' : WHITE, textShadow: `0 0 16px ${money ? 'rgba(255,51,85,.7)' : 'rgba(233,241,255,.3)'}` }}>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 12px', borderRadius: 8, background: '#040806', border: `1px solid ${money ? 'rgba(255,51,85,.55)' : '#273148'}` }}>
+            <span style={{ fontSize: 11, letterSpacing: '.18em', color: '#a3acc2' }}>{imp.label}</span>
+            <span style={{ fontFamily: DISPLAY, fontSize: isP0 ? 44 : 24, lineHeight: 1.05, color: money ? '#ff6b6b' : WHITE, textShadow: `0 0 16px ${money ? 'rgba(255,51,85,.7)' : 'rgba(233,241,255,.3)'}` }}>
               {fmtImpact(imp, secs)}
             </span>
-            {imp.sub && <span style={{ fontSize: 11, color: '#8fb3a0' }}>{imp.sub}</span>}
+            {imp.sub && <span style={{ fontSize: 11, color: '#a3acc2' }}>{imp.sub}</span>}
           </span>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <ClusterGrid cells={cl.cells} cols={Math.min(cl.cells.length, 8)} scenario={s} tick={tick} />
@@ -602,7 +596,7 @@ function WarRoomPanel({ s, tick, loading, error, onStart }) {
   const cl   = clusterOf(s);
   const healthy = cl.cells.filter(c => c === 'O').length;
   const segs = alertSegments(s.alert).filter(x => /\d/.test(x)).slice(0, 3);
-  const chartColors = [sc, '#ffb020', WHITE];
+  const chartColors = [sc, '#f2c14e', WHITE];
   const money = imp.kind === 'money';
 
   return (
@@ -614,23 +608,23 @@ function WarRoomPanel({ s, tick, loading, error, onStart }) {
             <SevPill sev={s.severity} blink={s.severity === 'P0'} size={14} />
             <span style={label}>WAR ROOM</span>
           </span>
-          <span style={{ fontSize: 12, color: '#8fb3a0' }}>paged {formatTime(pagedSeconds(s) + secs)} ago</span>
+          <span style={{ fontSize: 12, color: '#a3acc2' }}>paged {formatTime(pagedSeconds(s) + secs)} ago</span>
         </div>
         <h2 style={{ margin: '10px 0 2px', fontFamily: DISPLAY, fontWeight: 400, fontSize: 28, color: WHITE, textShadow: '0 0 14px rgba(233,241,255,.3)' }}>{s.title}</h2>
-        <span style={{ fontSize: 13, color: '#8fb3a0' }}>{s.service}</span>
+        <span style={{ fontSize: 13, color: '#a3acc2' }}>{s.service}</span>
         <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
-          <div style={{ padding: '10px 12px', borderRadius: 8, background: '#040806', border: `1px solid ${money ? 'rgba(255,51,85,.55)' : '#12261b'}` }}>
-            <span style={{ display: 'block', fontSize: 11, letterSpacing: '.18em', color: '#8fb3a0' }}>{imp.label}</span>
-            <span style={{ fontFamily: DISPLAY, fontSize: 30, color: money ? '#ff3355' : WHITE, textShadow: `0 0 16px ${money ? 'rgba(255,51,85,.7)' : 'rgba(233,241,255,.3)'}` }}>{fmtImpact(imp, secs)}</span>
+          <div style={{ padding: '10px 12px', borderRadius: 8, background: '#040806', border: `1px solid ${money ? 'rgba(255,51,85,.55)' : '#273148'}` }}>
+            <span style={{ display: 'block', fontSize: 11, letterSpacing: '.18em', color: '#a3acc2' }}>{imp.label}</span>
+            <span style={{ fontFamily: DISPLAY, fontSize: 30, color: money ? '#ff6b6b' : WHITE, textShadow: `0 0 16px ${money ? 'rgba(255,51,85,.7)' : 'rgba(233,241,255,.3)'}` }}>{fmtImpact(imp, secs)}</span>
           </div>
-          <div style={{ padding: '10px 12px', borderRadius: 8, background: '#040806', border: '1px solid #12261b' }}>
-            <span style={{ display: 'block', fontSize: 11, letterSpacing: '.18em', color: '#8fb3a0' }}>CLUSTER</span>
-            <span style={{ fontFamily: DISPLAY, fontSize: 30, color: WHITE }}>{healthy}<span style={{ fontSize: 16, color: '#8fb3a0' }}> / {cl.cells.length} healthy</span></span>
+          <div style={{ padding: '10px 12px', borderRadius: 8, background: '#040806', border: '1px solid #273148' }}>
+            <span style={{ display: 'block', fontSize: 11, letterSpacing: '.18em', color: '#a3acc2' }}>CLUSTER</span>
+            <span style={{ fontFamily: DISPLAY, fontSize: 30, color: WHITE }}>{healthy}<span style={{ fontSize: 16, color: '#a3acc2' }}> / {cl.cells.length} healthy</span></span>
           </div>
         </div>
       </motion.div>
 
-      <div style={{ borderRadius: 16, border: '1px solid #12261b', background: '#040806', padding: '16px 18px' }}>
+      <div style={{ borderRadius: 16, border: '1px solid #273148', background: '#040806', padding: '16px 18px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
           <span style={label}>&gt; NODE CLUSTER · {cl.label}</span>
           <Legend />
@@ -639,7 +633,7 @@ function WarRoomPanel({ s, tick, loading, error, onStart }) {
         {cl.dep && (
           <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 8, background: STATUS[cl.dep.s].bg, border: `1px solid ${STATUS[cl.dep.s].color}` }}>
             <span className={cl.dep.s === 'D' ? 'ir-blink' : ''} style={{ width: 8, height: 8, borderRadius: '50%', background: STATUS[cl.dep.s].color, boxShadow: `0 0 10px ${STATUS[cl.dep.s].color}` }} />
-            <span style={{ fontSize: 12, color: '#a9c4b4' }}>dependency</span>
+            <span style={{ fontSize: 12, color: '#a3acc2' }}>dependency</span>
             <span style={{ fontFamily: DISPLAY, fontSize: 15, color: WHITE }}>{cl.dep.name}</span>
             <span style={{ marginLeft: 'auto', fontFamily: DISPLAY, fontSize: 14, color: STATUS[cl.dep.s].color }}>{cl.dep.note}</span>
           </div>
@@ -647,7 +641,7 @@ function WarRoomPanel({ s, tick, loading, error, onStart }) {
       </div>
 
       {segs.length > 0 && (
-        <div style={{ borderRadius: 16, border: '1px solid #12261b', background: '#040806', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ borderRadius: 16, border: '1px solid #273148', background: '#040806', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <span style={{ ...label, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <span className="ir-blink-slow" style={{ width: 7, height: 7, borderRadius: '50%', background: GREEN }} />&gt; LIVE TELEMETRY
           </span>
@@ -689,7 +683,7 @@ function WarRoomPanel({ s, tick, loading, error, onStart }) {
 function MetricCard({ label: name, value, prevValue, color, tick, seed, resolved }) {
   const changed = prevValue !== undefined && prevValue !== value;
   const num = parseNum(value);
-  const c = resolved ? GREEN : changed ? color : '#e9f1ff';
+  const c = resolved ? GREEN : changed ? color : '#eef1f8';
   const { pts } = seriesPts(num ?? 0, tick, seed, { flat: num === null });
   return (
     <motion.div
@@ -698,13 +692,13 @@ function MetricCard({ label: name, value, prevValue, color, tick, seed, resolved
       transition={{ duration: 0.35 }}
       style={{
         background: changed ? alpha(color, 0.1) : '#040806',
-        border: `1px solid ${changed ? alpha(color, 0.55) : '#12261b'}`,
+        border: `1px solid ${changed ? alpha(color, 0.55) : '#273148'}`,
         borderRadius: 8, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 4,
         transition: 'background .3s, border-color .3s',
       }}
     >
-      <div style={{ color: c, fontFamily: DISPLAY, fontSize: 16, lineHeight: 1.2, textShadow: `0 0 10px ${alpha(c === '#e9f1ff' ? '#e9f1ff' : c, 0.4)}`, wordBreak: 'break-word' }}>{value}</div>
-      <div style={{ color: '#8fb3a0', fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase' }}>{name}</div>
+      <div style={{ color: c, fontFamily: DISPLAY, fontSize: 16, lineHeight: 1.2, textShadow: `0 0 10px ${alpha(c === '#eef1f8' ? '#eef1f8' : c, 0.4)}`, wordBreak: 'break-word' }}>{value}</div>
+      <div style={{ color: '#a3acc2', fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase' }}>{name}</div>
       {num !== null && (
         <svg width="100%" height="18" viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true">
           <polyline points={pts} fill="none" stroke={c} strokeWidth="6" strokeLinejoin="round" opacity=".8" />
@@ -814,8 +808,8 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
   const impactSecs = resolved ? (resolvedAtRef.current ?? elapsed) : elapsed;
 
   return (
-    <div style={{ height: '100vh', background: '#030504', color: '#e9f1ff', fontFamily: MONO, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}>
-      <EmergencyLighting color={sevColor} calm={resolved} />
+    <div style={{ height: '100vh', background: 'transparent', color: '#eef1f8', fontFamily: MONO, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}>
+      <EmergencyLighting color={sevColor} calm={resolved} heat={Math.min(1, Math.round(elapsed / 15) / 40)} />
 
       {/* Header */}
       <div style={{ position: 'relative', zIndex: 2, minHeight: 64, background: 'rgba(5,9,7,.92)', borderBottom: `2px solid ${alpha(accent, 0.55)}`, boxShadow: `0 0 24px ${alpha(accent, 0.2)}`, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 18px', flexShrink: 0 }}>
@@ -825,17 +819,17 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
             <div style={{ fontFamily: DISPLAY, fontSize: 20, color: WHITE, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{scenario.title}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
               <SevPill sev={scenario.severity} size={12} blink={!resolved && scenario.severity === 'P0'} />
-              <span style={{ color: '#8fb3a0' }}>{scenario.service}</span>
+              <span style={{ color: '#a3acc2' }}>{scenario.service}</span>
             </div>
           </div>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 8, background: '#050c08', border: '1px solid #1d3a2a' }}>
-            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#6fa486' }}>T+</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 8, background: '#0b0f1a', border: '1px solid #273148' }}>
+            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#a3acc2' }}>T+</span>
             <span style={{ fontFamily: DISPLAY, fontSize: 20, color: GREEN }}>{formatTime(elapsed)}</span>
           </div>
           {resolved && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 8, background: 'rgba(57,255,136,.12)', border: `1px solid ${GREEN}`, color: GREEN, fontFamily: DISPLAY, fontSize: 14, letterSpacing: '.12em' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 8, background: 'rgba(61,220,151,.12)', border: `1px solid ${GREEN}`, color: GREEN, fontFamily: DISPLAY, fontSize: 14, letterSpacing: '.12em' }}>
               <Icon d={I.check} size={14} strokeWidth={2.6} /> RESOLVED
             </span>
           )}
@@ -850,11 +844,11 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
       {/* Alert banner */}
       <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 16px', background: alpha(accent, 0.08), borderBottom: `1px solid ${alpha(accent, 0.35)}`, padding: '8px 18px', flexShrink: 0 }}>
         <span className={resolved ? '' : 'ir-blink-slow'} style={{ fontFamily: DISPLAY, fontSize: 13, letterSpacing: '.22em', color: accent }}>{resolved ? 'RECOVERED' : 'ALERT'}</span>
-        <span style={{ flex: '1 1 300px', fontSize: 12, color: resolved ? '#a9c4b4' : '#ffd3da', textDecoration: resolved ? 'line-through' : 'none' }}>{alertSegments(scenario.alert).join('  |  ')}</span>
+        <span style={{ flex: '1 1 300px', fontSize: 12, color: resolved ? '#a3acc2' : '#ffd3da', textDecoration: resolved ? 'line-through' : 'none' }}>{alertSegments(scenario.alert).join('  |  ')}</span>
         {imp.kind !== 'time' && (
           <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#8fb3a0' }}>{imp.label}</span>
-            <span style={{ fontFamily: DISPLAY, fontSize: 22, color: imp.kind === 'money' && !resolved ? '#ff3355' : WHITE, textShadow: imp.kind === 'money' && !resolved ? '0 0 14px rgba(255,51,85,.7)' : 'none' }}>
+            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#a3acc2' }}>{imp.label}</span>
+            <span style={{ fontFamily: DISPLAY, fontSize: 22, color: imp.kind === 'money' && !resolved ? '#ff6b6b' : WHITE, textShadow: imp.kind === 'money' && !resolved ? '0 0 14px rgba(255,51,85,.7)' : 'none' }}>
               {fmtImpact(imp, impactSecs, false)}
             </span>
           </span>
@@ -868,8 +862,8 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
       <div className="ir-body" style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', minHeight: 0 }}>
 
         {/* Left: status */}
-        <div className="ir-side ir-scroll" style={{ width: 320, borderRight: '1px solid #12261b', display: 'flex', flexDirection: 'column', flexShrink: 0, background: 'rgba(4,8,6,.92)', overflowY: 'auto' }}>
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid #12261b' }}>
+        <div className="ir-side ir-scroll" style={{ width: 320, borderRight: '1px solid #273148', display: 'flex', flexDirection: 'column', flexShrink: 0, background: 'rgba(4,8,6,.92)', overflowY: 'auto' }}>
+          <div style={{ padding: '14px 16px', borderBottom: '1px solid #273148' }}>
             <div style={{ ...label, marginBottom: 10 }}>&gt; SYSTEM STATUS</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {Object.entries(metrics).map(([k, v], i) => (
@@ -878,10 +872,10 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
             </div>
           </div>
 
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid #12261b' }}>
+          <div style={{ padding: '14px 16px', borderBottom: '1px solid #273148' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
               <span style={label}>&gt; {cl.label}</span>
-              <span style={{ fontSize: 11, color: '#a9c4b4' }}>{cells.filter(c => c === 'O').length}/{cells.length} healthy</span>
+              <span style={{ fontSize: 11, color: '#a3acc2' }}>{cells.filter(c => c === 'O').length}/{cells.length} healthy</span>
             </div>
             <ClusterGrid cells={cells} cols={Math.min(cells.length, 4)} scenario={scenario} tick={tick} big prefix={cl.prefix} />
             {cl.dep && (
@@ -893,11 +887,11 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
             )}
           </div>
 
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid #12261b' }}>
+          <div style={{ padding: '14px 16px', borderBottom: '1px solid #273148' }}>
             <div style={{ ...label, marginBottom: 10 }}>&gt; ON THE BRIDGE</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Avatar name="I C" color="#b18cff" size={32} ring />
+                <Avatar name="I C" color="#a78bfa" size={32} ring />
                 <div>
                   <div style={{ color: WHITE, fontSize: 13, fontWeight: 700 }}>You</div>
                   <div style={{ color: GREEN, fontSize: 11 }}>● Incident Commander</div>
@@ -907,7 +901,7 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
                 const typing = typingWho?.id === t.id;
                 return (
                   <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Avatar name={t.name} color={t.color || '#8fb3a0'} size={32} ring={typing} />
+                    <Avatar name={t.name} color={t.color || '#a3acc2'} size={32} ring={typing} />
                     <div style={{ minWidth: 0 }}>
                       <div style={{ color: WHITE, fontSize: 13, fontWeight: 700 }}>{t.name}</div>
                       <div style={{ color: typing ? (t.color || GREEN) : GREEN, fontSize: 11 }}>{typing ? '● typing...' : `● ${t.role || 'Online'}`}</div>
@@ -926,7 +920,7 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
 
         {/* Right: incident channel */}
         <div className="ir-chat" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, background: 'rgba(3,5,4,.75)' }}>
-          <div style={{ padding: '10px 18px', borderBottom: '1px solid #12261b', background: 'rgba(5,9,7,.9)', flexShrink: 0, fontSize: 13, color: '#a9c4b4' }}>
+          <div style={{ padding: '10px 18px', borderBottom: '1px solid #273148', background: 'rgba(5,9,7,.9)', flexShrink: 0, fontSize: 13, color: '#a3acc2' }}>
             <span style={{ color: accent, fontWeight: 700 }}>#{scenario.id}-incident</span> · Type actions and decisions to coordinate the response
           </div>
 
@@ -941,7 +935,7 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
               }
               const isUser   = msg.type === 'user';
               const teammate = !isUser && teammates.find(t => t.id === msg.from);
-              const tc       = teammate?.color || '#8fb3a0';
+              const tc       = teammate?.color || '#a3acc2';
               const isNew    = newMsgIds.has(msg.id);
               return (
                 <motion.div key={msg.id}
@@ -955,8 +949,8 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
                       <div style={{ color: tc, fontSize: 12, fontWeight: 700, marginBottom: 4, marginLeft: 2 }}>{teammate?.name || 'system'}</div>
                     )}
                     <div style={{
-                      background: isUser ? 'rgba(57,255,136,.08)' : '#07100b',
-                      border: `1px solid ${isUser ? 'rgba(57,255,136,.4)' : alpha(tc, 0.3)}`,
+                      background: isUser ? 'rgba(61,220,151,.08)' : '#0b0f1a',
+                      border: `1px solid ${isUser ? 'rgba(61,220,151,.4)' : alpha(tc, 0.3)}`,
                       borderRadius: isUser ? '10px 10px 3px 10px' : '10px 10px 10px 3px',
                       padding: '9px 13px', color: isUser ? '#d9ffe8' : '#e3ece7', fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
                     }}>
@@ -964,7 +958,7 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
                     </div>
                   </div>
                   {isUser && (
-                    <div style={{ width: 32, height: 32, borderRadius: '50%', flexShrink: 0, background: 'rgba(57,255,136,.12)', border: `2px solid ${GREEN}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: DISPLAY, fontSize: 12, color: GREEN }}>IC</div>
+                    <div style={{ width: 32, height: 32, borderRadius: '50%', flexShrink: 0, background: 'rgba(61,220,151,.12)', border: `2px solid ${GREEN}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: DISPLAY, fontSize: 12, color: GREEN }}>IC</div>
                   )}
                 </motion.div>
               );
@@ -974,23 +968,23 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
               {typingWho && (
                 <motion.div key="typing" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                   style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                  <Avatar name={typingWho.name} color={typingWho.color || '#8fb3a0'} size={30} ring />
-                  <div style={{ background: '#07100b', border: `1px solid ${alpha(typingWho.color || '#8fb3a0', 0.3)}`, borderRadius: '10px 10px 10px 3px', padding: '9px 14px', display: 'flex', gap: 4 }}>
+                  <Avatar name={typingWho.name} color={typingWho.color || '#a3acc2'} size={30} ring />
+                  <div style={{ background: '#0b0f1a', border: `1px solid ${alpha(typingWho.color || '#a3acc2', 0.3)}`, borderRadius: '10px 10px 10px 3px', padding: '9px 14px', display: 'flex', gap: 4 }}>
                     {[0, 1, 2].map(i => (
                       <motion.div key={i} animate={{ y: [0, -4, 0] }} transition={{ duration: 0.6, delay: i * 0.15, repeat: Infinity }}
                         style={{ width: 6, height: 6, borderRadius: '50%', background: typingWho.color || GREEN }} />
                     ))}
                   </div>
-                  <span style={{ color: '#8fb3a0', fontSize: 12 }}>{typingWho.name} is typing...</span>
+                  <span style={{ color: '#a3acc2', fontSize: 12 }}>{typingWho.name} is typing...</span>
                 </motion.div>
               )}
             </AnimatePresence>
             <div ref={chatEndRef} />
           </div>
 
-          <div style={{ padding: '12px 16px', borderTop: '1px solid #12261b', background: 'rgba(5,9,7,.95)', flexShrink: 0 }}>
+          <div style={{ padding: '12px 16px', borderTop: '1px solid #273148', background: 'rgba(5,9,7,.95)', flexShrink: 0 }}>
             {resolved && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'rgba(57,255,136,.08)', border: `1px solid ${alpha(GREEN, 0.4)}`, borderRadius: 8, padding: '8px 12px', marginBottom: 10, color: GREEN, fontSize: 13, fontWeight: 700 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'rgba(61,220,151,.08)', border: `1px solid ${alpha(GREEN, 0.4)}`, borderRadius: 8, padding: '8px 12px', marginBottom: 10, color: GREEN, fontSize: 13, fontWeight: 700 }}>
                 <Icon d={I.check} size={14} strokeWidth={2.6} /> Incident resolved. Open the postmortem to see your assessment.
               </div>
             )}
@@ -1003,8 +997,8 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
                 placeholder="check the deploy logs  |  roll back to v2.4.0  |  kill the cron job"
                 disabled={resolved}
                 style={{
-                  flex: 1, minWidth: 0, height: 46, background: '#020403', borderRadius: 8, padding: '0 14px', color: '#e9f1ff', fontSize: 14, outline: 'none', fontFamily: MONO,
-                  border: `1px solid ${input.trim() ? alpha(accent, 0.6) : '#1d3a2a'}`,
+                  flex: 1, minWidth: 0, height: 46, background: '#020403', borderRadius: 8, padding: '0 14px', color: '#eef1f8', fontSize: 14, outline: 'none', fontFamily: MONO,
+                  border: `1px solid ${input.trim() ? alpha(accent, 0.6) : '#273148'}`,
                   boxShadow: input.trim() ? `0 0 14px ${alpha(accent, 0.18)}` : 'none',
                   transition: 'border-color .15s ease, box-shadow .15s ease', opacity: resolved ? 0.4 : 1,
                 }}
@@ -1031,13 +1025,13 @@ function IncidentScreen({ session, user, onComplete, completing, completeError, 
 function PostmortemScreen({ postmortem, session, durationMin, onRedo, onHome }) {
   const scenario = session.scenario;
   const sevColor = SEV_COLORS[scenario.severity] || '#ff8a3d';
-  const verdictColors = { 'Exceptional IC': GREEN, 'Solid IC': '#b18cff', 'Needs Practice': '#ffb020', 'Escalate Next Time': '#ff3355' };
+  const verdictColors = { 'Exceptional IC': GREEN, 'Solid IC': '#a78bfa', 'Needs Practice': '#f2c14e', 'Escalate Next Time': '#ff6b6b' };
   const verdictColor = verdictColors[postmortem?.verdict] || sevColor;
   const score = postmortem?.overallScore;
   const xpEarned = score > 0 ? Math.round(score * 0.25) : 0;
 
   const scores = [
-    { label: 'Command',       value: postmortem?.commandScore,       color: '#b18cff' },
+    { label: 'Command',       value: postmortem?.commandScore,       color: '#a78bfa' },
     { label: 'Diagnosis',     value: postmortem?.diagnosisScore,     color: '#ff8a3d' },
     { label: 'Communication', value: postmortem?.communicationScore, color: '#5ab0ff' },
     { label: 'Speed',         value: postmortem?.speedScore,         color: GREEN },
@@ -1047,10 +1041,10 @@ function PostmortemScreen({ postmortem, session, durationMin, onRedo, onHome }) 
     <div style={{ ...shell, padding: '40px 16px' }}>
       <EmergencyLighting calm />
       <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
-        style={{ position: 'relative', maxWidth: 760, margin: '0 auto', background: 'linear-gradient(180deg,#050b08,#020403)', border: '1px solid #1d3a2a', borderRadius: 18, padding: 'clamp(20px, 4vw, 34px)', boxShadow: '0 0 50px rgba(57,255,136,.08), 0 40px 80px rgba(0,0,0,.6)' }}>
+        style={{ position: 'relative', maxWidth: 760, margin: '0 auto', background: 'linear-gradient(180deg,#050b08,#020403)', border: '1px solid #273148', borderRadius: 18, padding: 'clamp(20px, 4vw, 34px)', boxShadow: '0 0 50px rgba(61,220,151,.08), 0 40px 80px rgba(0,0,0,.6)' }}>
 
         <div style={{ fontSize: 13, color: GREEN, marginBottom: 14 }}>
-          oncall@dsalifesimulator:~$ <span style={{ color: '#e9f1ff' }}>postmortem --incident {scenario.id}</span>
+          oncall@dsalifesimulator:~$ <span style={{ color: '#eef1f8' }}>postmortem --incident {scenario.id}</span>
         </div>
 
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
@@ -1058,7 +1052,7 @@ function PostmortemScreen({ postmortem, session, durationMin, onRedo, onHome }) 
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
             <SevPill sev={scenario.severity} size={13} />
             <span style={{ color: '#c6d6cd', fontSize: 13 }}>{scenario.title}</span>
-            <span style={{ color: '#8fb3a0', fontSize: 12 }}>· {durationMin} min</span>
+            <span style={{ color: '#a3acc2', fontSize: 12 }}>· {durationMin} min</span>
           </div>
         </div>
 
@@ -1070,11 +1064,11 @@ function PostmortemScreen({ postmortem, session, durationMin, onRedo, onHome }) 
           </motion.div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span style={{ fontFamily: DISPLAY, color: verdictColor, fontSize: 24 }}>{postmortem?.verdict}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: postmortem?.correctlyIdentified ? GREEN : '#ff3355', fontSize: 13 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: postmortem?.correctlyIdentified ? GREEN : '#ff6b6b', fontSize: 13 }}>
               <Icon d={postmortem?.correctlyIdentified ? I.check : I.cross} size={14} strokeWidth={2.6} />
               {postmortem?.correctlyIdentified ? 'Root cause identified' : 'Root cause missed'}
             </span>
-            {postmortem?.ttr && <span style={{ color: '#a9c4b4', fontSize: 13 }}>TTR: <span style={{ fontFamily: DISPLAY, color: WHITE }}>{postmortem.ttr}</span></span>}
+            {postmortem?.ttr && <span style={{ color: '#a3acc2', fontSize: 13 }}>TTR: <span style={{ fontFamily: DISPLAY, color: WHITE }}>{postmortem.ttr}</span></span>}
             {xpEarned > 0 && <span style={{ fontFamily: DISPLAY, fontSize: 16, color: '#c4b5fd' }}>+{xpEarned} XP</span>}
           </div>
         </div>
@@ -1084,7 +1078,7 @@ function PostmortemScreen({ postmortem, session, durationMin, onRedo, onHome }) 
             <div style={{ ...label, marginBottom: 12 }}>&gt; PERFORMANCE BREAKDOWN</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
               {scores.map(s => (
-                <div key={s.label} style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid #12261b', background: '#040806' }}>
+                <div key={s.label} style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid #273148', background: '#040806' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                     <span style={{ color: '#c6d6cd', fontSize: 13 }}>{s.label}</span>
                     <span style={{ color: s.color, fontFamily: DISPLAY, fontSize: 15 }}>{s.value}</span>
@@ -1100,7 +1094,7 @@ function PostmortemScreen({ postmortem, session, durationMin, onRedo, onHome }) 
         )}
 
         {postmortem?.summary && (
-          <div style={{ background: '#040806', border: '1px solid #12261b', borderRadius: 10, padding: '14px 16px', marginBottom: 14 }}>
+          <div style={{ background: '#040806', border: '1px solid #273148', borderRadius: 10, padding: '14px 16px', marginBottom: 14 }}>
             <div style={{ ...label, marginBottom: 6 }}>&gt; SUMMARY</div>
             <div style={{ color: '#d6e6dc', fontSize: 14, lineHeight: 1.7 }}>{postmortem.summary}</div>
           </div>
@@ -1108,7 +1102,7 @@ function PostmortemScreen({ postmortem, session, durationMin, onRedo, onHome }) 
 
         {((postmortem?.whatWentWell || []).length > 0 || (postmortem?.whatToImprove || []).length > 0) && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10, marginBottom: 14 }}>
-            <div style={{ background: 'rgba(57,255,136,.05)', border: '1px solid rgba(57,255,136,.25)', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ background: 'rgba(61,220,151,.05)', border: '1px solid rgba(61,220,151,.25)', borderRadius: 10, padding: '12px 14px' }}>
               <div style={{ ...label, marginBottom: 8 }}>WENT WELL</div>
               {(postmortem?.whatWentWell || []).map((s, i) => (
                 <div key={i} style={{ color: '#d6e6dc', fontSize: 13, marginBottom: 6, display: 'flex', gap: 8, lineHeight: 1.5 }}>
@@ -1117,10 +1111,10 @@ function PostmortemScreen({ postmortem, session, durationMin, onRedo, onHome }) 
               ))}
             </div>
             <div style={{ background: 'rgba(255,176,32,.05)', border: '1px solid rgba(255,176,32,.25)', borderRadius: 10, padding: '12px 14px' }}>
-              <div style={{ ...label, color: '#ffb020', marginBottom: 8 }}>IMPROVE</div>
+              <div style={{ ...label, color: '#f2c14e', marginBottom: 8 }}>IMPROVE</div>
               {(postmortem?.whatToImprove || []).map((s, i) => (
                 <div key={i} style={{ color: '#d6e6dc', fontSize: 13, marginBottom: 6, display: 'flex', gap: 8, lineHeight: 1.5 }}>
-                  <Icon d={I.arrow} size={14} color="#ffb020" strokeWidth={2.4} style={{ marginTop: 2 }} />{s}
+                  <Icon d={I.arrow} size={14} color="#f2c14e" strokeWidth={2.4} style={{ marginTop: 2 }} />{s}
                 </div>
               ))}
             </div>
@@ -1143,11 +1137,11 @@ function PostmortemScreen({ postmortem, session, durationMin, onRedo, onHome }) 
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           <button type="button" className="ir-btn" onClick={onRedo}
-            style={{ flex: '1 1 200px', minHeight: 50, background: '#050c08', border: '1px solid #1d3a2a', borderRadius: 10, color: '#b9f5d0', cursor: 'pointer', fontFamily: MONO, fontSize: 14, fontWeight: 700 }}>
+            style={{ flex: '1 1 200px', minHeight: 50, background: '#0b0f1a', border: '1px solid #273148', borderRadius: 10, color: '#b9f5d0', cursor: 'pointer', fontFamily: MONO, fontSize: 14, fontWeight: 700 }}>
             Another incident
           </button>
           <button type="button" className="ir-btn" onClick={onHome}
-            style={{ flex: '1 1 200px', minHeight: 50, background: GREEN, border: 0, borderRadius: 10, color: '#03140a', cursor: 'pointer', fontFamily: DISPLAY, fontSize: 16, letterSpacing: '.12em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 0 24px rgba(57,255,136,.35)' }}>
+            style={{ flex: '1 1 200px', minHeight: 50, background: ACCENT, border: 0, borderRadius: 10, color: '#03140a', cursor: 'pointer', fontFamily: DISPLAY, fontSize: 16, letterSpacing: '.12em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 0 24px rgba(61,220,151,.35)' }}>
             BACK TO WORLD <Icon d={I.arrow} />
           </button>
         </div>
@@ -1172,14 +1166,6 @@ export default function IncidentResponse({ user, userData, setUserData }) {
   const audioCtxRef   = useRef(null);
   const completingRef = useRef(false);
 
-  useEffect(() => {
-    if (document.querySelector('link[data-ir-fonts]')) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = FONT_HREF;
-    link.setAttribute('data-ir-fonts', '1');
-    document.head.appendChild(link);
-  }, []);
 
   // ── Tactical audio: created inside the click so browsers allow playback ──
   const toggleAudio = () => {
@@ -1284,7 +1270,7 @@ export default function IncidentResponse({ user, userData, setUserData }) {
   } else {
     screen = (
       <div style={{ ...shell, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ fontFamily: DISPLAY, fontSize: 18, letterSpacing: '.2em', color: GREEN }}>LOADING<span className="ir-caret">_</span></span>
+        <span style={{ fontFamily: DISPLAY, fontSize: 18, letterSpacing: '.2em', color: ACCENT }}>LOADING<span className="ir-caret">_</span></span>
       </div>
     );
   }
