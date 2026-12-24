@@ -1,3 +1,4 @@
+
 @import "tailwindcss/base";
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
@@ -34,7 +35,7 @@ pre, code, kbd { font-family: var(--font-mono); }
   line-height: 1.2 !important; letter-spacing: -.01em !important; text-transform: none !important; text-shadow: none !important; animation: none !important;
 }
 
-/* The one back button (components/BackButton.jsx) */
+/* The one back button (components/MobileNav.jsx) */
 button.app-back.app-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; flex: none; border-radius: var(--app-r-sm);
   border: 1px solid var(--app-line); background: var(--app-panel); color: var(--app-ink); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 button.app-back.app-back:hover { border-color: var(--app-accent); color: var(--app-accent); }
