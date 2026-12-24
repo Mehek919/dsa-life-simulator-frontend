@@ -1,19 +1,19 @@
+
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import API_BASE from './config';
 const AIPilot = lazy(() => import('./AIPilot'));
 // ── Theme ─────────────────────────────────────────────────────────────────────
-const DIFF_COLORS = { Easy: '#3ddc97', Medium: '#ffb020', Hard: '#ff4d5e' };
-const SEV_COLORS  = { Critical: '#ff4d5e', High: '#f97316', Medium: '#ffb020', Low: '#8f9bae' };
-const DISPLAY = "'Oxanium', sans-serif";
-const BODY    = "'IBM Plex Sans', system-ui, sans-serif";
-const MONO    = "'JetBrains Mono', 'Fira Code', ui-monospace, monospace";
-const FONT_HREF =
-  'https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap';
+const DIFF_COLORS = { Easy: '#3ddc97', Medium: '#f2c14e', Hard: '#ff6b6b' };
+const SEV_COLORS  = { Critical: '#ff6b6b', High: '#f97316', Medium: '#f2c14e', Low: '#a3acc2' };
+const DISPLAY = 'var(--font-ui)';
+const BODY    = 'var(--font-ui)';
+const MONO    = 'var(--font-mono)';
 const STYLE = `
-.crb-silver{background:linear-gradient(180deg,#ffffff 0%,#e3e8ef 42%,#8e98a8 52%,#d9dfe8 72%,#f4f6f9 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.crb-silver{color:var(--app-ink)}
 @keyframes crbBlink{0%,49%{opacity:1}50%,100%{opacity:.15}}
 @keyframes crbMarquee{to{transform:translateX(-50%)}}
 @keyframes crbGlow{0%,100%{opacity:.55}50%{opacity:1}}
@@ -28,22 +28,22 @@ const STYLE = `
 .crb-scan{animation:crbScan 5s linear infinite}
 .crb-steam{animation:crbSteam .9s ease-in-out infinite}
 .crb-floor{animation:crbGrid 3s linear infinite}
-.crb-skel{background:linear-gradient(90deg,#0d131d 0,#162030 50%,#0d131d 100%);background-size:800px 100%;animation:crbShimmer 1.4s linear infinite}
+.crb-skel{background:linear-gradient(90deg,#121828 0,#162030 50%,#121828 100%);background-size:800px 100%;animation:crbShimmer 1.4s linear infinite}
 .crb-card{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease,border-color .3s ease}
 .crb-card:hover{border-color:#3a4a63}
 .crb-btn{transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,color .15s ease}
-.crb-card:focus-visible,.crb-btn:focus-visible,.crb-ln:focus-visible{outline:2px solid #5ad8ff;outline-offset:2px}
-.crb-row:hover{background:rgba(90,216,255,.05)}
+.crb-card:focus-visible,.crb-btn:focus-visible,.crb-ln:focus-visible{outline:2px solid #35c4e6;outline-offset:2px}
+.crb-row:hover{background:rgba(53, 196, 230,.05)}
 .crb-ln{background:none;border:0;padding:0 14px 0 8px;width:100%;text-align:right;color:#4b5870;font:inherit;cursor:pointer;line-height:1.7}
-.crb-ln:hover{color:#5ad8ff}
-.crb-scroll{scrollbar-width:thin;scrollbar-color:#243045 transparent}
+.crb-ln:hover{color:#35c4e6}
+.crb-scroll{scrollbar-width:thin;scrollbar-color:#273148 transparent}
 .crb-show-sm{display:none}
 @media (max-width:900px){
   .crb-desk{transform:none !important}
   .crb-hide-sm{display:none !important}
   .crb-show-sm{display:inline !important}
   .crb-review-body{flex-direction:column !important;overflow-y:auto}
-  .crb-review-side{width:100% !important;border-left:0 !important;border-top:1px solid #1c2636}
+  .crb-review-side{width:100% !important;border-left:0 !important;border-top:1px solid #273148}
   .crb-review-code{min-height:55vh}
 }
 @media (prefers-reduced-motion:reduce){.crb-blink,.crb-blink-slow,.crb-marquee,.crb-glow,.crb-scan,.crb-steam,.crb-floor,.crb-skel{animation:none}}
@@ -52,9 +52,9 @@ const STYLE = `
 // ── Author personality ────────────────────────────────────────────────────────
 const MOODS = [
   { label: 'Confident', color: '#3ddc97', glow: 'rgba(61,220,151,.35)' },
-  { label: 'Skeptical', color: '#5ad8ff', glow: 'rgba(90,216,255,.35)' },
-  { label: 'Defensive', color: '#ffb020', glow: 'rgba(255,176,32,.38)' },
-  { label: 'Furious',   color: '#ff4d5e', glow: 'rgba(255,77,94,.45)'  },
+  { label: 'Skeptical', color: '#35c4e6', glow: 'rgba(53, 196, 230,.35)' },
+  { label: 'Defensive', color: '#f2c14e', glow: 'rgba(255,176,32,.38)' },
+  { label: 'Furious',   color: '#ff6b6b', glow: 'rgba(255,77,94,.45)'  },
 ];
 
 // Backend can send scenario.author.quotes = [4 strings] to override these.
@@ -208,7 +208,7 @@ function SpeechBubble({ children }) {
       <span style={{ position: 'absolute', left: 22, top: -7, width: 12, height: 12, transform: 'rotate(45deg)', background: '#0b111a', borderLeft: '1px solid #1f2a3c', borderTop: '1px solid #1f2a3c' }} />
       <AnimatePresence mode="wait">
         <motion.div key={String(children)} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}
-          style={{ fontSize: 15, lineHeight: 1.5, color: '#e8edf4' }}>
+          style={{ fontSize: 15, lineHeight: 1.5, color: '#eef1f8' }}>
           "{children}"
         </motion.div>
       </AnimatePresence>
@@ -221,7 +221,7 @@ function Ticker({ items }) {
   const loop = items.concat(items);
   return (
     <div style={{ display: 'flex', alignItems: 'stretch', borderTop: '1px solid #172131', borderBottom: '1px solid #172131', background: '#080c12', flexShrink: 0 }}>
-      <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', background: '#ff4d5e', color: '#1a0306', fontFamily: DISPLAY, fontWeight: 800, fontSize: 12, letterSpacing: '.18em' }}>
+      <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', background: '#ff6b6b', color: '#1a0306', fontFamily: DISPLAY, fontWeight: 800, fontSize: 12, letterSpacing: '.18em' }}>
         <span className="crb-blink" style={{ width: 7, height: 7, borderRadius: '50%', background: '#1a0306' }} />LIVE
       </div>
       <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', maskImage: 'linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent)' }}>
@@ -229,8 +229,8 @@ function Ticker({ items }) {
           {loop.map((t, i) => (
             <span key={i} style={{ display: 'inline-flex', gap: 10, alignItems: 'center' }}>
               <span style={{ fontWeight: 700, color: t.color }}>{t.sev}</span>
-              <span style={{ color: '#c3ccd8' }}>{t.svc}</span>
-              <span style={{ color: '#8794a8' }}>{t.msg}</span>
+              <span style={{ color: '#c9d1e2' }}>{t.svc}</span>
+              <span style={{ color: '#a3acc2' }}>{t.msg}</span>
             </span>
           ))}
         </div>
@@ -248,11 +248,11 @@ function prNumber(s) {
 function buildTicker(scenarios) {
   const out = [];
   scenarios.forEach(s => {
-    if (Array.isArray(s.ticker)) { s.ticker.forEach(t => out.push({ color: t.sev?.includes('CRIT') ? '#ff4d5e' : '#ffb020', ...t })); return; }
+    if (Array.isArray(s.ticker)) { s.ticker.forEach(t => out.push({ color: t.sev?.includes('CRIT') ? '#ff6b6b' : '#f2c14e', ...t })); return; }
     const hard = s.difficulty === 'Hard';
-    out.push({ sev: hard ? '[CRIT]' : '[WARN]', svc: prNumber(s), msg: `${s.title} blocking release`, color: hard ? '#ff4d5e' : '#ffb020' });
+    out.push({ sev: hard ? '[CRIT]' : '[WARN]', svc: prNumber(s), msg: `${s.title} blocking release`, color: hard ? '#ff6b6b' : '#f2c14e' });
   });
-  out.push({ sev: '[INFO]', svc: 'release-train', msg: `freeze active, ${scenarios.length} PRs pending review`, color: '#5ad8ff' });
+  out.push({ sev: '[INFO]', svc: 'release-train', msg: `freeze active, ${scenarios.length} PRs pending review`, color: '#35c4e6' });
   return out;
 }
 
@@ -274,7 +274,7 @@ function useTick() {
 }
 
 const shellStyle = {
-  minHeight: '100vh', background: '#06080c', color: '#dfe5ee', fontFamily: BODY,
+  minHeight: '100vh', background: 'transparent', color: '#eef1f8', fontFamily: BODY,
   position: 'relative', overflowX: 'hidden',
 };
 
@@ -306,19 +306,19 @@ function ScenarioSelector({ onStart, loading, onBack, startError }) {
   const j = (a, b) => a + Math.sin(tick / b) * a * 0.12;
   const err = j(3.2, 2), p99 = j(4.8, 3), heap = Math.min(96, 82 + (tick % 40) * 0.35);
   const metrics = [
-    { label: 'Error rate',  value: `${err.toFixed(1)}%`, pct: Math.min(100, err * 18), color: '#ff4d5e' },
-    { label: 'p99 latency', value: `${p99.toFixed(1)}s`, pct: Math.min(100, p99 * 15), color: '#ffb020' },
-    { label: 'Heap usage',  value: `${heap.toFixed(0)}%`, pct: heap, color: heap > 90 ? '#ff4d5e' : '#5ad8ff' },
+    { label: 'Error rate',  value: `${err.toFixed(1)}%`, pct: Math.min(100, err * 18), color: '#ff6b6b' },
+    { label: 'p99 latency', value: `${p99.toFixed(1)}s`, pct: Math.min(100, p99 * 15), color: '#f2c14e' },
+    { label: 'Heap usage',  value: `${heap.toFixed(0)}%`, pct: heap, color: heap > 90 ? '#ff6b6b' : '#35c4e6' },
   ];
 
   return (
     <div style={shellStyle}>
-      <div style={{ position: 'absolute', left: '50%', top: -260, width: 1400, height: 800, marginLeft: -700, background: 'radial-gradient(ellipse at 50% 40%, rgba(90,216,255,.10), rgba(255,77,94,.05) 45%, transparent 70%)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', left: '50%', top: -260, width: 1400, height: 800, marginLeft: -700, background: 'radial-gradient(ellipse at 50% 40%, rgba(53, 196, 230,.10), rgba(255,77,94,.05) 45%, transparent 70%)', pointerEvents: 'none' }} />
 
       {/* Alert strip */}
       <div style={{ position: 'relative', zIndex: 3, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '10px 18px', padding: '8px 16px', background: 'rgba(255,77,94,.08)', borderBottom: '1px solid rgba(255,77,94,.35)', fontFamily: DISPLAY, fontSize: 12, fontWeight: 700, letterSpacing: '.22em', color: '#ff8c97' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <span className="crb-blink" style={{ width: 8, height: 8, borderRadius: '50%', background: '#ff4d5e', boxShadow: '0 0 10px #ff4d5e' }} />
+          <span className="crb-blink" style={{ width: 8, height: 8, borderRadius: '50%', background: '#ff6b6b', boxShadow: '0 0 10px #ff6b6b' }} />
           CHANGE FREEZE IN EFFECT
         </span>
         <span style={{ color: '#6f7b8e' }}>/</span>
@@ -328,29 +328,26 @@ function ScenarioSelector({ onStart, loading, onBack, startError }) {
       {/* Command bar */}
       <div style={{ position: 'relative', zIndex: 3, maxWidth: 1320, margin: '0 auto', padding: '20px 24px 14px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-          <button type="button" className="crb-btn" onClick={onBack}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 44, padding: '0 16px', borderRadius: 10, border: '1px solid #243045', background: '#0c1119', color: '#c9d1dc', fontSize: 14, cursor: 'pointer' }}>
-            <Icon d={I.back} /> Back
-          </button>
+          <BackButton onClick={onBack} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <span style={{ width: 46, height: 46, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(90,216,255,.45)', background: '#0b1520', boxShadow: '0 0 18px rgba(90,216,255,.25)' }}>
-              <Icon d={I.lens} size={22} color="#5ad8ff" />
+            <span style={{ width: 46, height: 46, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(53, 196, 230,.45)', background: '#121828', boxShadow: '0 0 18px rgba(53, 196, 230,.25)' }}>
+              <Icon d={I.lens} size={22} color="#35c4e6" />
             </span>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <h1 className="crb-silver" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 800, fontSize: 'clamp(26px, 3.4vw, 40px)', letterSpacing: '.04em', lineHeight: 1 }}>CODE REVIEW BATTLE</h1>
-              <span style={{ fontSize: 14, color: '#95a1b3' }}>Find the bugs before the code ships. The author will push back, so hold your ground.</span>
+              <h1 className="crb-silver" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 800, fontSize: 'clamp(26px, 3.4vw, 40px)', letterSpacing: '.04em', lineHeight: 1 }}>Code Review Battle</h1>
+              <span style={{ fontSize: 14, color: '#a3acc2' }}>Find the bugs before the code ships. The author will push back, so hold your ground.</span>
             </div>
           </div>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', padding: '8px 14px', borderRadius: 10, border: '1px solid #1c2636', background: '#0b1018' }}>
-            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#8794a8' }}>OPS CLOCK</span>
-            <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 16, color: '#e8edf4' }}>{clock}</span>
+          <div style={{ display: 'flex', flexDirection: 'column', padding: '8px 14px', borderRadius: 10, border: '1px solid #273148', background: '#0b1018' }}>
+            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#a3acc2' }}>OPS CLOCK</span>
+            <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 16, color: '#eef1f8' }}>{clock}</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', padding: '8px 14px', borderRadius: 10, border: '1px solid rgba(255,176,32,.4)', background: '#0b1018' }}>
-            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#8794a8' }}>THREAT LEVEL</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: DISPLAY, fontWeight: 700, fontSize: 16, color: '#ffb020' }}>
-              <span className="crb-blink-slow" style={{ width: 8, height: 8, borderRadius: 2, background: '#ffb020' }} />ELEVATED
+            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#a3acc2' }}>THREAT LEVEL</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: DISPLAY, fontWeight: 700, fontSize: 16, color: '#f2c14e' }}>
+              <span className="crb-blink-slow" style={{ width: 8, height: 8, borderRadius: 2, background: '#f2c14e' }} />ELEVATED
             </span>
           </div>
         </div>
@@ -364,15 +361,15 @@ function ScenarioSelector({ onStart, loading, onBack, startError }) {
         {/* Desk */}
         <div style={{ flex: '999 1 620px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14, padding: '0 4px' }}>
-            <span style={{ fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.2em', fontSize: 13, color: '#95a1b3' }}>INCOMING PR DOSSIERS</span>
-            <span style={{ fontSize: 13, color: '#8794a8' }}>Select one to open the briefing</span>
+            <span style={{ fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.2em', fontSize: 13, color: '#a3acc2' }}>INCOMING PR DOSSIERS</span>
+            <span style={{ fontSize: 13, color: '#a3acc2' }}>Select one to open the briefing</span>
           </div>
 
           <div style={{ position: 'relative', borderRadius: 22, border: '1px solid #1a2433', background: 'linear-gradient(180deg, #0b1119, #070a0f)', padding: '26px 22px 34px', overflow: 'hidden', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.04), 0 40px 80px rgba(0,0,0,.55)' }}>
             <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '70%', perspective: 500, pointerEvents: 'none', overflow: 'hidden' }}>
-              <div className="crb-floor" style={{ position: 'absolute', left: '-40%', right: '-40%', top: 0, bottom: -120, transform: 'rotateX(70deg)', transformOrigin: '50% 0', backgroundImage: 'linear-gradient(rgba(90,216,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(90,216,255,.14) 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'linear-gradient(to bottom, transparent, #000 40%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 40%)' }} />
+              <div className="crb-floor" style={{ position: 'absolute', left: '-40%', right: '-40%', top: 0, bottom: -120, transform: 'rotateX(70deg)', transformOrigin: '50% 0', backgroundImage: 'linear-gradient(rgba(53, 196, 230,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(53, 196, 230,.14) 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'linear-gradient(to bottom, transparent, #000 40%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 40%)' }} />
             </div>
-            <div className="crb-scan" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 80, background: 'linear-gradient(180deg, transparent, rgba(90,216,255,.05), transparent)', pointerEvents: 'none' }} />
+            <div className="crb-scan" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 80, background: 'linear-gradient(180deg, transparent, rgba(53, 196, 230,.05), transparent)', pointerEvents: 'none' }} />
 
             {fetching && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 22, position: 'relative' }}>
@@ -393,7 +390,7 @@ function ScenarioSelector({ onStart, loading, onBack, startError }) {
             )}
 
             {!fetching && !fetchErr && scenarios.length === 0 && (
-              <div style={{ position: 'relative', textAlign: 'center', padding: 48, color: '#95a1b3' }}>
+              <div style={{ position: 'relative', textAlign: 'center', padding: 48, color: '#a3acc2' }}>
                 <div className="crb-silver" style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 22, marginBottom: 6 }}>Desk is clear</div>
                 No pull requests are waiting for review right now.
               </div>
@@ -420,9 +417,9 @@ function ScenarioSelector({ onStart, loading, onBack, startError }) {
 
           <div style={{ borderRadius: 18, border: '1px solid #1a2433', background: '#0a0e15', padding: 18 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <span style={{ fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.2em', fontSize: 12, color: '#95a1b3' }}>LIVE INFRASTRUCTURE</span>
+              <span style={{ fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.2em', fontSize: 12, color: '#a3acc2' }}>LIVE INFRASTRUCTURE</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#ff8c97' }}>
-                <span className="crb-blink" style={{ width: 6, height: 6, borderRadius: '50%', background: '#ff4d5e' }} />{sel ? prNumber(sel) : 'all services'}
+                <span className="crb-blink" style={{ width: 6, height: 6, borderRadius: '50%', background: '#ff6b6b' }} />{sel ? prNumber(sel) : 'all services'}
               </span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -446,7 +443,7 @@ function ScenarioSelector({ onStart, loading, onBack, startError }) {
 }
 
 function DossierCard({ s, index, tick, isSel, level, onPick }) {
-  const accent = DIFF_COLORS[s.difficulty] || '#8f9bae';
+  const accent = DIFF_COLORS[s.difficulty] || '#a3acc2';
   const start  = countdownStart(s);
   const left   = start - (tick % start);
   const urgent = left < 900;
@@ -460,7 +457,7 @@ function DossierCard({ s, index, tick, isSel, level, onPick }) {
       style={{
         position: 'relative', display: 'flex', flexDirection: 'column', gap: 14, padding: 18, borderRadius: 16,
         cursor: 'pointer', font: 'inherit', color: 'inherit', textAlign: 'left', minHeight: 300,
-        background: 'linear-gradient(180deg,#101724,#0a0f17)',
+        background: 'linear-gradient(180deg,#101724,#0b0f1a)',
         border: `1px solid ${isSel ? accent : '#1d2838'}`,
         transform: isSel ? 'translateZ(46px) rotateX(-10deg)' : 'translateZ(0)',
         boxShadow: isSel
@@ -476,7 +473,7 @@ function DossierCard({ s, index, tick, isSel, level, onPick }) {
         </span>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <span className="crb-silver" style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 19, lineHeight: 1.15 }}>{s.title}</span>
-          <span style={{ fontFamily: MONO, fontSize: 12, color: '#8f9bae' }}>{s.pr}</span>
+          <span style={{ fontFamily: MONO, fontSize: 12, color: '#a3acc2' }}>{s.pr}</span>
         </span>
         <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, border: `1px solid ${accent}73`, background: `${accent}1a`, fontFamily: DISPLAY, fontWeight: 700, fontSize: 11, letterSpacing: '.12em', color: accent, textTransform: 'uppercase' }}>
           <span className="crb-blink-slow" style={{ width: 6, height: 6, borderRadius: '50%', background: accent }} />{s.difficulty}
@@ -484,29 +481,29 @@ function DossierCard({ s, index, tick, isSel, level, onPick }) {
       </span>
 
       <span style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 14px', borderRadius: 12, background: '#070b11',
-        border: `1px solid ${urgent ? 'rgba(255,77,94,.5)' : '#1c2636'}`,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 14px', borderRadius: 12, background: '#0b0f1a',
+        border: `1px solid ${urgent ? 'rgba(255,77,94,.5)' : '#273148'}`,
         boxShadow: `inset 0 0 18px ${urgent ? 'rgba(255,77,94,.12)' : 'rgba(0,0,0,.4)'}`,
       }}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#8f9bae' }}>{s.clockLabel || (s.difficulty === 'Hard' ? 'PROD LAUNCH IN' : 'RELEASE WINDOW IN')}</span>
+          <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#a3acc2' }}>{s.clockLabel || (s.difficulty === 'Hard' ? 'PROD LAUNCH IN' : 'RELEASE WINDOW IN')}</span>
           <span style={{ fontSize: 12, color: '#aab4c3' }}>{prNumber(s)}</span>
         </span>
-        <span className={urgent ? 'crb-blink-slow' : ''} style={{ fontFamily: MONO, fontWeight: 700, fontSize: 26, letterSpacing: '.04em', color: urgent ? '#ff6b78' : '#e8edf4', textShadow: `0 0 12px ${urgent ? 'rgba(255,77,94,.7)' : 'rgba(200,215,235,.25)'}` }}>
+        <span className={urgent ? 'crb-blink-slow' : ''} style={{ fontFamily: MONO, fontWeight: 700, fontSize: 26, letterSpacing: '.04em', color: urgent ? '#ff6b78' : '#eef1f8', textShadow: `0 0 12px ${urgent ? 'rgba(255,77,94,.7)' : 'rgba(200,215,235,.25)'}` }}>
           {fmt(left)}
         </span>
       </span>
 
-      <span style={{ fontSize: 14, lineHeight: 1.55, color: '#b9c3d1' }}>{s.description}</span>
+      <span style={{ fontSize: 14, lineHeight: 1.55, color: '#c9d1e2' }}>{s.description}</span>
 
       <span style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 'auto', paddingTop: 4 }}>
         <AuthorPortrait author={s.author} level={level} size={48} ringColor={mood.color} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontWeight: 600, fontSize: 14, color: '#e8edf4' }}>{s.author?.name}</span>
-          <span style={{ fontSize: 12, color: '#8f9bae' }}>{s.author?.role} · <span style={{ color: mood.color }}>{mood.label}</span></span>
+          <span style={{ fontWeight: 600, fontSize: 14, color: '#eef1f8' }}>{s.author?.name}</span>
+          <span style={{ fontSize: 12, color: '#a3acc2' }}>{s.author?.role} · <span style={{ color: mood.color }}>{mood.label}</span></span>
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
-          <span style={{ fontFamily: MONO, fontSize: 11, padding: '3px 8px', borderRadius: 6, border: `1px solid ${(s.color || '#2a3850')}66`, color: s.color || '#c3ccd8' }}>{s.language}</span>
+          <span style={{ fontFamily: MONO, fontSize: 11, padding: '3px 8px', borderRadius: 6, border: `1px solid ${(s.color || '#2a3850')}66`, color: s.color || '#c9d1e2' }}>{s.language}</span>
           <span style={{ display: 'flex', gap: 3 }} aria-label={`Threat ${threat} of 5`}>
             {[1, 2, 3, 4, 5].map(i => <span key={i} style={{ width: 6, height: 14, borderRadius: 2, background: i <= threat ? accent : '#1d2636' }} />)}
           </span>
@@ -519,21 +516,21 @@ function DossierCard({ s, index, tick, isSel, level, onPick }) {
 function Briefing({ sel, stance, setStance, tick, loading, startError, onStart }) {
   if (!sel) {
     return (
-      <div style={{ borderRadius: 20, border: '1px dashed #243045', background: '#0a0e15', padding: 28, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-        <span style={{ width: 64, height: 64, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #243045', background: '#0d131d' }}>
+      <div style={{ borderRadius: 20, border: '1px dashed #273148', background: '#0a0e15', padding: 28, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+        <span style={{ width: 64, height: 64, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #273148', background: '#121828' }}>
           <Icon d={I.doc} size={28} color="#5a6880" />
         </span>
         <span className="crb-silver" style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 20 }}>AWAITING SELECTION</span>
-        <span style={{ fontSize: 14, color: '#95a1b3', maxWidth: 280 }}>Pick a dossier from the desk to meet the author and open the review room.</span>
+        <span style={{ fontSize: 14, color: '#a3acc2', maxWidth: 280 }}>Pick a dossier from the desk to meet the author and open the review room.</span>
         <button type="button" disabled
-          style={{ marginTop: 6, width: '100%', minHeight: 54, borderRadius: 12, border: '1px solid #1c2636', background: '#0c1119', color: '#5a6880', fontFamily: DISPLAY, fontWeight: 800, letterSpacing: '.14em', cursor: 'not-allowed' }}>
+          style={{ marginTop: 6, width: '100%', minHeight: 54, borderRadius: 12, border: '1px solid #273148', background: '#121828', color: '#5a6880', fontFamily: DISPLAY, fontWeight: 800, letterSpacing: '.14em', cursor: 'not-allowed' }}>
           SELECT A PR TO REVIEW
         </button>
       </div>
     );
   }
 
-  const accent = DIFF_COLORS[sel.difficulty] || '#8f9bae';
+  const accent = DIFF_COLORS[sel.difficulty] || '#a3acc2';
   const mood   = MOODS[stance];
   const start  = countdownStart(sel);
   const left   = start - (tick % start);
@@ -541,10 +538,10 @@ function Briefing({ sel, stance, setStance, tick, loading, startError, onStart }
 
   return (
     <motion.div key={sel.id} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }}
-      style={{ position: 'relative', borderRadius: 20, border: `1px solid ${accent}73`, background: 'linear-gradient(180deg, #0d131d, #080b11)', padding: 22, boxShadow: `0 0 0 1px rgba(0,0,0,.6), 0 0 40px ${accent}38`, overflow: 'hidden' }}>
+      style={{ position: 'relative', borderRadius: 20, border: `1px solid ${accent}73`, background: 'linear-gradient(180deg, #121828, #080b11)', padding: 22, boxShadow: `0 0 0 1px rgba(0,0,0,.6), 0 0 40px ${accent}38`, overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <span style={{ fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.2em', fontSize: 12, color: '#95a1b3' }}>AUTHOR BRIEFING</span>
-        <span style={{ fontFamily: MONO, fontSize: 12, color: '#8f9bae' }}>{sel.pr}</span>
+        <span style={{ fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.2em', fontSize: 12, color: '#a3acc2' }}>AUTHOR BRIEFING</span>
+        <span style={{ fontFamily: MONO, fontSize: 12, color: '#a3acc2' }}>{sel.pr}</span>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18, marginTop: 16 }}>
@@ -554,7 +551,7 @@ function Briefing({ sel, stance, setStance, tick, loading, startError, onStart }
         </div>
         <div style={{ flex: '1 1 160px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="crb-silver" style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 24, lineHeight: 1.1 }}>{sel.author?.name}</span>
-          <span style={{ fontSize: 13, color: '#95a1b3' }}>{sel.author?.role}</span>
+          <span style={{ fontSize: 13, color: '#a3acc2' }}>{sel.author?.role}</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 4, fontFamily: DISPLAY, fontWeight: 700, fontSize: 13, letterSpacing: '.16em', color: mood.color }}>
             <span className="crb-blink-slow" style={{ width: 8, height: 8, borderRadius: '50%', background: mood.color }} />{mood.label.toUpperCase()}
           </span>
@@ -565,7 +562,7 @@ function Briefing({ sel, stance, setStance, tick, loading, startError, onStart }
       <div style={{ marginTop: 18 }}><SpeechBubble>{quoteFor(sel.author, stance)}</SpeechBubble></div>
 
       <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <span style={{ fontSize: 11, letterSpacing: '.18em', color: '#8794a8' }}>TEST YOUR STANCE</span>
+        <span style={{ fontSize: 11, letterSpacing: '.18em', color: '#a3acc2' }}>TEST YOUR STANCE</span>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
           {STANCES.map((st, i) => {
             const on = stance === i;
@@ -575,8 +572,8 @@ function Briefing({ sel, stance, setStance, tick, loading, startError, onStart }
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 46, padding: '0 10px', borderRadius: 10,
                   cursor: 'pointer', font: 'inherit', fontSize: 13, fontWeight: 600,
-                  background: on ? `${c}1f` : '#0a0f17', color: on ? c : '#c3ccd8',
-                  border: `1px solid ${on ? c : '#243045'}`, boxShadow: on ? `0 0 16px ${MOODS[i].glow}` : 'none',
+                  background: on ? `${c}1f` : '#0b0f1a', color: on ? c : '#c9d1e2',
+                  border: `1px solid ${on ? c : '#273148'}`, boxShadow: on ? `0 0 16px ${MOODS[i].glow}` : 'none',
                 }}>
                 <Icon d={st.icon} /> {st.label}
               </button>
@@ -586,13 +583,13 @@ function Briefing({ sel, stance, setStance, tick, loading, startError, onStart }
       </div>
 
       <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-        <div style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #1c2636', background: '#0a0f17' }}>
-          <span style={{ display: 'block', fontSize: 11, letterSpacing: '.14em', color: '#8794a8' }}>LAUNCH IN</span>
-          <span className={urgent ? 'crb-blink-slow' : ''} style={{ fontFamily: MONO, fontWeight: 700, fontSize: 20, color: urgent ? '#ff6b78' : '#e8edf4' }}>{fmt(left)}</span>
+        <div style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #273148', background: '#0b0f1a' }}>
+          <span style={{ display: 'block', fontSize: 11, letterSpacing: '.14em', color: '#a3acc2' }}>LAUNCH IN</span>
+          <span className={urgent ? 'crb-blink-slow' : ''} style={{ fontFamily: MONO, fontWeight: 700, fontSize: 20, color: urgent ? '#ff6b78' : '#eef1f8' }}>{fmt(left)}</span>
         </div>
-        <div style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #1c2636', background: '#0a0f17' }}>
-          <span style={{ display: 'block', fontSize: 11, letterSpacing: '.14em', color: '#8794a8' }}>HIDDEN DEFECTS</span>
-          <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 20, color: '#e8edf4' }}>CLASSIFIED</span>
+        <div style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #273148', background: '#0b0f1a' }}>
+          <span style={{ display: 'block', fontSize: 11, letterSpacing: '.14em', color: '#a3acc2' }}>HIDDEN DEFECTS</span>
+          <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 20, color: '#eef1f8' }}>CLASSIFIED</span>
         </div>
       </div>
 
@@ -622,9 +619,9 @@ function CodePanel({ code, language, color, onLineClick }) {
   const lines = (code || '').split('\n');
   return (
     <div className="crb-review-code" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: '#05080d', overflow: 'hidden' }}>
-      <div style={{ padding: '10px 16px', borderBottom: '1px solid #1c2636', background: '#0a0e15', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, flexWrap: 'wrap' }}>
+      <div style={{ padding: '10px 16px', borderBottom: '1px solid #273148', background: '#0a0e15', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, flexWrap: 'wrap' }}>
         <span style={{ fontFamily: MONO, background: `${color}1f`, border: `1px solid ${color}55`, borderRadius: 6, padding: '3px 8px', color, fontSize: 12, fontWeight: 700 }}>{language}</span>
-        <span style={{ color: '#8f9bae', fontSize: 13 }}>Read carefully. Click a line number to cite it in your review.</span>
+        <span style={{ color: '#a3acc2', fontSize: 13 }}>Read carefully. Click a line number to cite it in your review.</span>
       </div>
       <div className="crb-scroll" style={{ flex: 1, overflow: 'auto', padding: '14px 0' }}>
         <table style={{ borderCollapse: 'collapse', width: '100%', fontFamily: MONO, fontSize: 13 }}>
@@ -647,7 +644,7 @@ function CodePanel({ code, language, color, onLineClick }) {
 // ── Review Screen ─────────────────────────────────────────────────────────────
 function ReviewScreen({ session, onSubmit, submitting, submitError }) {
   const scenario = session.scenario;
-  const accent   = DIFF_COLORS[scenario.difficulty] || scenario.color || '#5ad8ff';
+  const accent   = DIFF_COLORS[scenario.difficulty] || scenario.color || '#35c4e6';
   const [review, setReview] = useState('');
   const [timer,  setTimer]  = useState(600); // 10 min
   const taRef = useRef(null);
@@ -663,8 +660,8 @@ function ReviewScreen({ session, onSubmit, submitting, submitError }) {
   const urgent  = timer < 120;
   const canSend = review.trim() && !submitting;
   const ticker  = useMemo(() => buildTicker([scenario]).concat([
-    { sev: '[WARN]', svc: 'deploy-bot', msg: 'waiting on reviewer approval', color: '#ffb020' },
-    { sev: '[INFO]', svc: prNumber(scenario), msg: `${scenario.author?.name || 'Author'} is watching this review`, color: '#5ad8ff' },
+    { sev: '[WARN]', svc: 'deploy-bot', msg: 'waiting on reviewer approval', color: '#f2c14e' },
+    { sev: '[INFO]', svc: prNumber(scenario), msg: `${scenario.author?.name || 'Author'} is watching this review`, color: '#35c4e6' },
   ]), [scenario]);
 
   const citeLine = n => {
@@ -680,7 +677,7 @@ function ReviewScreen({ session, onSubmit, submitting, submitError }) {
   const submit = () => canSend && onSubmit(review);
 
   return (
-    <div style={{ height: '100vh', background: '#06080c', color: '#dfe5ee', display: 'flex', flexDirection: 'column', fontFamily: BODY, overflow: 'hidden' }}>
+    <div style={{ height: '100vh', background: '#0b0f1a', color: '#eef1f8', display: 'flex', flexDirection: 'column', fontFamily: BODY, overflow: 'hidden' }}>
       {/* Header */}
       <div style={{ minHeight: 64, background: '#0a0e15', borderBottom: `1px solid ${accent}55`, boxShadow: `0 0 24px ${accent}1f`, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 18px', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
@@ -689,13 +686,13 @@ function ReviewScreen({ session, onSubmit, submitting, submitError }) {
           </span>
           <div style={{ minWidth: 0 }}>
             <div className="crb-silver" style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 18, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{scenario.title}</div>
-            <div style={{ fontFamily: MONO, color: '#8f9bae', fontSize: 12 }}>{scenario.pr}</div>
+            <div style={{ fontFamily: MONO, color: '#a3acc2', fontSize: 12 }}>{scenario.pr}</div>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', borderRadius: 10, background: urgent ? 'rgba(255,77,94,.12)' : '#070b11', border: `1px solid ${urgent ? 'rgba(255,77,94,.55)' : '#1c2636'}` }}>
-            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#8f9bae' }}>LAUNCH IN</span>
-            <span className={urgent ? 'crb-blink' : ''} style={{ fontFamily: MONO, fontWeight: 700, fontSize: 20, color: urgent ? '#ff6b78' : '#e8edf4', textShadow: urgent ? '0 0 12px rgba(255,77,94,.7)' : 'none' }}>{fmt(timer)}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', borderRadius: 10, background: urgent ? 'rgba(255,77,94,.12)' : '#0b0f1a', border: `1px solid ${urgent ? 'rgba(255,77,94,.55)' : '#273148'}` }}>
+            <span style={{ fontSize: 11, letterSpacing: '.16em', color: '#a3acc2' }}>LAUNCH IN</span>
+            <span className={urgent ? 'crb-blink' : ''} style={{ fontFamily: MONO, fontWeight: 700, fontSize: 20, color: urgent ? '#ff6b78' : '#eef1f8', textShadow: urgent ? '0 0 12px rgba(255,77,94,.7)' : 'none' }}>{fmt(timer)}</span>
           </div>
           <button type="button" onClick={submit} disabled={!canSend} className="crb-btn crb-hide-sm"
             style={{
@@ -715,9 +712,9 @@ function ReviewScreen({ session, onSubmit, submitting, submitError }) {
       <div className="crb-review-body" style={{ flex: 1, display: 'flex', minHeight: 0 }}>
         <CodePanel code={scenario.code} language={scenario.language} color={scenario.color || accent} onLineClick={citeLine} />
 
-        <div className="crb-review-side" style={{ width: 380, borderLeft: '1px solid #1c2636', display: 'flex', flexDirection: 'column', flexShrink: 0, background: '#080b11', minHeight: 0 }}>
+        <div className="crb-review-side" style={{ width: 380, borderLeft: '1px solid #273148', display: 'flex', flexDirection: 'column', flexShrink: 0, background: '#080b11', minHeight: 0 }}>
           {/* Author reacting live */}
-          <div style={{ padding: 16, borderBottom: '1px solid #1c2636', background: 'linear-gradient(180deg,#0d131d,#090c12)', flexShrink: 0 }}>
+          <div style={{ padding: 16, borderBottom: '1px solid #273148', background: 'linear-gradient(180deg,#121828,#090c12)', flexShrink: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ position: 'relative' }}>
                 <div className="crb-glow" style={{ position: 'absolute', inset: -6, borderRadius: '50%', background: `radial-gradient(circle, ${mood.glow}, transparent 68%)` }} />
@@ -725,7 +722,7 @@ function ReviewScreen({ session, onSubmit, submitting, submitError }) {
               </div>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span className="crb-silver" style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 18 }}>{scenario.author?.name}</span>
-                <span style={{ fontSize: 12, color: '#8f9bae' }}>{scenario.author?.role}</span>
+                <span style={{ fontSize: 12, color: '#a3acc2' }}>{scenario.author?.role}</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: DISPLAY, fontWeight: 700, fontSize: 12, letterSpacing: '.16em', color: mood.color }}>
                   <span className="crb-blink-slow" style={{ width: 7, height: 7, borderRadius: '50%', background: mood.color }} />{mood.label.toUpperCase()}
                 </span>
@@ -734,20 +731,20 @@ function ReviewScreen({ session, onSubmit, submitting, submitError }) {
             </div>
             <div style={{ marginTop: 14 }}><SpeechBubble>{quoteFor(scenario.author, level)}</SpeechBubble></div>
             <details style={{ marginTop: 12 }}>
-              <summary style={{ cursor: 'pointer', fontSize: 12, letterSpacing: '.14em', color: '#8794a8', minHeight: 24 }}>PR CONTEXT</summary>
-              <p style={{ color: '#b9c3d1', fontSize: 13, lineHeight: 1.6, margin: '8px 0 0' }}>{scenario.description}</p>
+              <summary style={{ cursor: 'pointer', fontSize: 12, letterSpacing: '.14em', color: '#a3acc2', minHeight: 24 }}>PR CONTEXT</summary>
+              <p style={{ color: '#c9d1e2', fontSize: 13, lineHeight: 1.6, margin: '8px 0 0' }}>{scenario.description}</p>
             </details>
           </div>
 
           {/* Review */}
           <div style={{ flex: 1, minHeight: 260, display: 'flex', flexDirection: 'column', padding: 16, gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.18em', fontSize: 12, color: '#95a1b3' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: DISPLAY, fontWeight: 700, letterSpacing: '.18em', fontSize: 12, color: '#a3acc2' }}>
                 <Icon d={I.pen} size={14} /> YOUR REVIEW
               </span>
               <span style={{ fontFamily: MONO, fontSize: 12, color: issues ? mood.color : '#5a6880' }}>{issues} issue{issues === 1 ? '' : 's'} raised</span>
             </div>
-            <div style={{ color: '#8794a8', fontSize: 13, lineHeight: 1.55 }}>
+            <div style={{ color: '#a3acc2', fontSize: 13, lineHeight: 1.55 }}>
               For each issue: what is wrong, which line, and why it matters. The author will push back, so be specific.
             </div>
             <label htmlFor="crb-review" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Your review</label>
@@ -756,9 +753,9 @@ function ReviewScreen({ session, onSubmit, submitting, submitError }) {
               placeholder={'Example:\n\nLine 6: SQL injection. The username is interpolated straight into the query, so an attacker can pass \' OR \'1\'=\'1 and bypass auth.\n\nLine 15: Plain text password comparison. Store and compare hashes with bcrypt or argon2.'}
               className="crb-scroll"
               style={{
-                flex: 1, minHeight: 180, background: '#05080d', borderRadius: 12, padding: '12px 14px', color: '#e8edf4', fontSize: 14, fontFamily: BODY,
+                flex: 1, minHeight: 180, background: '#05080d', borderRadius: 12, padding: '12px 14px', color: '#eef1f8', fontSize: 14, fontFamily: BODY,
                 lineHeight: 1.65, outline: 'none', resize: 'none',
-                border: `1px solid ${review.trim() ? `${mood.color}88` : '#1c2636'}`,
+                border: `1px solid ${review.trim() ? `${mood.color}88` : '#273148'}`,
                 boxShadow: review.trim() ? `0 0 18px ${mood.glow}` : 'none',
                 transition: 'border-color .2s ease, box-shadow .2s ease',
               }}
@@ -789,7 +786,7 @@ function ReviewScreen({ session, onSubmit, submitting, submitError }) {
 
 // ── Result Screen ─────────────────────────────────────────────────────────────
 function BugRow({ b, caught }) {
-  const c = caught ? '#3ddc97' : '#ff4d5e';
+  const c = caught ? '#3ddc97' : '#ff6b6b';
   return (
     <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
       style={{ background: `${c}0d`, border: `1px solid ${c}33`, borderRadius: 12, padding: '12px 14px', display: 'flex', gap: 12 }}>
@@ -798,10 +795,10 @@ function BugRow({ b, caught }) {
       </span>
       <div style={{ minWidth: 0 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 4 }}>
-          <span style={{ background: `${SEV_COLORS[b.severity] || '#8f9bae'}22`, color: SEV_COLORS[b.severity] || '#8f9bae', borderRadius: 6, padding: '2px 8px', fontSize: 11, fontWeight: 700, fontFamily: DISPLAY, letterSpacing: '.08em' }}>{b.severity}</span>
-          <span style={{ fontFamily: MONO, color: '#8f9bae', fontSize: 12 }}>Line {b.line} · {b.type}</span>
+          <span style={{ background: `${SEV_COLORS[b.severity] || '#a3acc2'}22`, color: SEV_COLORS[b.severity] || '#a3acc2', borderRadius: 6, padding: '2px 8px', fontSize: 11, fontWeight: 700, fontFamily: DISPLAY, letterSpacing: '.08em' }}>{b.severity}</span>
+          <span style={{ fontFamily: MONO, color: '#a3acc2', fontSize: 12 }}>Line {b.line} · {b.type}</span>
         </div>
-        <div style={{ color: '#c3ccd8', fontSize: 14, lineHeight: 1.55 }}>{b.description}</div>
+        <div style={{ color: '#c9d1e2', fontSize: 14, lineHeight: 1.55 }}>{b.description}</div>
       </div>
     </motion.div>
   );
@@ -809,9 +806,9 @@ function BugRow({ b, caught }) {
 
 function ResultScreen({ result, session, onRedo, onHome }) {
   const scenario   = session.scenario;
-  const accent     = DIFF_COLORS[scenario.difficulty] || scenario.color || '#5ad8ff';
+  const accent     = DIFF_COLORS[scenario.difficulty] || scenario.color || '#35c4e6';
   const pct        = result.score || 0;
-  const gradeColor = pct >= 80 ? '#3ddc97' : pct >= 60 ? '#a78bfa' : pct >= 40 ? '#ffb020' : '#ff4d5e';
+  const gradeColor = pct >= 80 ? '#3ddc97' : pct >= 60 ? '#a78bfa' : pct >= 40 ? '#f2c14e' : '#ff6b6b';
   const grade      = pct >= 80 ? 'A' : pct >= 60 ? 'B' : pct >= 40 ? 'C' : 'D';
   const verdict    = pct >= 80 ? 'LAUNCH SAVED' : pct >= 60 ? 'MOSTLY CONTAINED' : pct >= 40 ? 'BUGS SLIPPED THROUGH' : 'INCIDENT IN PRODUCTION';
   // Author reaction: the harder you hit, the more rattled they are
@@ -825,14 +822,14 @@ function ResultScreen({ result, session, onRedo, onHome }) {
     <div style={{ ...shellStyle, padding: '40px 16px' }}>
       <div style={{ position: 'absolute', left: '50%', top: -200, width: 1100, height: 700, marginLeft: -550, background: `radial-gradient(ellipse at 50% 40%, ${gradeColor}22, transparent 65%)`, pointerEvents: 'none' }} />
       <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
-        style={{ position: 'relative', maxWidth: 720, margin: '0 auto', background: 'linear-gradient(180deg,#0d131d,#080b11)', border: `1px solid ${accent}55`, borderRadius: 22, padding: 'clamp(20px, 4vw, 34px)', boxShadow: `0 0 50px ${accent}22, 0 40px 80px rgba(0,0,0,.6)` }}>
+        style={{ position: 'relative', maxWidth: 720, margin: '0 auto', background: 'linear-gradient(180deg,#121828,#080b11)', border: `1px solid ${accent}55`, borderRadius: 22, padding: 'clamp(20px, 4vw, 34px)', boxShadow: `0 0 50px ${accent}22, 0 40px 80px rgba(0,0,0,.6)` }}>
 
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 12px', borderRadius: 999, border: `1px solid ${gradeColor}66`, background: `${gradeColor}14`, fontFamily: DISPLAY, fontWeight: 700, fontSize: 12, letterSpacing: '.2em', color: gradeColor }}>
             <span className="crb-blink-slow" style={{ width: 7, height: 7, borderRadius: '50%', background: gradeColor }} />{verdict}
           </div>
           <h2 className="crb-silver" style={{ margin: '12px 0 4px', fontFamily: DISPLAY, fontSize: 'clamp(26px, 4vw, 36px)', fontWeight: 800, letterSpacing: '.04em' }}>REVIEW COMPLETE</h2>
-          <p style={{ fontFamily: MONO, color: '#8f9bae', margin: 0, fontSize: 13 }}>{scenario.title} · {scenario.pr}</p>
+          <p style={{ fontFamily: MONO, color: '#a3acc2', margin: 0, fontSize: 13 }}>{scenario.title} · {scenario.pr}</p>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 22, marginBottom: 24 }}>
@@ -844,12 +841,12 @@ function ResultScreen({ result, session, onRedo, onHome }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(88px, 1fr))', gap: 8 }}>
             {[
               { label: 'CAUGHT',    value: `${caught.length}/${caught.length + missed.length}`, color: '#3ddc97' },
-              { label: 'MISSED',    value: missed.length,              color: '#ff4d5e' },
-              { label: 'FALSE POS', value: result.falsePosCount || 0,  color: '#ffb020' },
+              { label: 'MISSED',    value: missed.length,              color: '#ff6b6b' },
+              { label: 'FALSE POS', value: result.falsePosCount || 0,  color: '#f2c14e' },
             ].map(s => (
-              <div key={s.label} style={{ background: '#070b11', border: '1px solid #1c2636', borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
+              <div key={s.label} style={{ background: '#0b0f1a', border: '1px solid #273148', borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
                 <div style={{ color: s.color, fontFamily: MONO, fontSize: 20, fontWeight: 700 }}>{s.value}</div>
-                <div style={{ color: '#8794a8', fontSize: 11, letterSpacing: '.12em', marginTop: 2 }}>{s.label}</div>
+                <div style={{ color: '#a3acc2', fontSize: 11, letterSpacing: '.12em', marginTop: 2 }}>{s.label}</div>
               </div>
             ))}
           </div>
@@ -860,11 +857,11 @@ function ResultScreen({ result, session, onRedo, onHome }) {
         )}
 
         {result.summary && (
-          <div style={{ background: '#0a0f17', border: '1px solid #1f2a3c', borderRadius: 14, padding: '14px 16px', marginBottom: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#95a1b3', fontFamily: DISPLAY, fontSize: 12, fontWeight: 700, letterSpacing: '.18em', marginBottom: 6 }}>
+          <div style={{ background: '#0b0f1a', border: '1px solid #1f2a3c', borderRadius: 14, padding: '14px 16px', marginBottom: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#a3acc2', fontFamily: DISPLAY, fontSize: 12, fontWeight: 700, letterSpacing: '.18em', marginBottom: 6 }}>
               <Icon d={I.chart} size={14} /> ASSESSMENT
             </div>
-            <div style={{ color: '#d3dae4', fontSize: 14, lineHeight: 1.65 }}>{result.summary}</div>
+            <div style={{ color: '#c9d1e2', fontSize: 14, lineHeight: 1.65 }}>{result.summary}</div>
           </div>
         )}
 
@@ -873,20 +870,20 @@ function ResultScreen({ result, session, onRedo, onHome }) {
             <AuthorPortrait author={scenario.author} level={reaction} size={64} glow />
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span style={{ color: '#e8edf4', fontSize: 14, fontWeight: 600 }}>{scenario.author?.name} responded</span>
+                <span style={{ color: '#eef1f8', fontSize: 14, fontWeight: 600 }}>{scenario.author?.name} responded</span>
                 <span style={{ fontFamily: DISPLAY, fontSize: 11, fontWeight: 700, letterSpacing: '.14em', color: MOODS[reaction].color }}>{MOODS[reaction].label.toUpperCase()}</span>
               </div>
-              <div style={{ color: '#b9c3d1', fontSize: 14, lineHeight: 1.65, fontStyle: 'italic' }}>"{result.authorResponse}"</div>
+              <div style={{ color: '#c9d1e2', fontSize: 14, lineHeight: 1.65 }}>"{result.authorResponse}"</div>
             </div>
           </div>
         )}
 
         <div style={{ marginBottom: 22 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 12 }}>
-            <span style={{ fontFamily: DISPLAY, color: '#95a1b3', fontSize: 12, fontWeight: 700, letterSpacing: '.18em' }}>BUG BREAKDOWN</span>
+            <span style={{ fontFamily: DISPLAY, color: '#a3acc2', fontSize: 12, fontWeight: 700, letterSpacing: '.18em' }}>BUG BREAKDOWN</span>
             {missed.length > 0 && (
               <button type="button" className="crb-btn" onClick={() => setShowAll(s => !s)}
-                style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, background: '#0a0f17', border: '1px solid #243045', color: '#c3ccd8', fontSize: 12, cursor: 'pointer' }}>
+                style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, background: '#0b0f1a', border: '1px solid #273148', color: '#c9d1e2', fontSize: 12, cursor: 'pointer' }}>
                 {showAll ? 'Show caught only' : `Reveal ${missed.length} missed`}
               </button>
             )}
@@ -895,14 +892,14 @@ function ResultScreen({ result, session, onRedo, onHome }) {
             {caught.map(b => <BugRow key={b.id} b={b} caught />)}
             {showAll && missed.map(b => <BugRow key={b.id} b={b} caught={false} />)}
             {caught.length === 0 && !showAll && (
-              <div style={{ color: '#8794a8', fontSize: 14, padding: '10px 2px' }}>No bugs caught this time. Reveal the missed ones to see what slipped through.</div>
+              <div style={{ color: '#a3acc2', fontSize: 14, padding: '10px 2px' }}>No bugs caught this time. Reveal the missed ones to see what slipped through.</div>
             )}
           </div>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           <button type="button" className="crb-btn" onClick={onRedo}
-            style={{ flex: '1 1 200px', minHeight: 50, background: '#0c1119', border: '1px solid #243045', borderRadius: 12, color: '#c9d1dc', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
+            style={{ flex: '1 1 200px', minHeight: 50, background: '#121828', border: '1px solid #273148', borderRadius: 12, color: '#c9d1e2', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
             Review another PR
           </button>
           <button type="button" className="crb-btn" onClick={onHome}
@@ -924,13 +921,13 @@ const MODES = [
 function ModeBar({ mode, onChange }) {
   return (
     <div role="tablist" aria-label="Code Review mode"
-      style={{ position: 'relative', zIndex: 5, display: 'flex', justifyContent: 'center', padding: '10px 16px', background: '#06080c', borderBottom: '1px solid #1c2636' }}>
-      <div style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 12, background: '#0a0f17', border: '1px solid #1c2636', width: '100%', maxWidth: 620, boxSizing: 'border-box' }}>
+      style={{ position: 'relative', zIndex: 5, display: 'flex', justifyContent: 'center', padding: '10px 16px', background: '#0b0f1a', borderBottom: '1px solid #273148' }}>
+      <div style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 12, background: '#0b0f1a', border: '1px solid #273148', width: '100%', maxWidth: 620, boxSizing: 'border-box' }}>
         {MODES.map(m => {
           const on = m.id === mode;
           return (
             <button key={m.id} type="button" role="tab" aria-selected={on} className="crb-btn" onClick={() => onChange(m.id)}
-              style={{ textAlign: 'left', minWidth: 0, flex: '1 1 0', padding: '8px 14px', borderRadius: 9, cursor: 'pointer', border: `1px solid ${on ? 'rgba(90,216,255,.45)' : 'transparent'}`, background: on ? 'rgba(90,216,255,.10)' : 'transparent', color: on ? '#e8f8ff' : '#8f9bae' }}>
+              style={{ textAlign: 'left', minWidth: 0, flex: '1 1 0', padding: '8px 14px', borderRadius: 9, cursor: 'pointer', border: `1px solid ${on ? 'rgba(53, 196, 230,.45)' : 'transparent'}`, background: on ? 'rgba(53, 196, 230,.10)' : 'transparent', color: on ? '#e8f8ff' : '#a3acc2' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: DISPLAY, fontSize: 13, fontWeight: 700, letterSpacing: '.08em', whiteSpace: 'nowrap', minWidth: 0 }}>
                 <span className="crb-hide-sm" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.label.toUpperCase()}</span>
                 <span className="crb-show-sm">{m.short.toUpperCase()}</span>
@@ -959,15 +956,6 @@ export default function CodeReviewBattle({ user, userData, setUserData }) {
   const [startError,  setStartError]  = useState(null);
   const [submitError, setSubmitError] = useState(null);
 
-  // Load fonts once
-  useEffect(() => {
-    if (document.querySelector('link[data-crb-fonts]')) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = FONT_HREF;
-    link.setAttribute('data-crb-fonts', '1');
-    document.head.appendChild(link);
-  }, []);
 
   const startReview = async (scenarioId) => {
     setLoading(true);
