@@ -21,6 +21,7 @@ import API_BASE from './config';
 import InstallBanner  from './components/InstallBanner';
 import MobileNav      from './components/MobileNav';
 import FeedbackButton from './FeedbackButton';
+import GameFeel       from './components/GameFeel';
 import ProblemSolver from './ProblemSolver';
 import TeamSimulation from './TeamSimulation';
 import CodeReviewBattle from './CodeReviewBattle';
@@ -57,10 +58,10 @@ const safeLog = (eventName, params) => {
 
 // ─── Coming Soon Placeholder ─────────────────────────────────────────────────────
 const ComingSoon = ({ name = 'Feature' }) => (
-  <div style={{ minHeight: '100vh', background: '#0a0a14', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, fontFamily: 'Arial, sans-serif', color: '#e8e8e8' }}>
+  <div style={{ minHeight: '100vh', background: '#0b0f1a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, fontFamily: 'var(--font-ui)', color: '#eef1f8' }}>
     <div style={{ fontSize: 48 }}>🚧</div>
-    <h2 style={{ margin: 0, color: '#a855f7' }}>{name}</h2>
-    <p style={{ color: '#555', margin: 0 }}>Coming soon — check back soon!</p>
+    <h2 style={{ margin: 0, color: '#a78bfa' }}>{name}</h2>
+    <p style={{ color: '#a3acc2', margin: 0 }}>Coming soon — check back soon!</p>
   </div>
 );
 
@@ -78,9 +79,9 @@ class ErrorBoundary extends React.Component {
       return (
         <div style={{
           color: 'white', padding: 40,
-          background: '#0f0f1a', minHeight: '100vh'
+          background: '#0b0f1a', minHeight: '100vh'
         }}>
-          <h2>⚠️ Something went wrong</h2>
+          <h2>Something went wrong</h2>
           <pre style={{ color: '#ff6b6b', fontSize: 12 }}>
             {this.state.error?.message}
           </pre>
@@ -107,7 +108,7 @@ function RouteTracker() {
 const PageLoader = () => (
   <div className="min-h-screen bg-gray-950 flex flex-col items-center
                   justify-center gap-4">
-    <div className="w-10 h-10 border-4 border-purple-500 border-t-transparent
+    <div className="w-10 h-10 border-4 border-cyan-400 border-t-transparent
                     rounded-full animate-spin" />
     <p className="text-gray-500 text-sm tracking-widest uppercase">Loading...</p>
   </div>
@@ -162,7 +163,7 @@ const SkipOnboarding = ({ onSkip, busy, retaking }) => {
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" onClick={() => setAsking(false)} autoFocus
-              style={{ ...skipBtn, flex: 1, border: 0, background: 'linear-gradient(135deg, #a855f7, #2f7bf5)', color: '#fff', fontWeight: 700 }}>
+              style={{ ...skipBtn, flex: 1, border: 0, background: 'var(--app-accent)', color: 'var(--app-accent-ink)', fontWeight: 700 }}>
               Take the quiz
             </button>
             <button type="button" onClick={() => { setAsking(false); onSkip(); }} disabled={busy}
@@ -284,7 +285,8 @@ const AppShell = () => {
   return (
     <>
       <RouteTracker />
-      <FeedbackButton />
+      <GameFeel user={user} level={userData?.level} />
+      <FeedbackButton inNav={!!user} />
       <Suspense fallback={<PageLoader />}>
         <Routes>
 
