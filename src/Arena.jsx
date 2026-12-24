@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { BackButton } from './components/MobileNav';
+import { celebrate, pulseZone } from './components/GameFeel';
 import { useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import axios from 'axios';
@@ -42,10 +44,10 @@ const TOPICS = [
   { id: 'SegmentTree', label: 'Segment Tree', level: 'Expert', glyph: '[⋀]', tag: 'Range queries at legendary speed.', skills: ['Range updates', 'Lazy propagation', 'Merge nodes'] },
   { id: 'Math', label: 'Math', level: 'Core', glyph: 'π', tag: 'Numbers bend to its will.', skills: ['GCD & primes', 'Modular math', 'Combinatorics'] },
 ];
-const LEVEL_COLOR = { Beginner: '#39d98a', Core: '#35c4e6', Advanced: '#f4b740', Expert: '#ff2d55' };
+const LEVEL_COLOR = { Beginner: '#3ddc97', Core: '#35c4e6', Advanced: '#f2c14e', Expert: '#ff6b6b' };
 const LEVEL_RANK = { Beginner: 1, Core: 2, Advanced: 3, Expert: 4 };
 // Same ELO bands as the Arena record on the profile
-const ELO_TIERS = [['Bronze', 0, '#c98a52'], ['Gold', 1000, '#f2c14e'], ['Diamond', 1200, '#6aa8ff'], ['Master', 1500, '#c084fc'], ['Grandmaster', 1800, '#ff4d4d']];
+const ELO_TIERS = [['Bronze', 0, '#c98a52'], ['Gold', 1000, '#f2c14e'], ['Diamond', 1200, '#6aa8ff'], ['Master', 1500, '#c084fc'], ['Grandmaster', 1800, '#ff6b6b']];
 const PHASE = { LOBBY: 'LOBBY', WAITING: 'WAITING', FOUND: 'FOUND', BATTLE: 'BATTLE', RESULT: 'RESULT' };
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -112,7 +114,7 @@ export default function Arena({ user, userData, setUserData }) {
     socket.on('arena:battle_start', ({ battleId: id, challenge: ch, opponent: opp }) => {
       localStart.current = Date.now();
       setBattleId(id); setChallenge(ch); setOpponent(opp); setTimeLeft(BATTLE_SECONDS); setSelected(null); setSubmitted(false);
-      setPhase(PHASE.FOUND);                       // a one-second lock-on moment, then the duel
+      setPhase(PHASE.FOUND); pulseZone();                       // a one-second lock-on moment, then the duel
       clearTimeout(foundTimer.current);
       foundTimer.current = setTimeout(() => setPhase(PHASE.BATTLE), reduceMotion() ? 0 : 1000);
     });
@@ -120,6 +122,7 @@ export default function Arena({ user, userData, setUserData }) {
     socket.on('arena:battle_result', (resultData) => {
       clearInterval(timerRef.current); clearTimeout(foundTimer.current);
       setResult(resultData); setPhase(PHASE.RESULT);
+      if (resultData.winnerId === user.uid) celebrate();
       if (setUserData) {
         const myData = resultData.player1.userId === user.uid ? resultData.player1 : resultData.player2;
         const won = resultData.winnerId === user.uid, lost = resultData.winnerId && !won;
@@ -212,19 +215,17 @@ export default function Arena({ user, userData, setUserData }) {
     const n = { ArrowRight: k + 1, ArrowLeft: k - 1, ArrowDown: k + cols, ArrowUp: k - cols }[e.key];
     if (n == null) return; e.preventDefault(); if (btns[n]) btns[n].focus();
   };
-  const handle = ((user?.displayName || 'dev').split(' ')[0] || 'dev').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'dev';
+
   const statusTitle = phase === PHASE.WAITING ? 'SEARCHING' : phase === PHASE.FOUND ? 'LOCKED ON' : 'READY';
   const statusSub = phase === PHASE.WAITING ? `Looking for a rival near ELO ${elo}…` : phase === PHASE.FOUND && opponent ? `${opponent.displayName || 'Rival'} · ELO ${opponent.elo || 1000}` : 'Pick a champion and hit Find Rival';
-  const timerColor = timeLeft > 30 ? '#39ff88' : timeLeft > 10 ? '#f4b740' : '#ff2d55';
+  const timerColor = timeLeft > 30 ? '#3ddc97' : timeLeft > 10 ? '#f2c14e' : '#ff6b6b';
   const dash = (v) => (v == null ? '—' : v);
 
   return (
     <div className="ar" style={{ '--acc': accent, '--tier': tier[2] }}>
-      <div className="ar-crt" aria-hidden="true" />
       <div className="ar-page">
         <div className="ar-top">
-          <button className="ar-btn" onClick={() => navigate('/world')}>&larr; World</button>
-          <div className="ar-path"><b>{handle}</b>@<i>dsalifesimulator</i>:~/arena$</div>
+          <BackButton to="/world" />
         </div>
 
         {inLobby && (
@@ -245,8 +246,8 @@ export default function Arena({ user, userData, setUserData }) {
                   </div>
                 </div>
                 <div className="ar-stats">
-                  <div className="ar-stat"><b style={{ color: '#f4b740' }}>{elo}</b><small>YOUR ELO</small></div>
-                  <div className="ar-stat"><b style={{ color: '#39ff88' }}>{wins}</b><small>BATTLES WON</small></div>
+                  <div className="ar-stat"><b style={{ color: '#f2c14e' }}>{elo}</b><small>YOUR ELO</small></div>
+                  <div className="ar-stat"><b style={{ color: '#3ddc97' }}>{wins}</b><small>BATTLES WON</small></div>
                   <div className="ar-stat"><b style={{ color: '#35c4e6' }}>{played}</b><small>BATTLES PLAYED</small></div>
                 </div>
               </section>
@@ -306,7 +307,7 @@ export default function Arena({ user, userData, setUserData }) {
                     aria-label={phase === PHASE.LOBBY ? `Find rival, ranked 1v1, ${selectedTopic.label}` : phase === PHASE.WAITING ? 'Searching. Activate to cancel' : 'Rival found'}>
                     {phase === PHASE.LOBBY && <span className="sheen" />}
                     <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"><path className="arc" ref={arcRefs[0]} /><path className="arc" ref={arcRefs[1]} /><path className="arc" ref={arcRefs[2]} /></svg>
-                    <span>{phase === PHASE.LOBBY ? '⚔ FIND RIVAL' : phase === PHASE.WAITING ? `SEARCHING ${mmss(searchSecs)}` : 'RIVAL FOUND'}</span>
+                    <span>{phase === PHASE.LOBBY ? 'FIND RIVAL' : phase === PHASE.WAITING ? `SEARCHING ${mmss(searchSecs)}` : 'RIVAL FOUND'}</span>
                     <small>{phase === PHASE.LOBBY ? `RANKED 1V1 · ${selectedTopic.label.toUpperCase()}` : phase === PHASE.WAITING ? 'TAP TO CANCEL' : 'BATTLE STARTING…'}</small>
                   </button>
                   {phase === PHASE.FOUND && opponent && (
@@ -325,7 +326,7 @@ export default function Arena({ user, userData, setUserData }) {
         {phase === PHASE.BATTLE && challenge && (
           <div className="ar-battle">
             <div className="ar-battletop">
-              <div className="ar-card ar-player" style={{ '--pc': '#39ff88' }}>
+              <div className="ar-card ar-player" style={{ '--pc': '#3ddc97' }}>
                 <img src={avatarUrl(user.displayName, user.photoURL)} alt="" />
                 <div><small>YOU</small><b>{user.displayName?.split(' ')[0] || 'You'}</b><span>ELO {elo}</span></div>
               </div>
@@ -333,7 +334,7 @@ export default function Arena({ user, userData, setUserData }) {
                 <small>TIME LEFT</small><b style={{ color: timerColor, textShadow: `0 0 26px ${timerColor}` }}>{mmss(timeLeft)}</b><small>LIVE DUEL</small>
               </div>
               {opponent && (
-                <div className="ar-card ar-player flip" style={{ '--pc': '#ff2d55' }}>
+                <div className="ar-card ar-player flip" style={{ '--pc': '#ff6b6b' }}>
                   <img src={avatarUrl(opponent.displayName, opponent.photoURL)} alt="" />
                   <div><small>OPPONENT</small><b>{opponent.displayName?.split(' ')[0] || 'Opponent'}</b><span>ELO {opponent.elo || 1000}</span></div>
                 </div>
@@ -353,7 +354,7 @@ export default function Arena({ user, userData, setUserData }) {
               ))}
             </div>
             {!submitted
-              ? <button className="ar-lock" disabled={!selected} onClick={() => handleSubmit(false)}>⚡ LOCK ANSWER</button>
+              ? <button className="ar-lock" disabled={!selected} onClick={() => handleSubmit(false)}>LOCK ANSWER</button>
               : <div className="ar-note" role="status">Answer locked. Waiting for your opponent…</div>}
           </div>
         )}
@@ -362,26 +363,26 @@ export default function Arena({ user, userData, setUserData }) {
           const myData = result.player1.userId === user.uid ? result.player1 : result.player2;
           const other = result.player1.userId === user.uid ? result.player2 : result.player1;
           const isWinner = result.winnerId === user.uid, isDraw = result.resultType === 'both_wrong';
-          const color = isDraw ? '#f4b740' : isWinner ? '#39ff88' : '#ff2d55';
+          const color = isDraw ? '#f2c14e' : isWinner ? '#3ddc97' : '#ff6b6b';
           const diff = myData.newElo - myData.oldElo, odiff = other.newElo - other.oldElo;
           return (
             <div className="ar-result">
               <div className="ar-card ar-resultcard">
                 <div style={{ fontSize: 72 }} aria-hidden="true">{isDraw ? '🤝' : isWinner ? '🏆' : '💀'}</div>
                 <h1 style={{ color, textShadow: `0 0 35px ${color}` }}>{isDraw ? 'DRAW' : isWinner ? 'VICTORY!' : 'DEFEATED'}</h1>
-                <p style={{ color: '#b0a3ad', margin: 0 }}>{result.resultType === 'forfeit' ? 'Opponent disconnected' : isDraw ? 'Both answered incorrectly' : isWinner ? 'You solved it correctly!' : 'Better luck next time!'}</p>
+                <p style={{ color: '#a3acc2', margin: 0 }}>{result.resultType === 'forfeit' ? 'Opponent disconnected' : isDraw ? 'Both answered incorrectly' : isWinner ? 'You solved it correctly!' : 'Better luck next time!'}</p>
                 <div className="ar-r3">
-                  <div className="ar-box"><b style={{ color: '#f4b740' }}>+{myData.credits}</b><small>CREDITS EARNED</small></div>
-                  <div className="ar-box"><b style={{ color: diff >= 0 ? '#39ff88' : '#ff2d55' }}>{diff >= 0 ? '+' : ''}{diff}</b><small>ELO CHANGE</small></div>
+                  <div className="ar-box"><b style={{ color: '#f2c14e' }}>+{myData.credits}</b><small>CREDITS EARNED</small></div>
+                  <div className="ar-box"><b style={{ color: diff >= 0 ? '#3ddc97' : '#ff6b6b' }}>{diff >= 0 ? '+' : ''}{diff}</b><small>ELO CHANGE</small></div>
                   <div className="ar-box"><b style={{ color: '#35c4e6' }}>{myData.timeTaken ? `${(myData.timeTaken / 1000).toFixed(1)}s` : 'N/A'}</b><small>TIME TAKEN</small></div>
                 </div>
                 <div className="ar-answer"><b>Correct answer: {result.correctAnswer}</b><p>{result.explanation}</p></div>
                 <div className="ar-r2" style={{ marginBottom: 18 }}>
-                  <div className="ar-box"><small>YOU</small><b>{myData.newElo}</b><small style={{ color: diff >= 0 ? '#39ff88' : '#ff2d55' }}>{diff >= 0 ? '+' : ''}{diff} ELO</small></div>
-                  <div className="ar-box"><small>OPPONENT</small><b>{other.newElo}</b><small style={{ color: odiff >= 0 ? '#39ff88' : '#ff2d55' }}>{odiff >= 0 ? '+' : ''}{odiff} ELO</small></div>
+                  <div className="ar-box"><small>YOU</small><b>{myData.newElo}</b><small style={{ color: diff >= 0 ? '#3ddc97' : '#ff6b6b' }}>{diff >= 0 ? '+' : ''}{diff} ELO</small></div>
+                  <div className="ar-box"><small>OPPONENT</small><b>{other.newElo}</b><small style={{ color: odiff >= 0 ? '#3ddc97' : '#ff6b6b' }}>{odiff >= 0 ? '+' : ''}{odiff} ELO</small></div>
                 </div>
                 <div className="ar-r2">
-                  <button className="ar-lock" onClick={backToLobby}>⚔ PLAY AGAIN</button>
+                  <button className="ar-lock" onClick={backToLobby}>PLAY AGAIN</button>
                   <button className="ar-btn" onClick={() => navigate('/world')}>Back to World</button>
                 </div>
               </div>
