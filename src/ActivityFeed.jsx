@@ -14,7 +14,7 @@ import {
 const EVENT_CONFIG = {
   challenge_solved: {
     icon:  '⚔️',
-    color: '#22c55e',
+    color: '#3ddc97',
     glow:  'rgba(34,197,94,0.4)',
     label: 'Solved'
   },
@@ -32,13 +32,13 @@ const EVENT_CONFIG = {
   },
   level_up: {
     icon:  '🚀',
-    color: '#a855f7',
+    color: '#a78bfa',
     glow:  'rgba(168,85,247,0.4)',
     label: 'Leveled Up'
   },
   arena_win: {
     icon:  '🏆',
-    color: '#ef4444',
+    color: '#ff6b6b',
     glow:  'rgba(239,68,68,0.4)',
     label: 'Arena Win'
   },
@@ -50,19 +50,19 @@ const EVENT_CONFIG = {
   },
   daily_completed: {
     icon:  '✅',
-    color: '#22c55e',
+    color: '#3ddc97',
     glow:  'rgba(34,197,94,0.4)',
     label: 'Daily Done'
   },
   bonus_earned: {
     icon:  '🎁',
-    color: '#f59e0b',
+    color: '#f2c14e',
     glow:  'rgba(245,158,11,0.4)',
     label: 'Bonus'
   },
   story_generated: {
     icon:  '📖',
-    color: '#06b6d4',
+    color: '#35c4e6',
     glow:  'rgba(6,182,212,0.4)',
     label: 'New Story'
   },
@@ -208,11 +208,11 @@ const FeedItem = ({ item, isNew }) => {
 // ─── Filter Tabs ──────────────────────────────────────────────────────────────
 
 const FILTERS = [
-  { key: 'all',       label: '🌐 All'      },
-  { key: 'challenge', label: '⚔️ Challenges' },
-  { key: 'arena',     label: '🏟️ Arena'     },
-  { key: 'level',     label: '🚀 Level Ups' },
-  { key: 'story',     label: '📖 Stories'   }
+  { key: 'all',       label: 'All'      },
+  { key: 'challenge', label: 'Challenges' },
+  { key: 'arena',     label: 'Arena'     },
+  { key: 'level',     label: 'Level Ups' },
+  { key: 'story',     label: 'Stories'   }
 ];
 
 const TYPE_FILTER_MAP = {
@@ -322,7 +322,7 @@ const ActivityFeed = ({
               animate={{ opacity: connected ? [1, 0.3, 1] : 0.3 }}
               transition={{ duration: 1.5, repeat: Infinity }}
               className="w-2 h-2 rounded-full"
-              style={{ background: connected ? '#22c55e' : '#6b7280' }}
+              style={{ background: connected ? '#3ddc97' : '#6b7280' }}
             />
             <span className="text-white text-sm font-bold">Live Feed</span>
           </div>
@@ -370,7 +370,7 @@ const ActivityFeed = ({
               animate={{ opacity: connected ? [1, 0.3, 1] : 0.3 }}
               transition={{ duration: 1.5, repeat: Infinity }}
               className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-              style={{ background: connected ? '#22c55e' : '#6b7280' }}
+              style={{ background: connected ? '#3ddc97' : '#6b7280' }}
             />
             <h2 className="text-white font-black text-lg tracking-wide">
               Community Feed
@@ -381,7 +381,7 @@ const ActivityFeed = ({
                 background: connected
                   ? 'rgba(34,197,94,0.15)'
                   : 'rgba(107,114,128,0.15)',
-                color: connected ? '#22c55e' : '#6b7280'
+                color: connected ? '#3ddc97' : '#6b7280'
               }}
             >
               {connected ? '● LIVE' : '○ OFFLINE'}
@@ -404,7 +404,7 @@ const ActivityFeed = ({
                 background: filter === f.key
                   ? 'rgba(168,85,247,0.25)'
                   : 'rgba(255,255,255,0.04)',
-                color:      filter === f.key ? '#a855f7' : '#6b7280',
+                color:      filter === f.key ? '#a78bfa' : '#6b7280',
                 border:     `1px solid ${
                   filter === f.key
                     ? 'rgba(168,85,247,0.5)'
@@ -454,4 +454,3 @@ const ActivityFeed = ({
 };
 
 export default ActivityFeed;
-
