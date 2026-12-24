@@ -1,4 +1,6 @@
+
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { BackButton } from './components/MobileNav';
 import { db } from './firebase';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import axios from 'axios';
@@ -10,7 +12,7 @@ const TOPICS       = ['Array', 'String', 'Tree', 'Graph', 'DP', 'LinkedList', 'S
 const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
 const SORTS        = [['newest', 'Newest', 'newest'], ['popular', 'Popular', 'attempts'], ['rating', 'Top rated', 'rating']]; // [key, label, backend sort]
 const LEVEL_NAMES  = { 1: 'Junior', 2: 'Mid', 3: 'Senior', 4: 'Lead', 5: 'Legend' };
-const DC = { easy: '#39ff88', medium: '#f4b740', hard: '#ff5b5b' };
+const DC = { easy: '#3ddc97', medium: '#f2c14e', hard: '#ff6b6b' };
 const SOLVE_REWARD = { credits: 15, xp: 30 };   // what /challenges/:id/attempt pays for a correct answer
 const MIN_COST = 10, MAX_COST = 100;            // the backend's publishing price limits
 const EVENT_META = {
@@ -130,7 +132,7 @@ function ActivityFeed() {
     return () => { alive = false; clearTimeout(clearT); unsub(); };
   }, []);
   if (loading) return <div className="placeholder">Loading activity…</div>;
-  if (!events.length) return <div className="placeholder">No community activity yet. Be the first! 🌱</div>;
+  if (!events.length) return <div className="placeholder">No community activity yet. Be the first!</div>;
   return (
     <ul className="feed" aria-live="polite">
       {events.map((ev) => {
@@ -288,7 +290,7 @@ export default function Hub({ user, userData, setUserData }) {
         explanation: form.explanation.trim(), topic: form.topic, difficulty: form.difficulty, creditCost: cost,
       });
       if (setUserData) setUserData((prev) => ({ ...prev, credits: res.data.newCredits != null ? res.data.newCredits : Math.max(0, (prev?.credits || 0) - cost), challengesCreated: (prev?.challengesCreated || 0) + 1 }));
-      showToast('🎉 Challenge published!');
+      showToast('Challenge published!');
       setForm({ question: '', options: ['', '', '', ''], correctIdx: null, topic: 'Array', difficulty: 'Easy', creditCost: MIN_COST, explanation: '' });
       setActiveTab('mcq'); fetchChallenges();
     } catch (err) { showToast(err.response?.data?.error || 'Publish failed.', 'error'); }
@@ -304,16 +306,14 @@ export default function Hub({ user, userData, setUserData }) {
   const TABS = [['mcq', 'MCQ Challenges'], ['community-problems', 'Community Problems'], ['create', 'Create'], ['feed', 'Live Feed']];
   const tabRefs = useRef({});
   const onTabKey = (e) => { const i = TABS.findIndex((t) => t[0] === activeTab), n = { ArrowRight: (i + 1) % TABS.length, ArrowLeft: (i + TABS.length - 1) % TABS.length }[e.key]; if (n == null) return; e.preventDefault(); setActiveTab(TABS[n][0]); const el = tabRefs.current[TABS[n][0]]; if (el) el.focus(); };
-  const handle = ((user?.displayName || 'dev').split(' ')[0] || 'dev').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'dev';
+
   const level = userData?.level ?? 1;
 
   return (
     <div className="hb">
-      <div className="crt" aria-hidden="true" />
       <div className="page">
         <div className="top">
-          <button className="btn" onClick={() => navigate('/world')}>&larr; World</button>
-          <div className="path"><b>{handle}</b>@<i>dsalifesimulator</i>:~/hub$</div>
+          <BackButton to="/world" />
           <span className="pill"><b>{credits}</b> credits</span><span className="pill">Lv.{level} {LEVEL_NAMES[level] || 'Legend'}</span>
           <button className="btn" onClick={() => navigate('/game')}>Go to Odyssey &rarr;</button>
         </div>
@@ -337,8 +337,8 @@ export default function Hub({ user, userData, setUserData }) {
                   <div>
                     <span className="kicker"><i />CHALLENGE OF THE DAY</span>
                     <h3 id="hb-cotd"><Rich text={daily.question} /></h3>
-                    <div className="meta"><Tag color={DC[diffKey(daily.difficulty)]}>{diffKey(daily.difficulty).toUpperCase()}</Tag><Tag color="#c99bff">{topicLabel(daily.topic).toUpperCase()}</Tag>
-                      {daily.starter ? <Tag color="#35e0ff">STARTER · BY DSA LIFE SIMULATOR</Tag> : <Tag color="#f4b740">+{SOLVE_REWARD.credits} CR · BY {String(daily.creatorName || 'ANONYMOUS').toUpperCase()}</Tag>}</div>
+                    <div className="meta"><Tag color={DC[diffKey(daily.difficulty)]}>{diffKey(daily.difficulty).toUpperCase()}</Tag><Tag color="#a78bfa">{topicLabel(daily.topic).toUpperCase()}</Tag>
+                      {daily.starter ? <Tag color="#35c4e6">STARTER · BY DSA LIFE SIMULATOR</Tag> : <Tag color="#f2c14e">+{SOLVE_REWARD.credits} CR · BY {String(daily.creatorName || 'ANONYMOUS').toUpperCase()}</Tag>}</div>
                     <PlayBlock key={daily.id} item={daily} userId={uid} onAttempt={handleAttempt} onRate={handleRate} onResult={onDailyResult} />
                   </div>
                   <div className="cube" ref={cubeHost} aria-hidden="true" />
@@ -368,11 +368,11 @@ export default function Hub({ user, userData, setUserData }) {
                   const own = !p.starter && p.createdBy === uid;
                   const cls = p.starter ? (solvedStarters.has(p.id) ? ' done' : '') : own ? ' own' : p.alreadyAttempted ? ' attempted' : '';
                   return (
-                    <button key={p.id} className={`pz${cls}`} style={{ '--c': DC[diffKey(p.difficulty)] || '#c99bff' }} onClick={() => openPlay(p.id)}>
-                      <span className="meta"><Tag color={DC[diffKey(p.difficulty)]}>{diffKey(p.difficulty).toUpperCase()}</Tag><Tag color="#c99bff">{topicLabel(p.topic)}</Tag></span>
+                    <button key={p.id} className={`pz${cls}`} style={{ '--c': DC[diffKey(p.difficulty)] || '#a78bfa' }} onClick={() => openPlay(p.id)}>
+                      <span className="meta"><Tag color={DC[diffKey(p.difficulty)]}>{diffKey(p.difficulty).toUpperCase()}</Tag><Tag color="#a78bfa">{topicLabel(p.topic)}</Tag></span>
                       <span className="q"><Rich text={p.question} /></span>
                       {p.starter ? <span className="by">Starter · by DSA Life Simulator</span>
-                        : <span className="stats"><span>by {p.creatorName || 'Anonymous'}</span><span>🎯 {p.attempts ?? 0}</span><span>✅ {p.passes ?? 0}</span><span>⭐ {p.rating ? Number(p.rating).toFixed(1) : '—'}</span>{!own && <span className="reward">+{SOLVE_REWARD.credits} CR</span>}</span>}
+                        : <span className="stats"><span>by {p.creatorName || 'Anonymous'}</span><span>{p.attempts ?? 0}</span><span>{p.passes ?? 0}</span><span>⭐ {p.rating ? Number(p.rating).toFixed(1) : '—'}</span>{!own && <span className="reward">+{SOLVE_REWARD.credits} CR</span>}</span>}
                     </button>
                   );
                 }) : <div className="empty">No puzzles match these filters.</div>}
@@ -442,7 +442,7 @@ export default function Hub({ user, userData, setUserData }) {
                 </div>
                 <div className="stage" onPointerMove={tilt} onPointerLeave={untilt}>
                   <div className="livecard" ref={cardRef}>
-                    <span className="meta"><Tag color={DC[diffKey(form.difficulty)]}>{form.difficulty.toUpperCase()}</Tag><Tag color="#c99bff">{topicLabel(form.topic)}</Tag><Tag color="#f4b740">+{SOLVE_REWARD.credits} CR TO SOLVE</Tag></span>
+                    <span className="meta"><Tag color={DC[diffKey(form.difficulty)]}>{form.difficulty.toUpperCase()}</Tag><Tag color="#a78bfa">{topicLabel(form.topic)}</Tag><Tag color="#f2c14e">+{SOLVE_REWARD.credits} CR TO SOLVE</Tag></span>
                     <div className={`q${form.question.trim() ? '' : ' ph'}`}>{form.question.trim() ? <Rich text={form.question} /> : 'Your question appears here…'}</div>
                     {form.options.map((o, i) => <div key={i} className={`o${o.trim() ? '' : ' ph'}${showKey && form.correctIdx === i ? ' key' : ''}`}><b>{'ABCD'[i]}.</b>{o.trim() ? <Rich text={o} /> : `Option ${'ABCD'[i]}`}</div>)}
                     <div className="foot"><span>by {user?.displayName || 'you'}</span><span>0 attempts · new</span></div>
@@ -465,10 +465,10 @@ export default function Hub({ user, userData, setUserData }) {
       {opened && (
         <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) closePlay(); }}>
           <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="hb-mq">
-            <header><span className="meta"><Tag color={DC[diffKey(opened.difficulty)]}>{diffKey(opened.difficulty).toUpperCase()}</Tag><Tag color="#c99bff">{topicLabel(opened.topic)}</Tag>
-              {opened.starter ? <Tag color="#35e0ff">STARTER</Tag> : <Tag color="#f4b740">+{SOLVE_REWARD.credits} CR</Tag>}</span><button className="btn" onClick={closePlay}>Close</button></header>
+            <header><span className="meta"><Tag color={DC[diffKey(opened.difficulty)]}>{diffKey(opened.difficulty).toUpperCase()}</Tag><Tag color="#a78bfa">{topicLabel(opened.topic)}</Tag>
+              {opened.starter ? <Tag color="#35c4e6">STARTER</Tag> : <Tag color="#f2c14e">+{SOLVE_REWARD.credits} CR</Tag>}</span><button className="btn" onClick={closePlay}>Close</button></header>
             <h3 id="hb-mq" style={{ margin: '14px 0 4px', fontSize: 18, lineHeight: 1.45 }}><Rich text={opened.question} /></h3>
-            {!opened.starter && <div className="stats" style={{ marginBottom: 6 }}><span>by {opened.creatorName || 'Anonymous'}</span><span>🎯 {opened.attempts ?? 0} attempts</span><span>✅ {opened.passes ?? 0} solved</span><span>⭐ {opened.rating ? Number(opened.rating).toFixed(1) : '—'}/5</span></div>}
+            {!opened.starter && <div className="stats" style={{ marginBottom: 6 }}><span>by {opened.creatorName || 'Anonymous'}</span><span>{opened.attempts ?? 0} attempts</span><span>{opened.passes ?? 0} solved</span><span>⭐ {opened.rating ? Number(opened.rating).toFixed(1) : '—'}/5</span></div>}
             <PlayBlock key={opened.id} item={opened} userId={uid} onAttempt={handleAttempt} onRate={handleRate} autoFocus
               onResult={(ok) => { if (opened.starter && ok) setSolvedStarters((s) => new Set(s).add(opened.id)); }} />
           </div>
