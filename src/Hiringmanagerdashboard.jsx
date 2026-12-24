@@ -77,12 +77,12 @@ export default function HiringManagerDashboard({ user, userData }) {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0a0a14', color: '#e8e8e8', fontFamily: 'Arial, sans-serif', padding: '28px 24px' }}>
+    <div style={{ minHeight: '100vh', background: '#0b0f1a', color: '#eef1f8', fontFamily: 'var(--font-ui)', padding: '28px 24px' }}>
       <div style={{ maxWidth: 1000, margin: '0 auto' }}>
 
         <div style={{ marginBottom: 20 }}>
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 900 }}>Hiring Manager</h1>
-          <p style={{ margin: '6px 0 0', color: '#666', fontSize: 13 }}>
+          <p style={{ margin: '6px 0 0', color: '#a3acc2', fontSize: 13 }}>
             Technical evaluations and management rounds, {userData?.displayName || 'welcome'}
           </p>
         </div>
@@ -91,9 +91,9 @@ export default function HiringManagerDashboard({ user, userData }) {
           {COMPANY_FILTERS.map(c => (
             <button key={c} onClick={() => setCompanyFilter(c)}
               style={{
-                background: companyFilter === c ? '#1e2a3a' : '#0d1117',
-                border: `1px solid ${companyFilter === c ? '#38455a' : '#1e2a3a'}`,
-                borderRadius: 20, color: companyFilter === c ? '#e8e8e8' : '#666',
+                background: companyFilter === c ? '#273148' : '#121828',
+                border: `1px solid ${companyFilter === c ? '#38455a' : '#273148'}`,
+                borderRadius: 20, color: companyFilter === c ? '#eef1f8' : '#a3acc2',
                 cursor: 'pointer', fontSize: 12, padding: '6px 14px',
               }}>
               {c}
@@ -102,48 +102,48 @@ export default function HiringManagerDashboard({ user, userData }) {
         </div>
 
         {error && (
-          <div style={{ color: '#ff6b6b', background: '#ff4d4d11', border: '1px solid #ff4d4d33', borderRadius: 10, padding: '10px 14px', marginBottom: 16, fontSize: 13 }}>
+          <div style={{ color: '#ff6b6b', background: '#ff6b6b11', border: '1px solid #ff6b6b33', borderRadius: 10, padding: '10px 14px', marginBottom: 16, fontSize: 13 }}>
             {error}
           </div>
         )}
 
         {startedMessage && (
-          <div style={{ color: '#00c896', background: '#00c89611', border: '1px solid #00c89633', borderRadius: 10, padding: '10px 14px', marginBottom: 16, fontSize: 13 }}>
+          <div style={{ color: '#3ddc97', background: '#3ddc9711', border: '1px solid #3ddc9733', borderRadius: 10, padding: '10px 14px', marginBottom: 16, fontSize: 13 }}>
             {startedMessage}
           </div>
         )}
 
         {loading ? (
-          <div style={{ color: '#555', textAlign: 'center', padding: 60 }}>Loading queue...</div>
+          <div style={{ color: '#a3acc2', textAlign: 'center', padding: 60 }}>Loading queue...</div>
         ) : queue.length === 0 ? (
-          <div style={{ background: '#0d1117', border: '1px solid #1e2a3a', borderRadius: 14, padding: 40, textAlign: 'center', color: '#333' }}>
+          <div style={{ background: '#121828', border: '1px solid #273148', borderRadius: 14, padding: 40, textAlign: 'center', color: '#a3acc2' }}>
             No candidates have completed technical rounds yet.
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {queue.map(c => (
               <div key={c.userId} style={{
-                background: '#0d1117', border: '1px solid #1e2a3a', borderRadius: 14, padding: 16,
+                background: '#121828', border: '1px solid #273148', borderRadius: 14, padding: 16,
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12,
               }}>
                 <div style={{ flex: 1, minWidth: 200, cursor: 'pointer' }} onClick={() => openCandidate(c)}>
-                  <div style={{ color: '#e8e8e8', fontSize: 13, fontWeight: 700 }}>
-                    {c.userId.slice(0, 14)}... <span style={{ color: '#555', fontWeight: 400 }}>{c.company}</span>
+                  <div style={{ color: '#eef1f8', fontSize: 13, fontWeight: 700 }}>
+                    {c.userId.slice(0, 14)}... <span style={{ color: '#a3acc2', fontWeight: 400 }}>{c.company}</span>
                   </div>
-                  <div style={{ color: '#666', fontSize: 11, marginTop: 4 }}>
+                  <div style={{ color: '#a3acc2', fontSize: 11, marginTop: 4 }}>
                     {c.onsiteSessionCount} technical round{c.onsiteSessionCount !== 1 ? 's' : ''} completed
                   </div>
                 </div>
 
                 <div style={{ textAlign: 'center' }}>
-                  <div style={{ color: c.avgTechnicalScore >= 60 ? '#00c896' : '#ff6b6b', fontSize: 20, fontWeight: 900 }}>
+                  <div style={{ color: c.avgTechnicalScore >= 60 ? '#3ddc97' : '#ff6b6b', fontSize: 20, fontWeight: 900 }}>
                     {c.avgTechnicalScore}%
                   </div>
-                  <div style={{ color: '#444', fontSize: 9 }}>avg technical</div>
+                  <div style={{ color: '#a3acc2', fontSize: 9 }}>avg technical</div>
                 </div>
 
                 {c.alreadyHadManagementRound ? (
-                  <span style={{ background: '#88888822', color: '#888', borderRadius: 20, padding: '6px 14px', fontSize: 11, fontWeight: 700 }}>
+                  <span style={{ background: '#88888822', color: '#a3acc2', borderRadius: 20, padding: '6px 14px', fontSize: 11, fontWeight: 700 }}>
                     Management round done
                   </span>
                 ) : (
@@ -172,37 +172,37 @@ export default function HiringManagerDashboard({ user, userData }) {
               <motion.div
                 initial={{ x: 400 }} animate={{ x: 0 }} exit={{ x: 400 }}
                 onClick={e => e.stopPropagation()}
-                style={{ width: 420, maxWidth: '90vw', background: '#0d1117', height: '100%', overflowY: 'auto', padding: 24, borderLeft: '1px solid #1e2a3a' }}>
+                style={{ width: 420, maxWidth: '90vw', background: '#121828', height: '100%', overflowY: 'auto', padding: 24, borderLeft: '1px solid #273148' }}>
 
                 <button onClick={() => setSelected(null)}
-                  style={{ background: 'transparent', border: '1px solid #1e2a3a', borderRadius: 8, color: '#666', cursor: 'pointer', fontSize: 12, padding: '6px 12px', marginBottom: 20 }}>
+                  style={{ background: 'transparent', border: '1px solid #273148', borderRadius: 8, color: '#a3acc2', cursor: 'pointer', fontSize: 12, padding: '6px 12px', marginBottom: 20 }}>
                   Close
                 </button>
 
                 <div style={{ color: '#fff', fontSize: 16, fontWeight: 800, marginBottom: 4 }}>
                   {detail?.userInfo?.displayName || 'Candidate'}
                 </div>
-                <div style={{ color: '#666', fontSize: 12, marginBottom: 20 }}>
+                <div style={{ color: '#a3acc2', fontSize: 12, marginBottom: 20 }}>
                   {detail?.userInfo?.email || selected.userId}
                 </div>
 
                 {detailLoading ? (
-                  <div style={{ color: '#555', fontSize: 12 }}>Loading evaluation history...</div>
+                  <div style={{ color: '#a3acc2', fontSize: 12 }}>Loading evaluation history...</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {(detail?.sessions || []).map(s => (
-                      <div key={s.id} style={{ background: '#060910', border: '1px solid #1e2a3a', borderRadius: 10, padding: 14 }}>
+                      <div key={s.id} style={{ background: '#0b0f1a', border: '1px solid #273148', borderRadius: 10, padding: 14 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                          <span style={{ color: '#e8e8e8', fontSize: 12, fontWeight: 700 }}>{s.interviewType}</span>
-                          <span style={{ color: '#555', fontSize: 10 }}>{s.company}</span>
+                          <span style={{ color: '#eef1f8', fontSize: 12, fontWeight: 700 }}>{s.interviewType}</span>
+                          <span style={{ color: '#a3acc2', fontSize: 10 }}>{s.company}</span>
                         </div>
                         {typeof s.totalScore === 'number' && (
-                          <div style={{ color: s.totalScore >= 60 ? '#00c896' : '#ff6b6b', fontSize: 13, fontWeight: 800 }}>
+                          <div style={{ color: s.totalScore >= 60 ? '#3ddc97' : '#ff6b6b', fontSize: 13, fontWeight: 800 }}>
                             {s.pct}% - {s.totalScore}/{s.maxScore}
                           </div>
                         )}
                         {s.feedback && (
-                          <div style={{ color: '#888', fontSize: 11, marginTop: 6, lineHeight: 1.6 }}>{s.feedback}</div>
+                          <div style={{ color: '#a3acc2', fontSize: 11, marginTop: 6, lineHeight: 1.6 }}>{s.feedback}</div>
                         )}
                       </div>
                     ))}
