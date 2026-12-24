@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import Editor from '@monaco-editor/react';
@@ -7,16 +8,14 @@ import API_BASE from './config';
 import { auth } from './firebase';
 
 // ── Theme (same language as Code Review Battle) ──────────────────────────────
-const DISPLAY = "'Oxanium', sans-serif";
-const BODY    = "'IBM Plex Sans', system-ui, sans-serif";
-const MONO    = "'JetBrains Mono', 'Fira Code', ui-monospace, monospace";
-const FONT_HREF =
-  'https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap';
+const DISPLAY = 'var(--font-ui)';
+const BODY    = 'var(--font-ui)';
+const MONO    = 'var(--font-mono)';
 
 const C = {
-  bg: '#06080c', panel: '#0a0f17', panel2: '#0d131d', line: '#1c2636', line2: '#243045',
-  text: '#dfe5ee', dim: '#8f9bae', faint: '#5d6a80',
-  cyan: '#5ad8ff', green: '#3ddc97', amber: '#ffb020', red: '#ff4d5e', violet: '#a78bfa', pink: '#f472b6', orange: '#fb923c',
+  bg: '#0b0f1a', panel: '#0b0f1a', panel2: '#121828', line: '#273148', line2: '#273148',
+  text: '#eef1f8', dim: '#a3acc2', faint: '#a3acc2',
+  cyan: '#35c4e6', green: '#3ddc97', amber: '#f2c14e', red: '#ff6b6b', violet: '#a78bfa', pink: '#f472b6', orange: '#fb923c',
 };
 const TYPE_META = {
   review:        { label: 'REVIEW',        color: C.cyan,   hint: 'Find and fix what the AI got wrong' },
@@ -40,16 +39,16 @@ const weightsFor = (type) => (type === 'codebase' || type === 'ai-product' ? WEI
 const ACTIVE_KEY = 'aiPilot.activeSession';
 
 const FALLBACK_CAST = {
-  nova:   { name: 'NOVA', role: 'Your AI copilot', color: '#5ad8ff', initials: 'NV' },
+  nova:   { name: 'NOVA', role: 'Your AI copilot', color: '#35c4e6', initials: 'NV' },
   priya:  { name: 'Priya Raman', role: 'Squad lead', color: '#a78bfa', initials: 'PR' },
-  kabir:  { name: 'Kabir Sethi', role: 'Veteran engineer', color: '#ffb020', initials: 'KS' },
+  kabir:  { name: 'Kabir Sethi', role: 'Veteran engineer', color: '#f2c14e', initials: 'KS' },
   mei:    { name: 'Mei Tanaka', role: 'SRE', color: '#3ddc97', initials: 'MT' },
   marcus: { name: 'Marcus Hale', role: 'Director', color: '#ff6b7a', initials: 'MH' },
-  oracle: { name: 'oracle-7', role: 'Unknown reviewer', color: '#8f9bae', initials: '07', log: true },
+  oracle: { name: 'oracle-7', role: 'Unknown reviewer', color: '#a3acc2', initials: '07', log: true },
 };
 
 const STYLE = `
-.aip-silver{background:linear-gradient(180deg,#ffffff 0%,#e3e8ef 42%,#8e98a8 52%,#d9dfe8 72%,#f4f6f9 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.aip-silver{color:var(--app-ink)}
 @keyframes aipBlink{0%,49%{opacity:1}50%,100%{opacity:.2}}
 @keyframes aipShimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
 @keyframes aipGrain{0%,100%{transform:translate(0,0)}25%{transform:translate(-2%,1%)}50%{transform:translate(1%,-2%)}75%{transform:translate(2%,2%)}}
@@ -57,17 +56,17 @@ const STYLE = `
 @keyframes aipFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .aip-blink{animation:aipBlink 1.2s steps(1) infinite}
 .aip-caret{display:inline-block;width:.55em;height:1em;background:currentColor;vertical-align:-2px;margin-left:2px;animation:aipCaret 1s steps(1) infinite}
-.aip-skel{background:linear-gradient(90deg,#0d131d 0,#162030 50%,#0d131d 100%);background-size:800px 100%;animation:aipShimmer 1.4s linear infinite}
+.aip-skel{background:linear-gradient(90deg,#121828 0,#162030 50%,#121828 100%);background-size:800px 100%;animation:aipShimmer 1.4s linear infinite}
 .aip-grain{position:absolute;inset:-10%;pointer-events:none;opacity:.06;background-image:repeating-radial-gradient(circle at 17% 32%,#fff 0 1px,transparent 1px 3px);animation:aipGrain .6s steps(2) infinite}
 .aip-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
 .aip-float{animation:aipFloat 5s ease-in-out infinite}
 .aip-btn{transition:background .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .15s ease}
 .aip-btn:active{transform:translateY(1px)}
-.aip-btn:focus-visible,.aip-card:focus-visible,.aip-tab:focus-visible,.aip-opt:focus-within{outline:2px solid #5ad8ff;outline-offset:2px}
+.aip-btn:focus-visible,.aip-card:focus-visible,.aip-tab:focus-visible,.aip-opt:focus-within{outline:2px solid #35c4e6;outline-offset:2px}
 .aip-btn:disabled{opacity:.45;cursor:not-allowed}
 .aip-card{transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .2s ease,box-shadow .2s ease}
 .aip-card:hover{transform:translateY(-3px);border-color:#3a4a63}
-.aip-scroll{scrollbar-width:thin;scrollbar-color:#243045 transparent}
+.aip-scroll{scrollbar-width:thin;scrollbar-color:#273148 transparent}
 .aip-md p{margin:0 0 8px}
 .aip-ws{display:grid;grid-template-columns:320px minmax(0,1fr) 360px;height:calc(100vh - 58px)}
 .aip-pane{display:flex;min-width:0;min-height:0;overflow:hidden}
@@ -173,7 +172,7 @@ function Chip({ color, children, style }) {
 
 function Btn({ children, onClick, disabled, kind = 'ghost', style, title, type = 'button' }) {
   const kinds = {
-    ghost:   { background: '#0c1119', border: `1px solid ${C.line2}`, color: '#c9d1dc' },
+    ghost:   { background: '#121828', border: `1px solid ${C.line2}`, color: '#c9d1e2' },
     primary: { background: `linear-gradient(180deg,${C.cyan},#2bb3e0)`, border: '1px solid #8ee6ff', color: '#04121a', fontWeight: 700 },
     danger:  { background: `${C.red}18`, border: `1px solid ${C.red}66`, color: '#ff8c97', fontWeight: 600 },
     good:    { background: `${C.green}18`, border: `1px solid ${C.green}66`, color: C.green, fontWeight: 600 },
@@ -187,7 +186,7 @@ function Btn({ children, onClick, disabled, kind = 'ghost', style, title, type =
 }
 
 function SectionLabel({ children, style }) {
-  return <div style={{ fontFamily: DISPLAY, color: '#95a1b3', fontSize: 11, fontWeight: 700, letterSpacing: '.18em', ...style }}>{children}</div>;
+  return <div style={{ fontFamily: DISPLAY, color: '#a3acc2', fontSize: 11, fontWeight: 700, letterSpacing: '.18em', ...style }}>{children}</div>;
 }
 
 // ── Story pieces ─────────────────────────────────────────────────────────────
@@ -215,7 +214,7 @@ function DialogueLine({ item, cast, text, typing, large }) {
     return (
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <Avatar who={item.who} cast={cast} size={large ? 46 : 32} />
-        <div style={{ fontFamily: MONO, fontSize: large ? 15 : 12.5, lineHeight: 1.6, color: '#aeb8c8', background: '#04070b', border: `1px solid ${C.line}`, borderRadius: 8, padding: large ? '10px 14px' : '6px 10px', minWidth: 0, wordBreak: 'break-word' }}>
+        <div style={{ fontFamily: MONO, fontSize: large ? 15 : 12.5, lineHeight: 1.6, color: '#aeb8c8', background: '#0b0f1a', border: `1px solid ${C.line}`, borderRadius: 8, padding: large ? '10px 14px' : '6px 10px', minWidth: 0, wordBreak: 'break-word' }}>
           <span style={{ color: C.faint }}>[{c.name}]</span> {shown}{typing && <span className="aip-caret" />}
         </div>
       </div>
@@ -244,11 +243,8 @@ function ColdOpen({ mission, story, onDone }) {
   const series = (story && story.series) || { title: 'ROLLBACK', season: 1 };
   const lines = (ep && ep.coldOpen) || [];
   const [idx, setIdx] = useState(-1); // -1 = title card, lines.length = end card
-  const [chars, setChars] = useState(0);
   const reduce = useMemo(reducedMotion, []);
   const current = idx >= 0 && idx < lines.length ? lines[idx] : null;
-  const full = current ? current.line.length : 0;
-  const typing = !!current && chars < full;
 
   useEffect(() => {
     if (idx !== -1) return undefined;
@@ -256,19 +252,10 @@ function ColdOpen({ mission, story, onDone }) {
     return () => clearTimeout(t);
   }, [idx, reduce]);
 
-  useEffect(() => {
-    if (!current) return undefined;
-    if (reduce) { setChars(full); return undefined; }
-    setChars(0);
-    const t = setInterval(() => setChars((c) => { if (c >= full) { clearInterval(t); return c; } return c + 1; }), 20);
-    return () => clearInterval(t);
-  }, [idx, current, full, reduce]);
-
   const advance = useCallback(() => {
     if (idx === -1) { setIdx(0); return; }
-    if (typing) { setChars(full); return; }
     if (idx < lines.length) setIdx(idx + 1);
-  }, [idx, typing, full, lines.length]);
+  }, [idx, lines.length]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -290,7 +277,7 @@ function ColdOpen({ mission, story, onDone }) {
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '9vh', background: '#000', zIndex: 2 }} />
 
       <button type="button" className="aip-btn" onClick={(e) => { e.stopPropagation(); onDone(); }}
-        style={{ position: 'absolute', top: 'calc(9vh + 12px)', right: 16, zIndex: 3, display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 999, border: '1px solid #ffffff33', background: '#00000066', color: '#c9d1dc', fontSize: 12, cursor: 'pointer' }}>
+        style={{ position: 'absolute', top: 'calc(9vh + 12px)', right: 16, zIndex: 3, display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 999, border: '1px solid #ffffff33', background: '#00000066', color: '#c9d1e2', fontSize: 12, cursor: 'pointer' }}>
         Skip <Icon d={I.skip} size={12} />
       </button>
 
@@ -311,8 +298,8 @@ function ColdOpen({ mission, story, onDone }) {
               <div style={{ fontFamily: MONO, fontSize: 11, color: C.faint, letterSpacing: '.2em', marginBottom: 18 }}>
                 {ep ? `${ep.location.toUpperCase()} · ${ep.time}` : ''} · {idx + 1}/{lines.length}
               </div>
-              <DialogueLine item={current} cast={cast} text={current.line.slice(0, chars)} typing={typing} large />
-              <div style={{ marginTop: 26, fontSize: 12, color: C.faint }}>{typing ? 'Click to finish the line' : 'Click, Enter or → to continue'}</div>
+              <DialogueLine item={current} cast={cast} text={current.line} typing={false} large />
+              <div style={{ marginTop: 26, fontSize: 12, color: C.faint }}>Click, Enter or → to continue</div>
             </motion.div>
           )}
           {atEnd && (
@@ -343,7 +330,7 @@ function RichText({ text, onCopy }) {
           <div key={i} style={{ position: 'relative', margin: '6px 0 10px' }}>
             <pre className="aip-scroll" style={{ margin: 0, background: '#05080d', border: `1px solid ${C.line}`, borderRadius: 8, padding: '10px 12px', fontFamily: MONO, fontSize: 12, lineHeight: 1.55, color: '#d6e2f0', overflowX: 'auto' }}>{p.replace(/\n$/, '')}</pre>
             <button type="button" className="aip-btn" onClick={() => onCopy(p)} title="Copy code"
-              style={{ position: 'absolute', top: 6, right: 6, display: 'inline-flex', alignItems: 'center', gap: 4, height: 26, padding: '0 8px', borderRadius: 6, border: `1px solid ${C.line2}`, background: '#0c1119', color: C.dim, fontSize: 11, cursor: 'pointer' }}>
+              style={{ position: 'absolute', top: 6, right: 6, display: 'inline-flex', alignItems: 'center', gap: 4, height: 26, padding: '0 8px', borderRadius: 6, border: `1px solid ${C.line2}`, background: '#121828', color: C.dim, fontSize: 11, cursor: 'pointer' }}>
               <Icon d={I.copy} size={12} /> Copy
             </button>
           </div>
@@ -402,7 +389,7 @@ function EpisodeBrowser({ onStart, starting, startError, onBack, resume, onResum
     <div style={{ minHeight: '100vh', background: C.bg, color: C.text, fontFamily: BODY, position: 'relative', overflowX: 'hidden' }}>
       {/* Hero */}
       <div ref={heroRef} style={{ position: 'relative', overflow: 'hidden', borderBottom: `1px solid ${C.line}` }}>
-        <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse at 78% 30%, ${(sel && sel.color) || C.cyan}33, transparent 55%), linear-gradient(90deg, #06080c 25%, #06080cd9 55%, #06080c66)` }} />
+        <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse at 78% 30%, ${(sel && sel.color) || C.cyan}33, transparent 55%), linear-gradient(90deg, #0b0f1a 25%, #0b0f1ad9 55%, #0b0f1a66)` }} />
         <div className="aip-scan" />
         {sel && sel.episode && (
           <div aria-hidden="true" className="aip-hide-sm" style={{ position: 'absolute', right: '3vw', top: '50%', transform: 'translateY(-50%)', fontFamily: DISPLAY, fontWeight: 800, fontSize: 'min(30vw, 360px)', lineHeight: 1, color: 'transparent', WebkitTextStroke: `2px ${sel.color}55`, userSelect: 'none' }}>
@@ -412,7 +399,7 @@ function EpisodeBrowser({ onStart, starting, startError, onBack, resume, onResum
         <div style={{ position: 'relative', maxWidth: 1240, margin: '0 auto', padding: '18px 16px 30px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 22 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <Btn onClick={onBack}><Icon d={I.back} /> Back</Btn>
+              <BackButton onClick={onBack} />
               <div style={{ fontFamily: DISPLAY, fontWeight: 800, letterSpacing: '.32em', fontSize: 15, color: '#e8f8ff' }}>
                 {series.title} <span style={{ color: C.cyan }}>S{series.season}</span>
                 <span className="aip-hide-sm" style={{ color: C.faint, letterSpacing: '.18em', fontSize: 12, marginLeft: 10 }}>{(series.seasonTitle || '').toUpperCase()}</span>
@@ -420,7 +407,7 @@ function EpisodeBrowser({ onStart, starting, startError, onBack, resume, onResum
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               {[{ v: `${cleared}/${(missions || []).length || 8}`, l: 'CLEARED', c: C.green }, { v: totalXp, l: 'XP', c: C.violet }].map((s) => (
-                <div key={s.l} style={{ background: '#0a0f17cc', border: `1px solid ${C.line}`, borderRadius: 12, padding: '6px 12px', textAlign: 'center', minWidth: 76 }}>
+                <div key={s.l} style={{ background: '#0b0f1acc', border: `1px solid ${C.line}`, borderRadius: 12, padding: '6px 12px', textAlign: 'center', minWidth: 76 }}>
                   <div style={{ fontFamily: MONO, fontSize: 16, fontWeight: 700, color: s.c }}>{s.v}</div>
                   <div style={{ fontSize: 9.5, letterSpacing: '.14em', color: C.dim }}>{s.l}</div>
                 </div>
@@ -450,7 +437,7 @@ function EpisodeBrowser({ onStart, starting, startError, onBack, resume, onResum
                 <div style={{ fontFamily: MONO, fontSize: 12, color: C.dim, letterSpacing: '.14em', marginBottom: 14 }}>
                   {sel.badge} {sel.episode ? `${sel.episode.location.toUpperCase()} · ${sel.episode.time}` : sel.company.toUpperCase()}
                 </div>
-                <p style={{ color: '#c9d1dc', fontSize: 15, lineHeight: 1.65, margin: '0 0 16px' }}>{sel.brief}</p>
+                <p style={{ color: '#c9d1e2', fontSize: 15, lineHeight: 1.65, margin: '0 0 16px' }}>{sel.brief}</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', fontFamily: MONO, fontSize: 12, color: C.dim, marginBottom: 18 }}>
                   <span>{sel.difficulty.toUpperCase()}</span><span>{sel.timeLimitMin} MIN</span><span>{sel.xp} XP</span>
                   <span>{sel.fileCount} FILE{sel.fileCount === 1 ? '' : 'S'}</span><span>{sel.hiddenTestCount} HIDDEN TESTS</span>
@@ -471,7 +458,7 @@ function EpisodeBrowser({ onStart, starting, startError, onBack, resume, onResum
                 <AnimatePresence>
                   {showScoring && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
-                      <div style={{ marginTop: 16, background: '#0a0f17e6', border: `1px solid ${C.line}`, borderRadius: 14, padding: 14 }}>
+                      <div style={{ marginTop: 16, background: '#0b0f1ae6', border: `1px solid ${C.line}`, borderRadius: 14, padding: 14 }}>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 8, marginBottom: 12 }}>
                           {DIMENSIONS.map((d) => (
                             <div key={d.key} style={{ fontSize: 12.5 }}>
@@ -547,7 +534,7 @@ function FileExplorer({ files, active, onPick }) {
     (groups[dir] = groups[dir] || []).push(f);
   });
   return (
-    <nav aria-label="Project files" className="aip-explorer aip-scroll" style={{ width: 190, flexShrink: 0, borderRight: `1px solid ${C.line}`, background: '#070b11', overflowY: 'auto', padding: '8px 0' }}>
+    <nav aria-label="Project files" className="aip-explorer aip-scroll" style={{ width: 190, flexShrink: 0, borderRight: `1px solid ${C.line}`, background: '#0b0f1a', overflowY: 'auto', padding: '8px 0' }}>
       <SectionLabel style={{ padding: '2px 12px 8px' }}>EXPLORER</SectionLabel>
       {Object.keys(groups).sort().map((dir) => (
         <div key={dir || 'root'} style={{ marginBottom: 6 }}>
@@ -586,7 +573,7 @@ function CaseFile({ trace, answers, onAnswer }) {
               {t.options.map((o, i) => {
                 const on = answers[t.id] === i;
                 return (
-                  <label key={i} className="aip-opt" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '6px 8px', borderRadius: 8, border: `1px solid ${on ? C.pink + '88' : C.line}`, background: on ? `${C.pink}14` : '#070b11', cursor: 'pointer', fontSize: 12.5, color: on ? '#fde4f1' : '#c3ccd8', lineHeight: 1.45 }}>
+                  <label key={i} className="aip-opt" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '6px 8px', borderRadius: 8, border: `1px solid ${on ? C.pink + '88' : C.line}`, background: on ? `${C.pink}14` : '#0b0f1a', cursor: 'pointer', fontSize: 12.5, color: on ? '#fde4f1' : '#c9d1e2', lineHeight: 1.45 }}>
                     <input type="radio" name={'trace-' + t.id} checked={on} onChange={() => onAnswer(t.id, i)} style={{ marginTop: 2, accentColor: C.pink }} />
                     {o}
                   </label>
@@ -869,14 +856,14 @@ function Workspace({ session, story, onDebrief, onExit }) {
           <span style={{ color: mission.color, fontFamily: DISPLAY, fontWeight: 700 }}>{mission.company}</span>
           <Chip color={t.color}>{t.label}</Chip>
         </div>
-        <p style={{ color: '#c3ccd8', fontSize: 13, lineHeight: 1.65, margin: 0 }}>{mission.brief}</p>
+        <p style={{ color: '#c9d1e2', fontSize: 13, lineHeight: 1.65, margin: 0 }}>{mission.brief}</p>
       </div>
       <CommsFeed items={feed} cast={cast} />
       <CaseFile trace={mission.trace} answers={traceAnswers} onAnswer={(id, v) => setTraceAnswers((a) => ({ ...a, [id]: v }))} />
       <div>
         <SectionLabel style={{ marginBottom: 8 }}>REQUIREMENTS</SectionLabel>
         <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {mission.task.map((line, i) => <li key={i} style={{ color: '#d3dae4', fontSize: 13, lineHeight: 1.55 }}>{line}</li>)}
+          {mission.task.map((line, i) => <li key={i} style={{ color: '#c9d1e2', fontSize: 13, lineHeight: 1.55 }}>{line}</li>)}
         </ol>
       </div>
       <div style={{ background: `${C.violet}0f`, border: `1px solid ${C.violet}33`, borderRadius: 10, padding: '10px 12px', fontSize: 12, lineHeight: 1.6, color: '#cfc4fb' }}>
@@ -892,7 +879,7 @@ function Workspace({ session, story, onDebrief, onExit }) {
             { l: 'TAB SWITCHES', v: counts.tab, c: counts.tab ? C.amber : C.text },
             { l: 'EXT. PASTES', v: counts.ext, c: counts.ext ? C.amber : C.text },
           ].map((s) => (
-            <div key={s.l} style={{ background: '#070b11', border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px' }}>
+            <div key={s.l} style={{ background: '#0b0f1a', border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px' }}>
               <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: s.c }}>{s.v}</div>
               <div style={{ fontSize: 10, letterSpacing: '.12em', color: C.dim }}>{s.l}</div>
             </div>
@@ -913,7 +900,7 @@ function Workspace({ session, story, onDebrief, onExit }) {
         ))}
         {multi && (
           <select aria-label="Open file" value={active} onChange={(e) => setActive(e.target.value)} className="aip-mobile-files"
-            style={{ marginLeft: 'auto', alignSelf: 'center', marginRight: 8, background: '#0c1119', color: C.text, border: `1px solid ${C.line2}`, borderRadius: 8, height: 30, fontFamily: MONO, fontSize: 12, maxWidth: 170 }}>
+            style={{ marginLeft: 'auto', alignSelf: 'center', marginRight: 8, background: '#121828', color: C.text, border: `1px solid ${C.line2}`, borderRadius: 8, height: 30, fontFamily: MONO, fontSize: 12, maxWidth: 170 }}>
             {files.map((f) => <option key={f.name} value={f.name}>{f.name}{f.readOnly ? ' (read-only)' : ''}</option>)}
           </select>
         )}
@@ -966,7 +953,7 @@ function Workspace({ session, story, onDebrief, onExit }) {
             <span style={{ display: 'block', fontSize: 10.5, color: C.faint }}>copilot · can be wrong</span>
           </span>
         </span>
-        <div role="tablist" style={{ display: 'flex', background: '#070b11', border: `1px solid ${C.line}`, borderRadius: 9, padding: 2 }}>
+        <div role="tablist" style={{ display: 'flex', background: '#0b0f1a', border: `1px solid ${C.line}`, borderRadius: 9, padding: 2 }}>
           {[{ id: 'chat', l: 'Chat' }, { id: 'agent', l: 'Agent' }].map((m) => (
             <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} className="aip-tab" onClick={() => setMode(m.id)}
               style={{ height: 28, padding: '0 12px', borderRadius: 7, border: 'none', background: mode === m.id ? `${C.cyan}22` : 'transparent', color: mode === m.id ? C.cyan : C.dim, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
@@ -991,7 +978,7 @@ function Workspace({ session, story, onDebrief, onExit }) {
               {c.mode === 'agent' && <span style={{ fontFamily: DISPLAY, fontSize: 10, fontWeight: 700, letterSpacing: '.14em', color: C.cyan, marginRight: 6 }}>AGENT</span>}
               {c.prompt}
             </div>
-            <div style={{ alignSelf: 'stretch', minWidth: 0, boxSizing: 'border-box', background: '#0a0f17', border: `1px solid ${C.line}`, borderRadius: '12px 12px 12px 2px', padding: '9px 11px' }}>
+            <div style={{ alignSelf: 'stretch', minWidth: 0, boxSizing: 'border-box', background: '#0b0f1a', border: `1px solid ${C.line}`, borderRadius: '12px 12px 12px 2px', padding: '9px 11px' }}>
               <RichText text={c.response} onCopy={copyText} />
               {c.suggestion && <SuggestionCard entry={c} base={c.suggestion.base != null ? c.suggestion.base : (mission.files.find((f) => f.name === c.suggestion.fileName) || {}).content || ''} onDecide={decide} disabled={timeUp} />}
             </div>
@@ -1063,7 +1050,7 @@ function Workspace({ session, story, onDebrief, onExit }) {
       <AnimatePresence>
         {toast && !showCold && (
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} role="status"
-            style={{ position: 'fixed', bottom: 20, left: 0, right: 0, margin: '0 auto', width: 'fit-content', zIndex: 60, display: 'flex', alignItems: 'center', gap: 10, background: '#0b1018f2', border: `1px solid ${toast.color}66`, color: toastCast ? '#e8edf4' : toast.color, borderRadius: 12, padding: '10px 14px', fontSize: 13, boxShadow: '0 12px 30px rgba(0,0,0,.5)', maxWidth: 'min(560px, calc(100vw - 32px))', lineHeight: 1.45, boxSizing: 'border-box' }}>
+            style={{ position: 'fixed', bottom: 20, left: 0, right: 0, margin: '0 auto', width: 'fit-content', zIndex: 60, display: 'flex', alignItems: 'center', gap: 10, background: '#0b1018f2', border: `1px solid ${toast.color}66`, color: toastCast ? '#eef1f8' : toast.color, borderRadius: 12, padding: '10px 14px', fontSize: 13, boxShadow: '0 12px 30px rgba(0,0,0,.5)', maxWidth: 'min(560px, calc(100vw - 32px))', lineHeight: 1.45, boxSizing: 'border-box' }}>
             {toastCast && <Avatar who={toast.who} cast={cast} size={30} />}
             <span>{toastCast && <strong style={{ color: toastCast.color, fontFamily: DISPLAY, marginRight: 6 }}>{toastCast.name}</strong>}{toast.msg}</span>
           </motion.div>
@@ -1076,7 +1063,7 @@ function Workspace({ session, story, onDebrief, onExit }) {
             style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(2,4,8,.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
             onClick={(e) => { if (e.target === e.currentTarget && !locking) setShowSubmit(false); }}>
             <motion.div initial={{ scale: 0.96, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, y: 10 }} role="dialog" aria-modal="true" aria-labelledby="aip-lock-title"
-              className="aip-scroll" style={{ width: '100%', maxWidth: 640, maxHeight: 'calc(100vh - 32px)', overflowY: 'auto', background: 'linear-gradient(180deg,#0d131d,#080b11)', border: `1px solid ${C.cyan}44`, borderRadius: 18, padding: 22, boxSizing: 'border-box' }}>
+              className="aip-scroll" style={{ width: '100%', maxWidth: 640, maxHeight: 'calc(100vh - 32px)', overflowY: 'auto', background: 'linear-gradient(180deg,#121828,#080b11)', border: `1px solid ${C.cyan}44`, borderRadius: 18, padding: 22, boxSizing: 'border-box' }}>
               <div style={{ fontFamily: MONO, fontSize: 11, color: C.dim, letterSpacing: '.16em', marginBottom: 4 }}>STEP 1 OF 2 · LOCK IN</div>
               <h2 id="aip-lock-title" style={{ margin: '0 0 6px', fontFamily: DISPLAY, fontSize: 21, letterSpacing: '.03em' }}>What was wrong with the AI's code?</h2>
               <p style={{ margin: '0 0 12px', color: C.dim, fontSize: 13, lineHeight: 1.6 }}>
@@ -1087,9 +1074,9 @@ function Workspace({ session, story, onDebrief, onExit }) {
                 style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', background: '#05080d', border: `1px solid ${C.line2}`, borderRadius: 10, padding: '10px 12px', color: C.text, fontFamily: BODY, fontSize: 14, lineHeight: 1.6, outline: 'none' }} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 10, fontSize: 12 }}>
                 <span style={{ color: run && run.allPass ? C.green : C.amber }}>
-                  {run ? (run.allPass ? '✓ Last test run: all visible tests passing.' : '⚠ Last test run still had failures.') : '⚠ You have not run the tests yet.'}
+                  {run ? (run.allPass ? '✓ Last test run: all visible tests passing.' : 'Last test run still had failures.') : 'You have not run the tests yet.'}
                 </span>
-                {traceLeft > 0 && <span style={{ color: C.amber }}>⚠ {traceLeft} Case File question{traceLeft === 1 ? '' : 's'} unanswered.</span>}
+                {traceLeft > 0 && <span style={{ color: C.amber }}>{traceLeft} Case File question{traceLeft === 1 ? '' : 's'} unanswered.</span>}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>
                 <Btn onClick={() => setShowSubmit(false)} disabled={locking}>Keep working</Btn>
@@ -1112,7 +1099,7 @@ function SuggestionCard({ entry, base, onDecide, disabled }) {
   const [open, setOpen] = useState(!s.decision);
   return (
     <div style={{ marginTop: 8, border: `1px solid ${C.line2}`, borderRadius: 10, overflow: 'hidden', minWidth: 0 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 10px', background: '#070b11' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 10px', background: '#0b0f1a' }}>
         <button type="button" className="aip-tab" onClick={() => setOpen((o) => !o)} style={{ background: 'none', border: 'none', color: C.text, fontFamily: MONO, fontSize: 12, cursor: 'pointer', padding: 0 }}>
           {open ? '▾' : '▸'} {baseName(s.fileName)} <span style={{ color: C.green }}>+{added}</span> <span style={{ color: C.red }}>-{removed}</span>
         </button>
@@ -1128,7 +1115,7 @@ function SuggestionCard({ entry, base, onDecide, disabled }) {
       {open && (
         <pre className="aip-scroll" style={{ margin: 0, maxHeight: 280, maxWidth: '100%', overflow: 'auto', background: '#04060a', fontFamily: MONO, fontSize: 11.5, lineHeight: 1.55 }}>
           {diff.map((d, i) => (
-            <div key={i} style={{ padding: '0 10px', whiteSpace: 'pre', width: 'max-content', minWidth: '100%', boxSizing: 'border-box', background: d.t === '+' ? 'rgba(61,220,151,.10)' : d.t === '-' ? 'rgba(255,77,94,.10)' : 'transparent', color: d.t === '+' ? '#9ff0c8' : d.t === '-' ? '#ffadb5' : '#8794a8' }}>
+            <div key={i} style={{ padding: '0 10px', whiteSpace: 'pre', width: 'max-content', minWidth: '100%', boxSizing: 'border-box', background: d.t === '+' ? 'rgba(61,220,151,.10)' : d.t === '-' ? 'rgba(255,77,94,.10)' : 'transparent', color: d.t === '+' ? '#9ff0c8' : d.t === '-' ? '#ffadb5' : '#a3acc2' }}>
               {d.t} {d.s}
             </div>
           ))}
@@ -1196,7 +1183,7 @@ function Debrief({ session, story, data, onSubmitted }) {
             <h1 style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontSize: 'clamp(24px, 4vw, 34px)', fontWeight: 800 }}>Just you. No copilot.</h1>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 10, border: `1px solid ${C.line2}`, background: '#0a0f17' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 10, border: `1px solid ${C.line2}`, background: '#0b0f1a' }}>
               <Avatar who="nova" cast={cast} size={26} dim />
               <span style={{ fontFamily: DISPLAY, fontSize: 11, fontWeight: 700, letterSpacing: '.14em', color: C.red }}>NOVA OFFLINE</span>
             </span>
@@ -1217,7 +1204,7 @@ function Debrief({ session, story, data, onSubmitted }) {
             const len = norm(answers[q.id]).length;
             return (
               <motion.div key={q.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 + i * 0.15 }}
-                style={{ background: '#0a0f17', border: `1px solid ${C.line}`, borderRadius: 14, padding: 16 }}>
+                style={{ background: '#0b0f1a', border: `1px solid ${C.line}`, borderRadius: 14, padding: 16 }}>
                 <label htmlFor={'dq-' + q.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: 10 }}>
                   <Avatar who="priya" cast={cast} size={30} />
                   <span style={{ fontSize: 15, lineHeight: 1.55, color: '#eef1f6' }}><span style={{ fontFamily: MONO, color: C.violet, marginRight: 6 }}>Q{i + 1}</span>{q.q}</span>
@@ -1284,7 +1271,7 @@ function Report({ report, story, onRetry, onMissions, onNext }) {
     <div style={{ minHeight: '100vh', background: C.bg, color: C.text, fontFamily: BODY, padding: '32px 16px', position: 'relative', overflowX: 'hidden' }}>
       <div style={{ position: 'absolute', left: '50%', top: -200, width: 1100, height: 700, marginLeft: -550, background: `radial-gradient(ellipse at 50% 40%, ${color}22, transparent 65%)`, pointerEvents: 'none' }} />
       <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}
-        style={{ position: 'relative', maxWidth: 840, margin: '0 auto', background: 'linear-gradient(180deg,#0d131d,#080b11)', border: `1px solid ${color}55`, borderRadius: 22, padding: 'clamp(16px, 4vw, 30px)', boxShadow: `0 0 50px ${color}22, 0 40px 80px rgba(0,0,0,.6)` }}>
+        style={{ position: 'relative', maxWidth: 840, margin: '0 auto', background: 'linear-gradient(180deg,#121828,#080b11)', border: `1px solid ${color}55`, borderRadius: 22, padding: 'clamp(16px, 4vw, 30px)', boxShadow: `0 0 50px ${color}22, 0 40px 80px rgba(0,0,0,.6)` }}>
 
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <Chip color={color}><span className="aip-blink" style={{ width: 7, height: 7, borderRadius: '50%', background: color }} />{verdict}</Chip>
@@ -1304,7 +1291,7 @@ function Report({ report, story, onRetry, onMissions, onNext }) {
               { l: 'BUGS NAMED', v: `${d.diagnosis.found.length}/${d.diagnosis.found.length + d.diagnosis.missed.length}`, c: scoreColor(d.diagnosis.score) },
               { l: 'XP', v: `+${report.xpAwarded}`, c: C.violet },
             ].map((s) => (
-              <div key={s.l} style={{ background: '#070b11', border: `1px solid ${C.line}`, borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
+              <div key={s.l} style={{ background: '#0b0f1a', border: `1px solid ${C.line}`, borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
                 <div style={{ fontFamily: MONO, fontSize: 20, fontWeight: 700, color: s.c }}>{s.v}</div>
                 <div style={{ fontSize: 10, letterSpacing: '.12em', color: C.dim, marginTop: 2 }}>{s.l}</div>
               </div>
@@ -1320,7 +1307,7 @@ function Report({ report, story, onRetry, onMissions, onNext }) {
         {report.ending && report.ending.next && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: nextAt }}
             style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: `linear-gradient(90deg, ${C.cyan}14, transparent)`, border: `1px solid ${C.cyan}33`, borderRadius: 14, padding: '12px 14px', marginBottom: 18 }}>
-            <span style={{ fontSize: 14, color: '#d6f5ff', fontStyle: 'italic' }}>{report.ending.next}</span>
+            <span style={{ fontSize: 14, color: '#d6f5ff' }}>{report.ending.next}</span>
             {report.nextMissionId ? (
               <Btn kind="primary" onClick={() => onNext(report.nextMissionId)}><Icon d={I.play} size={13} /> Next episode</Btn>
             ) : (
@@ -1360,7 +1347,7 @@ function Report({ report, story, onRetry, onMissions, onNext }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {R.trace.items.map((it, i) => (
                     <div key={it.id} style={{ fontSize: 12.5, lineHeight: 1.5, padding: '8px 10px', borderRadius: 10, background: it.correct ? `${C.green}0a` : `${C.red}08`, border: `1px solid ${it.correct ? C.green + '33' : C.red + '33'}` }}>
-                      <div style={{ color: '#d3dae4' }}><span style={{ fontFamily: MONO, color: C.dim }}>Q{i + 1}</span> {it.q}</div>
+                      <div style={{ color: '#c9d1e2' }}><span style={{ fontFamily: MONO, color: C.dim }}>Q{i + 1}</span> {it.q}</div>
                       <div style={{ color: it.correct ? C.green : '#ffadb5', marginTop: 4 }}>
                         {it.correct ? '✓ ' : '✗ '}{it.chosen === null ? 'Not answered' : it.options[it.chosen]}
                         {!it.correct && <span style={{ color: C.green }}> · Correct: {it.options[it.answer]}</span>}
@@ -1375,7 +1362,7 @@ function Report({ report, story, onRetry, onMissions, onNext }) {
                 <div style={{ fontSize: 13, color: C.violet, fontWeight: 600, marginBottom: 8 }}>Debrief with NOVA offline · {R.debrief.score}/100</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {R.debrief.items.map((it, i) => (
-                    <div key={it.id} style={{ padding: '10px 12px', borderRadius: 10, background: '#070b11', border: `1px solid ${C.line}` }}>
+                    <div key={it.id} style={{ padding: '10px 12px', borderRadius: 10, background: '#0b0f1a', border: `1px solid ${C.line}` }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: '#e3e8ef', marginBottom: 6 }}>
                         <span><span style={{ fontFamily: MONO, color: C.violet }}>Q{i + 1}</span> {it.q}</span>
                         <span style={{ fontFamily: MONO, color: scoreColor(it.score), flexShrink: 0 }}>{it.score}</span>
@@ -1445,7 +1432,7 @@ function Report({ report, story, onRetry, onMissions, onNext }) {
             <strong style={{ color: C.green }}>Certificate ready.</strong> 70+ overall, 80+ correctness, 50+ reasoning, real copilot use and integrity not flagged.
           </div>
         ) : (
-          <div style={{ background: '#0a0f17', border: `1px solid ${C.line}`, borderRadius: 14, padding: '12px 14px', color: C.dim, fontSize: 13, lineHeight: 1.6, marginBottom: 18 }}>
+          <div style={{ background: '#0b0f1a', border: `1px solid ${C.line}`, borderRadius: 14, padding: '12px 14px', color: C.dim, fontSize: 13, lineHeight: 1.6, marginBottom: 18 }}>
             Certificate bar: 70+ overall, 80+ correctness, 50+ reasoning, at least one copilot call and integrity not flagged.
           </div>
         )}
@@ -1467,7 +1454,7 @@ function IssueRow({ iss, found }) {
       <Icon d={found ? I.check : I.cross} size={15} color={found ? C.green : C.red} style={{ marginTop: 2 }} />
       <div style={{ minWidth: 0 }}>
         <span style={{ fontFamily: DISPLAY, fontSize: 10, fontWeight: 700, letterSpacing: '.14em', color: sev, marginRight: 8 }}>{String(iss.severity).toUpperCase()}</span>
-        <span style={{ fontSize: 13, color: '#d3dae4', lineHeight: 1.55 }}>{iss.title}</span>
+        <span style={{ fontSize: 13, color: '#c9d1e2', lineHeight: 1.55 }}>{iss.title}</span>
       </div>
     </div>
   );
@@ -1487,14 +1474,6 @@ export default function AIPilot({ user, setUserData, onPhaseChange }) {
 
   useEffect(() => { if (onPhaseChange) onPhaseChange(phase); }, [phase, onPhaseChange]);
 
-  useEffect(() => {
-    if (document.querySelector('link[data-crb-fonts]')) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = FONT_HREF;
-    link.setAttribute('data-crb-fonts', '1');
-    document.head.appendChild(link);
-  }, []);
 
   const openSession = useCallback((d) => {
     setSession(d);
