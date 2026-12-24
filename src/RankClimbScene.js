@@ -1,10 +1,7 @@
-
 import * as THREE from 'three';
-const TIERS = [
-  { name: 'Bronze', color: '#c98a52', elo: 1000 }, { name: 'Silver', color: '#b8c4d6', elo: 1100 },
-  { name: 'Gold', color: '#f2c14e', elo: 1250 }, { name: 'Platinum', color: '#5fd3c6', elo: 1400 },
-  { name: 'Diamond', color: '#6aa8ff', elo: 1600 }, { name: 'Legend', color: '#c084fc', elo: 1850 },
-];
+import { ELO_TIERS } from './config';
+// Same tiers as the Arena. The climb starts at 1000, the ELO of a new player.
+const TIERS = ELO_TIERS.map(([name, from, color]) => ({ name, color, elo: Math.max(1000, from) }));
 const LINES = ['Next!', 'Walk me through your approach.', 'Hmm. Interesting.', 'Can you optimize that?', 'Any edge cases?', "Fine. You're hired."];
 const STEP = { dx: 1.45, dy: 1.0, dz: -0.7, w: 2.2, d: 2.2, h: 0.5 };
 const HOP = 0.85, REST = 0.45, CELEBRATE = 1.8;
