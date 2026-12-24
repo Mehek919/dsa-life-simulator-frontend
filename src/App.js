@@ -28,15 +28,13 @@ import CodeReviewBattle from './CodeReviewBattle';
 import IncidentResponse from './IncidentResponse';
 const Roadmap = lazy(() => import('./Roadmap').catch(() => ({ default: () => <div>Coming soon</div> })));
 const Login                  = lazy(() => import('./Login'));
+const Legal                  = lazy(() => import('./Login').then((m) => ({ default: m.Legal })));
 const World                  = lazy(() => import('./World'));
 const Profile                = lazy(() => import('./Profile'));
-const Home                   = lazy(() => import('./Home'));
 const Lab                    = lazy(() => import('./Lab'));
 const Hub                    = lazy(() => import('./Hub'));
 const LifeStory              = lazy(() => import('./LifeStory'));
 const Leaderboard            = lazy(() => import('./Leaderboard'));
-const Assessment             = lazy(() => import('./Assessment'));
-const Results                = lazy(() => import('./Results'));
 const Arena                  = lazy(() => import('./Arena'));
 const Office                 = lazy(() => import('./Office'));
 const Onboarding             = lazy(() => import('./Onboarding'));
@@ -428,15 +426,9 @@ const AppShell = () => {
             }
           />
 
-          {/* ── Protected: Home ── */}
-          <Route
-            path="/home"
-            element={
-              <Guard user={user}>
-                <Home user={user} userData={userData} />
-              </Guard>
-            }
-          />
+          {/* ── Public: Terms and Privacy ── */}
+          <Route path="/terms"   element={<Legal page="terms" />} />
+          <Route path="/privacy" element={<Legal page="privacy" />} />
 
           {/* ── Protected: Lab ── */}
           <Route
@@ -511,25 +503,6 @@ const AppShell = () => {
             }
           />
 
-          {/* ── Protected: Assessment ── */}
-          <Route
-            path="/assessment/:topic"
-            element={
-              <Guard user={user}>
-                <Assessment user={user} userData={userData} />
-              </Guard>
-            }
-          />
-
-          {/* ── Protected: Results ── */}
-          <Route
-            path="/results/*"
-            element={
-              <Guard user={user}>
-                <Results user={user} userData={userData} />
-              </Guard>
-            }
-          />
           <Route path="/team-sim" element={<ZoneGuard user={user} userData={userData} name="Team Sim"><TeamSimulation user={user} userData={userData} setUserData={setUserData} /></ZoneGuard>} />
           {/* ── Protected: Arena ── */}
           <Route
@@ -574,7 +547,7 @@ const AppShell = () => {
           <Route path="/submissions" element={<Guard user={user}><SubmissionHistory user={user} userData={userData} /></Guard>} />
           <Route path="/contest"     element={<ZoneGuard user={user} userData={userData} name="Weekly Contest"><WeeklyContest user={user} userData={userData} setUserData={setUserData} /></ZoneGuard>} />
           <Route path="/contest/:contestId" element={<ZoneGuard user={user} userData={userData} name="Weekly Contest"><WeeklyContest user={user} userData={userData} setUserData={setUserData} /></ZoneGuard>} />
-          {/* Assessment Portal — both cases for URL safety */}
+          {/* Company tests. Invite links use /Assessment/<id>, and upper or lower case both work. */}
           <Route path="/Assessment/:assessmentId" element={<Guard user={user}><AssessmentPortal user={user} userData={userData} setUserData={setUserData} /></Guard>} />
           <Route path="/assessment-portal/:assessmentId" element={<Guard user={user}><AssessmentPortal user={user} userData={userData} setUserData={setUserData} /></Guard>} />
           <Route path="/company" element={<Guard user={user}><CompanyDashboard user={user} /></Guard>} />
