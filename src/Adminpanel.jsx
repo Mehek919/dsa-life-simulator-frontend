@@ -22,12 +22,12 @@ export default function AdminPanel({ user }) {
   const [tab, setTab] = useState('stats');
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0a0a14', color: '#e8e8e8', fontFamily: 'Arial, sans-serif', padding: '28px 24px' }}>
+    <div style={{ minHeight: '100vh', background: '#0b0f1a', color: '#eef1f8', fontFamily: 'var(--font-ui)', padding: '28px 24px' }}>
       <div style={{ maxWidth: 1100, margin: '0 auto' }}>
 
         <div style={{ marginBottom: 24 }}>
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 900 }}>Administrator</h1>
-          <p style={{ margin: '6px 0 0', color: '#666', fontSize: 13 }}>
+          <p style={{ margin: '6px 0 0', color: '#a3acc2', fontSize: 13 }}>
             Companies, interview templates, and AI behavior, live editable, no deploy required.
           </p>
         </div>
@@ -36,9 +36,9 @@ export default function AdminPanel({ user }) {
           {TABS.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
               style={{
-                background: tab === t.id ? '#a855f722' : '#0d1117',
-                border: `1px solid ${tab === t.id ? '#a855f766' : '#1e2a3a'}`,
-                borderRadius: 10, color: tab === t.id ? '#a855f7' : '#888',
+                background: tab === t.id ? '#a78bfa22' : '#121828',
+                border: `1px solid ${tab === t.id ? '#a78bfa66' : '#273148'}`,
+                borderRadius: 10, color: tab === t.id ? '#a78bfa' : '#a3acc2',
                 cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '9px 16px',
               }}>
               {t.label}
@@ -68,18 +68,18 @@ function StatsTab({ userId }) {
   }, [userId]);
 
   if (error) return <ErrorBox message={error} />;
-  if (!stats) return <div style={{ color: '#555' }}>Loading...</div>;
+  if (!stats) return <div style={{ color: '#a3acc2' }}>Loading...</div>;
 
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14, marginBottom: 24 }}>
         {[
-          { label: 'Total Users', value: stats.totalUsers, color: '#a855f7' },
-          { label: 'Total Interviews', value: stats.totalInterviews, color: '#00c896' },
+          { label: 'Total Users', value: stats.totalUsers, color: '#a78bfa' },
+          { label: 'Total Interviews', value: stats.totalInterviews, color: '#3ddc97' },
         ].map(s => (
-          <div key={s.label} style={{ background: '#0d1117', border: '1px solid #1e2a3a', borderRadius: 14, padding: 18 }}>
+          <div key={s.label} style={{ background: '#121828', border: '1px solid #273148', borderRadius: 14, padding: 18 }}>
             <div style={{ color: s.color, fontSize: 26, fontWeight: 900 }}>{s.value}</div>
-            <div style={{ color: '#555', fontSize: 11, marginTop: 4 }}>{s.label}</div>
+            <div style={{ color: '#a3acc2', fontSize: 11, marginTop: 4 }}>{s.label}</div>
           </div>
         ))}
       </div>
@@ -95,15 +95,15 @@ function StatsTab({ userId }) {
 function BreakdownCard({ title, data }) {
   const entries = Object.entries(data || {}).sort((a, b) => b[1] - a[1]);
   return (
-    <div style={{ background: '#0d1117', border: '1px solid #1e2a3a', borderRadius: 14, padding: 16 }}>
-      <div style={{ color: '#888', fontSize: 11, fontWeight: 700, marginBottom: 12 }}>{title}</div>
+    <div style={{ background: '#121828', border: '1px solid #273148', borderRadius: 14, padding: 16 }}>
+      <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700, marginBottom: 12 }}>{title}</div>
       {entries.map(([key, count]) => (
         <div key={key} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #14141f' }}>
           <span style={{ color: '#ccc', fontSize: 12 }}>{key}</span>
-          <span style={{ color: '#666', fontSize: 12 }}>{count}</span>
+          <span style={{ color: '#a3acc2', fontSize: 12 }}>{count}</span>
         </div>
       ))}
-      {entries.length === 0 && <div style={{ color: '#333', fontSize: 12 }}>No data yet.</div>}
+      {entries.length === 0 && <div style={{ color: '#a3acc2', fontSize: 12 }}>No data yet.</div>}
     </div>
   );
 }
@@ -125,31 +125,31 @@ function CompaniesTab({ userId }) {
   useEffect(() => { fetchCompanies(); }, [fetchCompanies]);
 
   if (error) return <ErrorBox message={error} />;
-  if (loading) return <div style={{ color: '#555' }}>Loading...</div>;
+  if (loading) return <div style={{ color: '#a3acc2' }}>Loading...</div>;
 
   return (
     <div>
       <button onClick={() => setEditing({ key: '', archetype: '', pressureStyle: 'balanced', promptInstructions: '', warmthTrend: '' })}
-        style={{ background: '#a855f7', border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '10px 18px', marginBottom: 18 }}>
+        style={{ background: '#a78bfa', border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '10px 18px', marginBottom: 18 }}>
         Add Company
       </button>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
         {Object.entries(companies).map(([key, c]) => (
-          <div key={key} style={{ background: '#0d1117', border: `1px solid ${c.isOverridden ? '#a855f766' : '#1e2a3a'}`, borderRadius: 12, padding: 14 }}>
+          <div key={key} style={{ background: '#121828', border: `1px solid ${c.isOverridden ? '#a78bfa66' : '#273148'}`, borderRadius: 12, padding: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
                 <div style={{ color: '#fff', fontSize: 13, fontWeight: 800, textTransform: 'capitalize' }}>{key}</div>
-                <div style={{ color: '#666', fontSize: 11, marginTop: 4 }}>{c.archetype}</div>
+                <div style={{ color: '#a3acc2', fontSize: 11, marginTop: 4 }}>{c.archetype}</div>
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
-                {c.isOverridden && <span style={{ background: '#a855f722', color: '#a855f7', borderRadius: 12, padding: '2px 8px', fontSize: 9, fontWeight: 700 }}>EDITED</span>}
-                {c.isCustom && <span style={{ background: '#00c89622', color: '#00c896', borderRadius: 12, padding: '2px 8px', fontSize: 9, fontWeight: 700 }}>CUSTOM</span>}
+                {c.isOverridden && <span style={{ background: '#a78bfa22', color: '#a78bfa', borderRadius: 12, padding: '2px 8px', fontSize: 9, fontWeight: 700 }}>EDITED</span>}
+                {c.isCustom && <span style={{ background: '#3ddc9722', color: '#3ddc97', borderRadius: 12, padding: '2px 8px', fontSize: 9, fontWeight: 700 }}>CUSTOM</span>}
               </div>
             </div>
-            <div style={{ color: '#555', fontSize: 10, marginTop: 8 }}>Pressure: {c.pressureStyle}</div>
+            <div style={{ color: '#a3acc2', fontSize: 10, marginTop: 8 }}>Pressure: {c.pressureStyle}</div>
             <button onClick={() => setEditing({ key, ...c })}
-              style={{ marginTop: 10, width: '100%', background: 'transparent', border: '1px solid #1e2a3a', borderRadius: 8, color: '#888', cursor: 'pointer', fontSize: 11, padding: '7px 0' }}>
+              style={{ marginTop: 10, width: '100%', background: 'transparent', border: '1px solid #273148', borderRadius: 8, color: '#a3acc2', cursor: 'pointer', fontSize: 11, padding: '7px 0' }}>
               Edit
             </button>
           </div>
@@ -242,11 +242,11 @@ function TemplatesTab({ userId }) {
   useEffect(() => { fetchTemplates(); }, [fetchTemplates]);
 
   if (error) return <ErrorBox message={error} />;
-  if (loading) return <div style={{ color: '#555' }}>Loading...</div>;
+  if (loading) return <div style={{ color: '#a3acc2' }}>Loading...</div>;
 
   return (
     <div>
-      <div style={{ color: '#666', fontSize: 12, marginBottom: 16 }}>
+      <div style={{ color: '#a3acc2', fontSize: 12, marginBottom: 16 }}>
         Editing a template here overrides the hardcoded default for that interview type immediately, for every session.
       </div>
 
@@ -254,13 +254,13 @@ function TemplatesTab({ userId }) {
         {INTERVIEW_TYPES.map(type => {
           const hasOverride = Boolean(overrides[type]);
           return (
-            <div key={type} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#0d1117', border: `1px solid ${hasOverride ? '#a855f766' : '#1e2a3a'}`, borderRadius: 10, padding: '12px 16px' }}>
+            <div key={type} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#121828', border: `1px solid ${hasOverride ? '#a78bfa66' : '#273148'}`, borderRadius: 10, padding: '12px 16px' }}>
               <div>
-                <span style={{ color: '#e8e8e8', fontSize: 13, fontWeight: 700 }}>{type}</span>
-                {hasOverride && <span style={{ marginLeft: 10, background: '#a855f722', color: '#a855f7', borderRadius: 12, padding: '2px 8px', fontSize: 9, fontWeight: 700 }}>CUSTOM PROMPT</span>}
+                <span style={{ color: '#eef1f8', fontSize: 13, fontWeight: 700 }}>{type}</span>
+                {hasOverride && <span style={{ marginLeft: 10, background: '#a78bfa22', color: '#a78bfa', borderRadius: 12, padding: '2px 8px', fontSize: 9, fontWeight: 700 }}>CUSTOM PROMPT</span>}
               </div>
               <button onClick={() => setEditing({ type, systemPrompt: overrides[type]?.systemPrompt || '' })}
-                style={{ background: 'transparent', border: '1px solid #1e2a3a', borderRadius: 8, color: '#888', cursor: 'pointer', fontSize: 11, padding: '6px 14px' }}>
+                style={{ background: 'transparent', border: '1px solid #273148', borderRadius: 8, color: '#a3acc2', cursor: 'pointer', fontSize: 11, padding: '6px 14px' }}>
                 {hasOverride ? 'Edit' : 'Override'}
               </button>
             </div>
@@ -339,10 +339,10 @@ function BehaviorTab({ userId }) {
   };
 
   if (error) return <ErrorBox message={error} />;
-  if (!config) return <div style={{ color: '#555' }}>Loading...</div>;
+  if (!config) return <div style={{ color: '#a3acc2' }}>Loading...</div>;
 
   return (
-    <div style={{ background: '#0d1117', border: '1px solid #1e2a3a', borderRadius: 14, padding: 20, maxWidth: 460 }}>
+    <div style={{ background: '#121828', border: '1px solid #273148', borderRadius: 14, padding: 20, maxWidth: 460 }}>
       <ToggleRow
         label="Variability Engine"
         desc="Each session gets a different behavioral angle, so no two interviews feel identical."
@@ -372,7 +372,7 @@ function BehaviorTab({ userId }) {
       {error && <ErrorText message={error} />}
 
       <button onClick={save} disabled={saving}
-        style={{ marginTop: 16, width: '100%', background: 'linear-gradient(135deg, #a855f7, #a855f7bb)', border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '11px 0', opacity: saving ? 0.6 : 1 }}>
+        style={{ marginTop: 16, width: '100%', background: 'linear-gradient(135deg, #a78bfa, #a78bfabb)', border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '11px 0', opacity: saving ? 0.6 : 1 }}>
         {saving ? 'Saving...' : saved ? 'Saved' : 'Save Changes'}
       </button>
     </div>
@@ -383,13 +383,13 @@ function ToggleRow({ label, desc, value, onChange }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #14141f' }}>
       <div style={{ maxWidth: 300 }}>
-        <div style={{ color: '#e8e8e8', fontSize: 13, fontWeight: 700 }}>{label}</div>
-        <div style={{ color: '#555', fontSize: 11, marginTop: 3 }}>{desc}</div>
+        <div style={{ color: '#eef1f8', fontSize: 13, fontWeight: 700 }}>{label}</div>
+        <div style={{ color: '#a3acc2', fontSize: 11, marginTop: 3 }}>{desc}</div>
       </div>
       <button onClick={() => onChange(!value)}
         style={{
           width: 44, height: 24, borderRadius: 20, border: 'none', cursor: 'pointer',
-          background: value ? '#a855f7' : '#1e2a3a', position: 'relative', flexShrink: 0,
+          background: value ? '#a78bfa' : '#273148', position: 'relative', flexShrink: 0,
         }}>
         <div style={{ width: 18, height: 18, borderRadius: '50%', background: '#fff', position: 'absolute', top: 3, left: value ? 23 : 3, transition: 'left 0.2s' }} />
       </button>
@@ -437,10 +437,10 @@ function PlatformTab({ userId }) {
   };
 
   if (error) return <ErrorBox message={error} />;
-  if (!config) return <div style={{ color: '#555' }}>Loading...</div>;
+  if (!config) return <div style={{ color: '#a3acc2' }}>Loading...</div>;
 
   return (
-    <div style={{ background: '#0d1117', border: '1px solid #1e2a3a', borderRadius: 14, padding: 20, maxWidth: 620 }}>
+    <div style={{ background: '#121828', border: '1px solid #273148', borderRadius: 14, padding: 20, maxWidth: 620 }}>
 
       <ToggleRow
         label="Maintenance Mode"
@@ -479,16 +479,16 @@ function PlatformTab({ userId }) {
       <TextArea value={config.platformAnnouncement} onChange={v => setConfig({ ...config, platformAnnouncement: v })} rows={2} />
 
       <div style={{ marginTop: 18 }}>
-        <div style={{ color: '#666', fontSize: 11, fontWeight: 700, marginBottom: 8 }}>Enabled Interview Types</div>
+        <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700, marginBottom: 8 }}>Enabled Interview Types</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {INTERVIEW_TYPES.map(type => {
             const on = (config.enabledInterviewTypes || []).includes(type);
             return (
               <button key={type} onClick={() => toggleType(type)}
                 style={{
-                  background: on ? '#a855f722' : '#060910',
-                  border: `1px solid ${on ? '#a855f766' : '#1e2a3a'}`,
-                  borderRadius: 20, color: on ? '#a855f7' : '#555',
+                  background: on ? '#a78bfa22' : '#0b0f1a',
+                  border: `1px solid ${on ? '#a78bfa66' : '#273148'}`,
+                  borderRadius: 20, color: on ? '#a78bfa' : '#a3acc2',
                   cursor: 'pointer', fontSize: 11, padding: '5px 12px',
                 }}>
                 {type}
@@ -499,16 +499,16 @@ function PlatformTab({ userId }) {
       </div>
 
       <div style={{ marginTop: 18 }}>
-        <div style={{ color: '#666', fontSize: 11, fontWeight: 700, marginBottom: 8 }}>Enabled Districts</div>
+        <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700, marginBottom: 8 }}>Enabled Districts</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {[1, 2, 3, 4, 5, 6, 7].map(d => {
             const on = (config.enabledDistricts || []).includes(d);
             return (
               <button key={d} onClick={() => toggleDistrict(d)}
                 style={{
-                  background: on ? '#a855f722' : '#060910',
-                  border: `1px solid ${on ? '#a855f766' : '#1e2a3a'}`,
-                  borderRadius: 20, color: on ? '#a855f7' : '#555',
+                  background: on ? '#a78bfa22' : '#0b0f1a',
+                  border: `1px solid ${on ? '#a78bfa66' : '#273148'}`,
+                  borderRadius: 20, color: on ? '#a78bfa' : '#a3acc2',
                   cursor: 'pointer', fontSize: 11, padding: '5px 12px', width: 32,
                 }}>
                 {d}
@@ -521,30 +521,30 @@ function PlatformTab({ userId }) {
       {error && <ErrorText message={error} />}
 
       <button onClick={save} disabled={saving}
-        style={{ marginTop: 20, width: '100%', background: 'linear-gradient(135deg, #a855f7, #a855f7bb)', border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '11px 0', opacity: saving ? 0.6 : 1 }}>
+        style={{ marginTop: 20, width: '100%', background: 'linear-gradient(135deg, #a78bfa, #a78bfabb)', border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '11px 0', opacity: saving ? 0.6 : 1 }}>
         {saving ? 'Saving...' : saved ? 'Saved' : 'Save Changes'}
       </button>
     </div>
   );
 }
 
-const inputStyle = { width: '100%', boxSizing: 'border-box', background: '#060910', border: '1px solid #1e2a3a', borderRadius: 8, color: '#e8e8e8', fontSize: 13, padding: '9px 10px', margin: '6px 0 14px' };
+const inputStyle = { width: '100%', boxSizing: 'border-box', background: '#0b0f1a', border: '1px solid #273148', borderRadius: 8, color: '#eef1f8', fontSize: 13, padding: '9px 10px', margin: '6px 0 14px' };
 
 function FieldLabel({ children }) {
-  return <label style={{ display: 'block', color: '#666', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>{children}</label>;
+  return <label style={{ display: 'block', color: '#a3acc2', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>{children}</label>;
 }
 function TextInput({ value, onChange, placeholder, disabled }) {
   return <input value={value} disabled={disabled} onChange={e => onChange(e.target.value)} placeholder={placeholder} style={{ ...inputStyle, opacity: disabled ? 0.5 : 1 }} />;
 }
 function TextArea({ value, onChange, rows = 6 }) {
   return <textarea value={value} onChange={e => onChange(e.target.value)} rows={rows}
-    style={{ ...inputStyle, resize: 'vertical', fontFamily: 'monospace', lineHeight: 1.6 }} />;
+    style={{ ...inputStyle, resize: 'vertical', fontFamily: 'var(--font-mono)', lineHeight: 1.6 }} />;
 }
 function ErrorText({ message }) {
   return <div style={{ color: '#ff6b6b', fontSize: 12, margin: '8px 0' }}>{message}</div>;
 }
 function ErrorBox({ message }) {
-  return <div style={{ color: '#ff6b6b', background: '#ff4d4d11', border: '1px solid #ff4d4d33', borderRadius: 10, padding: '10px 14px', fontSize: 13 }}>{message}</div>;
+  return <div style={{ color: '#ff6b6b', background: '#ff6b6b11', border: '1px solid #ff6b6b33', borderRadius: 10, padding: '10px 14px', fontSize: 13 }}>{message}</div>;
 }
 
 function ModalShell({ children, title, onClose, wide }) {
@@ -556,7 +556,7 @@ function ModalShell({ children, title, onClose, wide }) {
       <motion.div
         initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
         onClick={e => e.stopPropagation()}
-        style={{ background: '#0d1117', border: '1px solid #1e2a3a', borderRadius: 16, padding: 24, width: wide ? 560 : 420, maxWidth: '92vw', maxHeight: '85vh', overflowY: 'auto' }}>
+        style={{ background: '#121828', border: '1px solid #273148', borderRadius: 16, padding: 24, width: wide ? 560 : 420, maxWidth: '92vw', maxHeight: '85vh', overflowY: 'auto' }}>
         <div style={{ color: '#fff', fontSize: 15, fontWeight: 800, marginBottom: 16 }}>{title}</div>
         {children}
       </motion.div>
@@ -566,8 +566,8 @@ function ModalShell({ children, title, onClose, wide }) {
 function ModalActions({ onCancel, onSave, saving }) {
   return (
     <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-      <button onClick={onCancel} style={{ flex: 1, background: '#1e2a3a', border: 'none', borderRadius: 10, color: '#888', cursor: 'pointer', fontSize: 13, padding: '11px 0' }}>Cancel</button>
-      <button onClick={onSave} disabled={saving} style={{ flex: 1, background: 'linear-gradient(135deg, #a855f7, #a855f7bb)', border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '11px 0', opacity: saving ? 0.6 : 1 }}>
+      <button onClick={onCancel} style={{ flex: 1, background: '#273148', border: 'none', borderRadius: 10, color: '#a3acc2', cursor: 'pointer', fontSize: 13, padding: '11px 0' }}>Cancel</button>
+      <button onClick={onSave} disabled={saving} style={{ flex: 1, background: 'linear-gradient(135deg, #a78bfa, #a78bfabb)', border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '11px 0', opacity: saving ? 0.6 : 1 }}>
         {saving ? 'Saving...' : 'Save'}
       </button>
     </div>
