@@ -6,6 +6,12 @@ module.exports = {
   darkMode: 'class',
   theme: {
     extend: {
+      // Same tokens as :root in src/index.css, so utility classes match the rest of the app
+      fontFamily: { sans: ['Figtree', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] },
+      colors: {
+        gray: { 300: '#c9d1e2', 400: '#a3acc2', 500: '#a3acc2', 600: '#a3acc2', 700: '#35425f', 800: '#273148', 900: '#121828', 950: '#0b0f1a' },
+        cyan: { 400: '#35c4e6', 500: '#35c4e6' },
+      },
       keyframes: {
         fadeSlideIn: {
           '0%':   { opacity: '0', transform: 'translateY(16px)' },
@@ -34,4 +40,3 @@ module.exports = {
   },
   plugins: [],
 };
-
