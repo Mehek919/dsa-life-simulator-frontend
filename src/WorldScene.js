@@ -364,24 +364,35 @@ export default function mountWorldScene(container, opts) {
   // ── HTML labels over buildings ──
   const labels = all.map((b) => {
     const el = document.createElement('button'); el.type = 'button'; el.className = `ws-label${b.id === 'odyssey' ? ' gate' : ''}`;
-    el.innerHTML = `<b></b><small></small>`;
-    el.querySelector('b').textContent = b.label; el.querySelector('small').textContent = b.sub || '';
+    el.innerHTML = '<b></b>'; el.querySelector('b').textContent = b.label;
     el.addEventListener('click', (e) => { e.stopPropagation(); walkTo(b.id); });
     layer.appendChild(el); return { b, el };
   });
   const tmp = new THREE.Vector3();
+  // Names never overlap: the gate, the door you stand at and the nearest buildings are
+  // placed first, and any name that would cover another one is hidden until there is room.
+  // Every building keeps its round icon, so nothing becomes impossible to find.
   const drawLabels = (w, h) => {
-    labels.forEach(({ b, el }) => {
+    const maxLabels = portrait ? 4 : 8, placed = [[0, 0, portrait ? w : 460, 74], [w - 180, 0, w, 130]]; // the player bar and quest button
+    const reserved = placed.length;
+    const spots = labels.map((l) => {
+      const { b, el } = l;
       tmp.copy(b.pos); tmp.y = b.h + (b.id === 'odyssey' ? 0.6 : 2.6);
       const d = tmp.distanceTo(cam.position);
       tmp.project(cam);
-      const sy = ((1 - tmp.y) / 2) * h, sx = ((tmp.x + 1) / 2) * w;
-      const show = tmp.z < 1 && d < 75 && sx > 50 && sx < w - 50 && sy > (portrait ? 128 : 84) && sy < h - 40;
-      el.style.display = show ? '' : 'none';
-      if (!show) return;
+      const sx = ((tmp.x + 1) / 2) * w, sy = ((1 - tmp.y) / 2) * h;
+      if (!l.w || l.text !== el.textContent) { el.style.display = ''; l.w = el.offsetWidth; l.h = el.offsetHeight; l.text = el.textContent; }
+      const seen = tmp.z < 1 && d < 75 && sx > l.w / 2 + 8 && sx < w - l.w / 2 - 8 && sy > (portrait ? 120 : 66) + l.h && sy < h - 90;
+      // a small bonus for names already on screen stops flicker while walking
+      return { l, sx, sy, seen, rank: nearId === b.id ? -2 : b.id === 'odyssey' ? -1 : d - (l.on ? 3 : 0) };
+    }).sort((p, q) => p.rank - q.rank);
+    spots.forEach(({ l, sx, sy, seen }) => {
+      const { b, el } = l, box = [sx - l.w / 2 - 6, sy - l.h - 4, sx + l.w / 2 + 6, sy + 4];
+      l.on = seen && placed.length < maxLabels + reserved && !placed.some((r) => box[0] < r[2] && box[2] > r[0] && box[1] < r[3] && box[3] > r[1]);
+      el.style.display = l.on ? '' : 'none';
+      if (!l.on) return;
+      placed.push(box);
       el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
-      el.style.opacity = String(Math.max(0.35, Math.min(1, 1.4 - d / 50)));
-      el.style.zIndex = String(1000 - Math.round(d));
       el.classList.toggle('locked', !!b.locked);
       el.classList.toggle('near', nearId === b.id);
     });
@@ -568,7 +579,7 @@ export default function mountWorldScene(container, opts) {
       motes.forEach((m) => m.material.color.copy(gateColor));
     },
     setGateLabel(text, sub) {
-      const g = labels[0]; g.el.querySelector('b').textContent = text; g.el.querySelector('small').textContent = sub || '';
+      const g = labels[0]; g.el.querySelector('b').textContent = text; g.el.title = sub || '';
     },
     walkTo,
     destroy() {
