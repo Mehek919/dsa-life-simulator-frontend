@@ -4,7 +4,7 @@ import { celebrate, pulseZone } from './components/GameFeel';
 import { useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import axios from 'axios';
-import API_BASE, { ELO_TIERS, eloTierIndex } from './config';
+import API_BASE, { ELO_TIERS, eloTierIndex, publicName } from './config';
 import { tracedFetch } from './usePerformance';
 import './Arena.css';
 
@@ -311,7 +311,7 @@ export default function Arena({ user, userData, setUserData }) {
   function joinQueue() {
     if (!socketRef.current) return;
     setPhase(PHASE.WAITING);
-    queueRef.current = { userId: user.uid, displayName: user.displayName, photoURL: user.photoURL, elo, topic };
+    queueRef.current = { userId: user.uid, displayName: publicName(user.displayName), photoURL: user.photoURL, elo, topic };
     if (socketRef.current.connected) socketRef.current.emit('arena:join_queue', queueRef.current); // otherwise it is sent on connect
   }
   function leaveQueue() {
