@@ -124,11 +124,8 @@ export default function ProblemSolver({ user, userData, setUserData, mode = "ody
   };
 
   const goBack = () => {
-    if (problemId?.startsWith('roadmap-')) {
-      navigate('/roadmap');
-    } else {
-      navigate('/odyssey');
-    }
+    if (!window.confirm('Leave this problem? Your current code will be lost.')) return;
+    navigate(mode === 'roadmap' ? '/roadmap' : '/game');
   };
 
   if (loading) {
@@ -180,7 +177,7 @@ export default function ProblemSolver({ user, userData, setUserData, mode = "ody
         </div>
 
         <div style={{ color: '#a3acc2', fontSize: 12, maxWidth: 520 }}>
-          Open DevTools → Console. This updated file now prints the exact backend status and response.
+          Please go back and open it again. If it keeps failing, tell us with the Feedback button.
         </div>
 
         <BackButton />
@@ -193,6 +190,7 @@ export default function ProblemSolver({ user, userData, setUserData, mode = "ody
       problem={problem}
       user={user}
       onSubmit={handleSubmit}
+      onBack={goBack}
       defaultLanguage="python3"
     />
   );
