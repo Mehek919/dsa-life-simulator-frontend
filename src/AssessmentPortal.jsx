@@ -58,15 +58,15 @@ function AssessmentTimer({ totalSeconds, onExpire }) {
   }, [remaining, onExpire]);
   const pct   = (remaining / totalSeconds) * 100;
   const isLow = remaining < 300;
-  const color = isLow ? '#ff4d4d' : remaining < 900 ? '#f5c542' : '#00c896';
+  const color = isLow ? '#ff6b6b' : remaining < 900 ? '#f2c14e' : '#3ddc97';
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#0d1117', border: `1px solid ${color}44`, borderRadius: 10, padding: '8px 16px', boxShadow: isLow ? `0 0 16px ${color}33` : 'none' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#121828', border: `1px solid ${color}44`, borderRadius: 10, padding: '8px 16px', boxShadow: isLow ? `0 0 16px ${color}33` : 'none' }}>
       <span style={{ fontSize: 14 }}>⏱</span>
       <div>
-        <motion.div animate={isLow ? { scale: [1, 1.05, 1] } : {}} transition={{ duration: 1, repeat: Infinity }} style={{ color, fontSize: 20, fontWeight: 900, fontFamily: 'monospace' }}>
+        <motion.div animate={isLow ? { scale: [1, 1.05, 1] } : {}} transition={{ duration: 1, repeat: Infinity }} style={{ color, fontSize: 20, fontWeight: 900, fontFamily: 'var(--font-mono)' }}>
           {formatTime(remaining)}
         </motion.div>
-        <div style={{ width: 80, height: 3, background: '#1e2a3a', borderRadius: 2, marginTop: 2 }}>
+        <div style={{ width: 80, height: 3, background: '#273148', borderRadius: 2, marginTop: 2 }}>
           <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: 2, transition: 'width 1s linear' }} />
         </div>
       </div>
@@ -76,35 +76,35 @@ function AssessmentTimer({ totalSeconds, onExpire }) {
 
 function ViolationBanner({ violation, onDismiss }) {
   useEffect(() => { const t = setTimeout(onDismiss, 4000); return () => clearTimeout(t); }, [violation, onDismiss]);
-  const messages = { tab_switch: '⚠️ Tab switch detected — logged.', copy: '⚠️ Copy detected — proctored.', paste: '⚠️ Paste detected — proctored.', right_click: '⚠️ Right click blocked — proctored.', devtools_attempt: '⚠️ DevTools attempt blocked — proctored.' };
+  const messages = { tab_switch: 'Tab switch detected — logged.', copy: 'Copy detected — proctored.', paste: 'Paste detected — proctored.', right_click: 'Right click blocked — proctored.', devtools_attempt: 'DevTools attempt blocked — proctored.' };
   return (
     <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
-      style={{ position: 'fixed', top: 70, left: '50%', transform: 'translateX(-50%)', zIndex: 9999, background: '#ff4d4d22', border: '1px solid #ff4d4d66', borderRadius: 10, padding: '10px 20px', color: '#ff6b6b', fontWeight: 700 }}>
-      {messages[violation?.type] || '⚠️ Activity detected and logged.'}
+      style={{ position: 'fixed', top: 70, left: '50%', transform: 'translateX(-50%)', zIndex: 9999, background: '#ff6b6b22', border: '1px solid #ff6b6b66', borderRadius: 10, padding: '10px 20px', color: '#ff6b6b', fontWeight: 700 }}>
+      {messages[violation?.type] || 'Activity detected and logged.'}
     </motion.div>
   );
 }
 
 function ProblemNav({ problems, current, solved, scores, onSelect }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '12px', width: 220, flexShrink: 0, borderRight: '1px solid #1e2a3a', background: '#060910', overflowY: 'auto' }}>
-      <div style={{ color: '#555', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '12px', width: 220, flexShrink: 0, borderRight: '1px solid #273148', background: '#0b0f1a', overflowY: 'auto' }}>
+      <div style={{ color: '#a3acc2', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
         Problems ({solved.length}/{problems.length} solved)
       </div>
       {problems.map((p, i) => {
         const isSolved  = solved.includes(p.id);
         const isCurrent = i === current;
-        const diffColor = { Easy: '#00c896', Medium: '#f5c542', Hard: '#ff4d4d' }[p.difficulty] || '#888';
+        const diffColor = { Easy: '#3ddc97', Medium: '#f2c14e', Hard: '#ff6b6b' }[p.difficulty] || '#888';
         return (
-          <button key={p.id} onClick={() => onSelect(i)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: isCurrent ? '#1a73e811' : isSolved ? '#00c89608' : 'transparent', border: 'none', borderRadius: 8, cursor: 'pointer', textAlign: 'left' }}>
-            <div style={{ width: 22, height: 22, borderRadius: '50%', flexShrink: 0, background: isSolved ? '#00c89622' : '#1e2a3a', border: `1px solid ${isSolved ? '#00c89644' : '#333'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 }}>
+          <button key={p.id} onClick={() => onSelect(i)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: isCurrent ? '#35c4e611' : isSolved ? '#3ddc9708' : 'transparent', border: 'none', borderRadius: 8, cursor: 'pointer', textAlign: 'left' }}>
+            <div style={{ width: 22, height: 22, borderRadius: '50%', flexShrink: 0, background: isSolved ? '#3ddc9722' : '#273148', border: `1px solid ${isSolved ? '#3ddc9744' : '#333'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 }}>
               {isSolved ? '✓' : i + 1}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12, fontWeight: isCurrent ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: isCurrent ? '#e8e8e8' : '#c8c8c8' }}>{p.title}</div>
+              <div style={{ fontSize: 12, fontWeight: isCurrent ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: isCurrent ? '#eef1f8' : '#c9d1e2' }}>{p.title}</div>
               <div style={{ display: 'flex', gap: 6, marginTop: 2, alignItems: 'center' }}>
                 <span style={{ color: diffColor, fontSize: 9, fontWeight: 700 }}>{p.difficulty}</span>
-                {isSolved && scores[p.id] && <span style={{ color: '#00c896', fontSize: 9 }}>+{scores[p.id]}</span>}
+                {isSolved && scores[p.id] && <span style={{ color: '#3ddc97', fontSize: 9 }}>+{scores[p.id]}</span>}
               </div>
             </div>
           </button>
@@ -117,20 +117,20 @@ function ProblemNav({ problems, current, solved, scores, onSelect }) {
 function AssessmentIntro({ assessment, onStart }) {
   const [agreed, setAgreed] = useState(false);
   return (
-    <div style={{ minHeight: '100vh', background: '#0a0a14', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: 'Arial, sans-serif' }}>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ background: '#0d1117', border: '1px solid #1a73e844', borderRadius: 20, padding: '36px', maxWidth: 560, width: '100%', position: 'relative' }}>
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'linear-gradient(90deg, transparent, #1a73e8, transparent)' }} />
+    <div style={{ minHeight: '100vh', background: '#0b0f1a', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: 'var(--font-ui)' }}>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ background: '#121828', border: '1px solid #35c4e644', borderRadius: 20, padding: '36px', maxWidth: 560, width: '100%', position: 'relative' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'linear-gradient(90deg, transparent, #35c4e6, transparent)' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-          <div style={{ width: 48, height: 48, borderRadius: 12, background: '#1a73e822', border: '1px solid #1a73e844', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}>
+          <div style={{ width: 48, height: 48, borderRadius: 12, background: '#35c4e622', border: '1px solid #35c4e644', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}>
             {assessment.companyLogo || '🏢'}
           </div>
           <div>
-            <div style={{ color: '#1a73e8', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Technical Assessment</div>
-            <div style={{ color: '#e8e8e8', fontSize: 18, fontWeight: 800 }}>{assessment.companyName || 'Company'}</div>
+            <div style={{ color: '#35c4e6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Technical Assessment</div>
+            <div style={{ color: '#eef1f8', fontSize: 18, fontWeight: 800 }}>{assessment.companyName || 'Company'}</div>
           </div>
         </div>
-        <h2 style={{ margin: '0 0 8px', color: '#e8e8e8', fontSize: 20, fontWeight: 700 }}>{assessment.title}</h2>
-        <p style={{ margin: '0 0 24px', color: '#666', fontSize: 14, lineHeight: 1.6 }}>{assessment.description || 'Complete all problems within the time limit.'}</p>
+        <h2 style={{ margin: '0 0 8px', color: '#eef1f8', fontSize: 20, fontWeight: 700 }}>{assessment.title}</h2>
+        <p style={{ margin: '0 0 24px', color: '#a3acc2', fontSize: 14, lineHeight: 1.6 }}>{assessment.description || 'Complete all problems within the time limit.'}</p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 24 }}>
           {[
             { icon: '⏱', label: 'Duration',  value: `${assessment.durationMinutes || 60} minutes` },
@@ -138,15 +138,15 @@ function AssessmentIntro({ assessment, onStart }) {
             { icon: '💻', label: 'Languages', value: assessment.allowedLanguages?.join(', ') || 'All' },
             { icon: '🔒', label: 'Proctored', value: assessment.proctored ? 'Yes — webcam + activity' : 'No' },
           ].map(d => (
-            <div key={d.label} style={{ background: '#060910', border: '1px solid #1e2a3a', borderRadius: 10, padding: '10px 14px' }}>
-              <div style={{ color: '#555', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>{d.icon} {d.label}</div>
-              <div style={{ color: '#c8c8c8', fontSize: 13, fontWeight: 600 }}>{d.value}</div>
+            <div key={d.label} style={{ background: '#0b0f1a', border: '1px solid #273148', borderRadius: 10, padding: '10px 14px' }}>
+              <div style={{ color: '#a3acc2', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>{d.icon} {d.label}</div>
+              <div style={{ color: '#c9d1e2', fontSize: 13, fontWeight: 600 }}>{d.value}</div>
             </div>
           ))}
         </div>
-        <div style={{ background: '#ff4d4d0a', border: '1px solid #ff4d4d22', borderRadius: 10, padding: '14px 16px', marginBottom: 24 }}>
-          <div style={{ color: '#ff6b6b', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>⚠️ Rules</div>
-          <ul style={{ margin: 0, padding: '0 0 0 16px', color: '#888', fontSize: 12, lineHeight: 1.8 }}>
+        <div style={{ background: '#ff6b6b0a', border: '1px solid #ff6b6b22', borderRadius: 10, padding: '14px 16px', marginBottom: 24 }}>
+          <div style={{ color: '#ff6b6b', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>Rules</div>
+          <ul style={{ margin: 0, padding: '0 0 0 16px', color: '#a3acc2', fontSize: 12, lineHeight: 1.8 }}>
             <li>Webcam will be active — ensure face is visible throughout</li>
             <li>Do not switch tabs or open other applications</li>
             <li>Do not copy-paste from external sources</li>
@@ -154,13 +154,13 @@ function AssessmentIntro({ assessment, onStart }) {
             <li>Once started, the timer cannot be paused</li>
           </ul>
         </div>
-        <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 24, cursor: 'pointer', color: '#888', fontSize: 13, lineHeight: 1.5 }}>
+        <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 24, cursor: 'pointer', color: '#a3acc2', fontSize: 13, lineHeight: 1.5 }}>
           <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ marginTop: 2, flexShrink: 0, cursor: 'pointer' }} />
           I agree to the assessment rules including webcam monitoring. My activity will be logged and shared with {assessment.companyName || 'the company'}.
         </label>
         <motion.button whileHover={{ scale: agreed ? 1.02 : 1 }} whileTap={{ scale: agreed ? 0.98 : 1 }} onClick={() => agreed && onStart()}
-          style={{ width: '100%', background: agreed ? 'linear-gradient(135deg, #1a73e8, #0d47a1)' : '#1e2a3a', border: 'none', borderRadius: 12, color: agreed ? '#fff' : '#444', cursor: agreed ? 'pointer' : 'not-allowed', padding: '12px 16px', fontWeight: 800 }}>
-          {agreed ? '🚀 Start Assessment' : 'Please agree to the rules first'}
+          style={{ width: '100%', background: agreed ? 'linear-gradient(135deg, #35c4e6, #0d47a1)' : '#273148', border: 'none', borderRadius: 12, color: agreed ? '#fff' : '#a3acc2', cursor: agreed ? 'pointer' : 'not-allowed', padding: '12px 16px', fontWeight: 800 }}>
+          {agreed ? 'Start Assessment' : 'Please agree to the rules first'}
         </motion.button>
       </motion.div>
     </div>
@@ -174,41 +174,41 @@ function AssessmentComplete({ assessment, solved, scores, totalTime, violations 
   const pct        = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
   const timeUsed   = (assessment.durationMinutes * 60) - totalTime;
   return (
-    <div style={{ minHeight: '100vh', background: '#0a0a14', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: 'Arial, sans-serif', color: '#e8e8e8' }}>
-      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} style={{ background: '#0d1117', border: '1px solid #00c89644', borderRadius: 20, padding: '40px', maxWidth: 480, width: '100%' }}>
+    <div style={{ minHeight: '100vh', background: '#0b0f1a', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: 'var(--font-ui)', color: '#eef1f8' }}>
+      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} style={{ background: '#121828', border: '1px solid #3ddc9744', borderRadius: 20, padding: '40px', maxWidth: 480, width: '100%' }}>
         <div style={{ fontSize: 56, marginBottom: 16 }}>{pct >= 70 ? '🎉' : pct >= 40 ? '💪' : '📝'}</div>
         <h2 style={{ margin: '0 0 6px', fontSize: 24, fontWeight: 900 }}>Assessment Complete!</h2>
-        <p style={{ color: '#666', margin: '0 0 28px', fontSize: 14 }}>Your results have been submitted to {assessment.companyName || 'the company'}.</p>
+        <p style={{ color: '#a3acc2', margin: '0 0 28px', fontSize: 14 }}>Your results have been submitted to {assessment.companyName || 'the company'}.</p>
         <div style={{ marginBottom: 28, position: 'relative', display: 'inline-block' }}>
           <svg width={120} height={120} style={{ transform: 'rotate(-90deg)' }}>
-            <circle cx={60} cy={60} r={50} fill="none" stroke="#1e2a3a" strokeWidth={8} />
-            <motion.circle cx={60} cy={60} r={50} fill="none" stroke={pct >= 70 ? '#00c896' : pct >= 40 ? '#f5c542' : '#ff4d4d'} strokeWidth={8} strokeLinecap="round" strokeDasharray={314} initial={{ strokeDashoffset: 314 }} animate={{ strokeDashoffset: 314 - (pct / 100) * 314 }} transition={{ duration: 0.8 }} />
+            <circle cx={60} cy={60} r={50} fill="none" stroke="#273148" strokeWidth={8} />
+            <motion.circle cx={60} cy={60} r={50} fill="none" stroke={pct >= 70 ? '#3ddc97' : pct >= 40 ? '#f2c14e' : '#ff6b6b'} strokeWidth={8} strokeLinecap="round" strokeDasharray={314} initial={{ strokeDashoffset: 314 }} animate={{ strokeDashoffset: 314 - (pct / 100) * 314 }} transition={{ duration: 0.8 }} />
           </svg>
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ color: '#e8e8e8', fontSize: 22, fontWeight: 900 }}>{pct}%</div>
-            <div style={{ color: '#555', fontSize: 10 }}>Score</div>
+            <div style={{ color: '#eef1f8', fontSize: 22, fontWeight: 900 }}>{pct}%</div>
+            <div style={{ color: '#a3acc2', fontSize: 10 }}>Score</div>
           </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 24 }}>
           {[
-            { label: 'Problems Solved', value: `${solved.length}/${assessment.problems?.length || 0}`, color: '#00c896' },
-            { label: 'Total Score',     value: `${totalScore}/${maxScore}`,                            color: '#a855f7' },
-            { label: 'Time Used',       value: formatTime(timeUsed),                                   color: '#1a73e8' },
+            { label: 'Problems Solved', value: `${solved.length}/${assessment.problems?.length || 0}`, color: '#3ddc97' },
+            { label: 'Total Score',     value: `${totalScore}/${maxScore}`,                            color: '#a78bfa' },
+            { label: 'Time Used',       value: formatTime(timeUsed),                                   color: '#35c4e6' },
           ].map(s => (
-            <div key={s.label} style={{ background: '#060910', border: '1px solid #1e2a3a', borderRadius: 10, padding: '10px 8px' }}>
+            <div key={s.label} style={{ background: '#0b0f1a', border: '1px solid #273148', borderRadius: 10, padding: '10px 8px' }}>
               <div style={{ color: s.color, fontSize: 16, fontWeight: 900 }}>{s.value}</div>
-              <div style={{ color: '#444', fontSize: 9, marginTop: 2 }}>{s.label}</div>
+              <div style={{ color: '#a3acc2', fontSize: 9, marginTop: 2 }}>{s.label}</div>
             </div>
           ))}
         </div>
         {violations?.length > 0 && (
-          <div style={{ background: '#ff4d4d0a', border: '1px solid #ff4d4d22', borderRadius: 10, padding: '10px 14px', marginBottom: 20, textAlign: 'left' }}>
-            <div style={{ color: '#ff6b6b', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>⚠️ {violations.length} activity flag{violations.length !== 1 ? 's' : ''} recorded</div>
-            <div style={{ color: '#666', fontSize: 11 }}>Included in your submission report.</div>
+          <div style={{ background: '#ff6b6b0a', border: '1px solid #ff6b6b22', borderRadius: 10, padding: '10px 14px', marginBottom: 20, textAlign: 'left' }}>
+            <div style={{ color: '#ff6b6b', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>{violations.length} activity flag{violations.length !== 1 ? 's' : ''} recorded</div>
+            <div style={{ color: '#a3acc2', fontSize: 11 }}>Included in your submission report.</div>
           </div>
         )}
-        <p style={{ color: '#555', fontSize: 13, margin: '0 0 24px' }}>The hiring team will review your submission within 3-5 business days.</p>
-        <button onClick={() => navigate('/world')} style={{ width: '100%', background: 'linear-gradient(135deg, #1a73e8, #0d47a1)', border: 'none', borderRadius: 12, color: '#fff', cursor: 'pointer', padding: '12px 16px', fontWeight: 800 }}>
+        <p style={{ color: '#a3acc2', fontSize: 13, margin: '0 0 24px' }}>The hiring team will review your submission within 3-5 business days.</p>
+        <button onClick={() => navigate('/world')} style={{ width: '100%', background: 'linear-gradient(135deg, #35c4e6, #0d47a1)', border: 'none', borderRadius: 12, color: '#fff', cursor: 'pointer', padding: '12px 16px', fontWeight: 800 }}>
           Back to World →
         </button>
       </motion.div>
@@ -273,11 +273,11 @@ export default function AssessmentPortal({ user, userData, setUserData }) {
       if (allPassed) {
         setSolved(prev => [...new Set([...prev, problem.id])]);
         setScores(prev => ({ ...prev, [problem.id]: score }));
-        showToast(`✅ Correct! +${score} points`);
+        showToast(`Correct! +${score} points`);
         const next = assessment.problems.findIndex((p, i) => i > currentIdx && !solved.includes(p.id));
         if (next !== -1) setTimeout(() => setCurrentIdx(next), 1000);
       } else {
-        showToast(`❌ ${passed}/${total} tests — keep trying`, 'error');
+        showToast(`${passed}/${total} tests — keep trying`, 'error');
       }
       return { passed: allPassed, passedCount: passed, total, xp: 0, credits: 0 };
     } catch {
@@ -304,9 +304,9 @@ export default function AssessmentPortal({ user, userData, setUserData }) {
   }, []);
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', background: '#0a0a14', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, fontFamily: 'Arial, sans-serif' }}>
-      <motion.div animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }} style={{ width: 36, height: 36, border: '3px solid #1e2a3a', borderTop: '3px solid #1a73e8', borderRadius: '50%' }} />
-      <div style={{ color: '#555', fontSize: 13 }}>Loading assessment...</div>
+    <div style={{ minHeight: '100vh', background: '#0b0f1a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, fontFamily: 'var(--font-ui)' }}>
+      <motion.div animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }} style={{ width: 36, height: 36, border: '3px solid #273148', borderTop: '3px solid #35c4e6', borderRadius: '50%' }} />
+      <div style={{ color: '#a3acc2', fontSize: 13 }}>Loading assessment...</div>
     </div>
   );
 
@@ -317,30 +317,30 @@ export default function AssessmentPortal({ user, userData, setUserData }) {
   const currentProblem = problems[currentIdx];
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#0a0a14', fontFamily: 'Arial, sans-serif', overflow: 'hidden' }}>
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#0b0f1a', fontFamily: 'var(--font-ui)', overflow: 'hidden' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px', borderBottom: '1px solid #1e2a3a', background: '#0d1117', flexShrink: 0, gap: 10, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px', borderBottom: '1px solid #273148', background: '#121828', flexShrink: 0, gap: 10, flexWrap: 'wrap' }}>
         {/* Left — company info */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 20 }}>{assessment?.companyLogo || '💼'}</span>
           <div>
-            <div style={{ color: '#1a73e8', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>{assessment?.companyName} — Technical Assessment</div>
-            <div style={{ color: '#e8e8e8', fontSize: 13, fontWeight: 700 }}>{assessment?.title}</div>
+            <div style={{ color: '#35c4e6', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>{assessment?.companyName} — Technical Assessment</div>
+            <div style={{ color: '#eef1f8', fontSize: 13, fontWeight: 700 }}>{assessment?.title}</div>
           </div>
         </div>
 
         {/* Right — controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           {/* Score */}
-          <div style={{ background: '#a855f711', border: '1px solid #a855f733', borderRadius: 8, padding: '6px 14px', textAlign: 'center' }}>
-            <div style={{ color: '#555', fontSize: 9, textTransform: 'uppercase' }}>Score</div>
-            <div style={{ color: '#a855f7', fontSize: 16, fontWeight: 900 }}>{Object.values(scores).reduce((a, b) => a + b, 0)}</div>
+          <div style={{ background: '#a78bfa11', border: '1px solid #a78bfa33', borderRadius: 8, padding: '6px 14px', textAlign: 'center' }}>
+            <div style={{ color: '#a3acc2', fontSize: 9, textTransform: 'uppercase' }}>Score</div>
+            <div style={{ color: '#a78bfa', fontSize: 16, fontWeight: 900 }}>{Object.values(scores).reduce((a, b) => a + b, 0)}</div>
           </div>
 
           {/* Violation count */}
           {violations.length > 0 && (
-            <div style={{ background: '#ff4d4d11', border: '1px solid #ff4d4d33', borderRadius: 8, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 5 }}>
-              <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#ff4d4d' }} />
+            <div style={{ background: '#ff6b6b11', border: '1px solid #ff6b6b33', borderRadius: 8, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 5 }}>
+              <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#ff6b6b' }} />
               <span style={{ color: '#ff6b6b', fontSize: 11, fontWeight: 600 }}>{violations.length} flag{violations.length !== 1 ? 's' : ''}</span>
             </div>
           )}
@@ -350,7 +350,7 @@ export default function AssessmentPortal({ user, userData, setUserData }) {
 
           {/* Submit */}
           <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={handleComplete}
-            style={{ background: 'linear-gradient(135deg, #00c896, #1a73e8)', border: 'none', borderRadius: 8, color: '#fff', cursor: 'pointer', fontSize: 12, fontWeight: 700, padding: '8px 16px' }}>
+            style={{ background: 'linear-gradient(135deg, #3ddc97, #35c4e6)', border: 'none', borderRadius: 8, color: '#fff', cursor: 'pointer', fontSize: 12, fontWeight: 700, padding: '8px 16px' }}>
             Submit Assessment →
           </motion.button>
         </div>
@@ -373,7 +373,7 @@ export default function AssessmentPortal({ user, userData, setUserData }) {
       <AnimatePresence>
         {toast && (
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 30 }}
-            style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: toast.type === 'error' ? '#ff4d4d22' : '#00c89622', border: `1px solid ${toast.type === 'error' ? '#ff4d4d44' : '#00c89644'}`, padding: '10px 16px', borderRadius: 8, color: toast.type === 'error' ? '#ff6b6b' : '#00c896', fontWeight: 700 }}>
+            style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: toast.type === 'error' ? '#ff6b6b22' : '#3ddc9722', border: `1px solid ${toast.type === 'error' ? '#ff6b6b44' : '#3ddc9744'}`, padding: '10px 16px', borderRadius: 8, color: toast.type === 'error' ? '#ff6b6b' : '#3ddc97', fontWeight: 700 }}>
             {toast.msg}
           </motion.div>
         )}
