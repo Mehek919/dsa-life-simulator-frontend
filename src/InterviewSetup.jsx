@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import './InterviewSetup.css';
 import { getPersona, REVIEWED } from './companyPersonas';
@@ -11,7 +12,7 @@ const CONFIGS = {
   meta:      { company: 'Meta',      tick: 'META',  color: '#3f8cff', duration: 35, desc: 'Fast pace: two problems in a short screen' },
   microsoft: { company: 'Microsoft', tick: 'MSFT',  color: '#35c4e6', duration: 45, desc: 'Clean, tested, bug-free code + corner cases' },
   apple:     { company: 'Apple',     tick: 'AAPL',  color: '#d7dde6', duration: 45, desc: 'Project deep dives + attention to detail' },
-  general:   { company: 'General',   tick: 'GEN',   color: '#b18cff', duration: 60, desc: 'Mixed difficulty fundamentals' },
+  general:   { company: 'General',   tick: 'GEN',   color: '#a78bfa', duration: 60, desc: 'Mixed difficulty fundamentals' },
   // Enterprise Empire
   oracle:     { company: 'Oracle',     tick: 'ORCL',  color: '#f2564b', duration: 60, desc: 'Medium coding + design, Java/SQL fundamentals' },
   adobe:      { company: 'Adobe',      tick: 'ADBE',  color: '#ff5a4f', duration: 60, desc: 'DSA first, then core CS and design' },
@@ -77,15 +78,15 @@ const TOPICS = ['Array', 'String', 'Linked List', 'Tree', 'Graph', 'DP', 'Hash T
 
 // Your 16 modes (same ids and tiers), grouped by what the round tests
 const GROUPS = [
-  { key: 'core', name: 'CORE ENGINEERING', icon: '</>', color: '#35e0ff', scene: 'code', modes: [
+  { key: 'core', name: 'CORE ENGINEERING', icon: '</>', color: '#35c4e6', scene: 'code', modes: [
     ['coding', 'Coding', 'DSA + live editor', 'Core'], ['technical-screening', 'Tech Screen', 'CS + resume scan', 'Fast'], ['frontend', 'Frontend', 'React + UI systems', 'UI'],
     ['db-debug', 'DB Debug', 'SQL + schema issues', 'Backend'], ['api-integration', 'API Design', 'REST + auth + scale', 'Backend']] },
-  { key: 'sys', name: 'SYSTEMS & ARCHITECTURE', icon: '▦', color: '#f4b740', scene: 'diagram', modes: [
+  { key: 'sys', name: 'SYSTEMS & ARCHITECTURE', icon: '▦', color: '#f2c14e', scene: 'diagram', modes: [
     ['system-design', 'System Design', 'Architecture round', 'Senior'], ['distributed-systems', 'Distributed Sys', 'CAP + sharding', 'Staff'], ['cloud-arch', 'Cloud Arch', 'AWS/GCP/K8s', 'Cloud']] },
   { key: 'ai', name: 'AI & SPECIALIZED', icon: '✦', color: '#ff6bd6', scene: 'chat', modes: [
     ['ai-fluency', 'AI Fluency', 'AI workflow skill', 'Future'], ['ai-native', 'AI-Native', 'Agent + multi-file', 'Elite'], ['autonomous', 'Autonomous AI', 'Adaptive full report', 'Elite'],
     ['personalized', 'Personalized', 'JD-based questions', 'Custom'], ['voice', 'Voice', 'Speak with AI', 'Live']] },
-  { key: 'talk', name: 'BEHAVIORAL & LEADERSHIP', icon: '◉', color: '#39ff88', scene: 'talk', modes: [
+  { key: 'talk', name: 'BEHAVIORAL & LEADERSHIP', icon: '◉', color: '#3ddc97', scene: 'talk', modes: [
     ['recruiter-call', 'Recruiter Call', '15-20 min screen', 'First'], ['behavioral', 'Behavioral', 'STAR + HR pressure', 'HR'], ['management-round', 'Management Round', 'Team fit + growth', 'Late']] },
 ];
 const MODES = Object.fromEntries(GROUPS.flatMap((g) => g.modes.map(([id, label, desc, tier]) => [id, { id, label, desc, tier, group: g }])));
@@ -223,9 +224,8 @@ export default function InterviewSetup({ onStart, error }) {
 
   return (
     <div className="iv">
-      <div className="crt" aria-hidden="true" />
       <div className="page">
-        <div className="top"><button className="btn" onClick={() => navigate('/world')}>&larr; World</button><div className="path"><b>candidate</b>@<i>dsalifesimulator</i>:~/interview$</div></div>
+        <div className="top"><BackButton to="/world" /></div>
         <span className="kicker"><i />AI INTERVIEW CHAMBER</span>
         <h1>Crack the <span>{mode.label}</span> round.</h1>
         <p className="lede">A cinematic mock interview with company-specific pressure, AI observation, real-world mode, tracked AI assistance, voice rounds and hiring-report style feedback.</p>
@@ -299,7 +299,7 @@ export default function InterviewSetup({ onStart, error }) {
                     try { if (file.type === 'text/plain') setJdText(await file.text()); else setJdText(`[File: ${file.name}] Please paste the JD text here for best results.`); }
                     finally { setJdLoading(false); }
                   }} />
-                  {jdLoading ? 'Reading file…' : jdFile ? `✓ ${jdFile.name}` : '📎 Upload JD file (TXT reads directly; paste PDF/DOC text)'}
+                  {jdLoading ? 'Reading file…' : jdFile ? `✓ ${jdFile.name}` : 'Upload JD file (TXT reads directly; paste PDF/DOC text)'}
                 </label>
               </section>
             )}
@@ -314,7 +314,7 @@ export default function InterviewSetup({ onStart, error }) {
                 <button className="boost" role="switch" aria-checked={realWorld} onClick={() => setRealWorld((r) => !r)}><span><b>Real-World Mode</b><small>Fresh company-style problems generated on demand.</small></span><span className="sw" /></button>
               )}
               <button className="boost" role="switch" aria-checked={aiAssistEnabled} onClick={() => setAiAssistEnabled((a) => !a)}><span><b>AI-Assisted IDE</b><small>AI usage gets tracked in the final report.</small></span><span className="sw" /></button>
-              {error && <div className="err" role="alert">⚠ {error}</div>}
+              {error && <div className="err" role="alert">{error}</div>}
             </section>
           </div>
 
@@ -361,4 +361,4 @@ export default function InterviewSetup({ onStart, error }) {
       </div>
     </div>
   );
-}
+}v
