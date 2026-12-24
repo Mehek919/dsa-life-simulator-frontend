@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE from './config';
@@ -19,10 +20,10 @@ const fmtDate = (ts) => { const d = toDate(ts); return d ? d.toLocaleDateString(
 
 // Mood of the week (drives the 3D world and the page colours) from real solves
 const MOODS = {
-  calm:    { name: 'Calm before the storm', c: '#4c6fff', c2: '#35e0ff', speed: 0.25, energy: 0.3 },
-  steady:  { name: 'Steady climb', c: '#20c997', c2: '#39ff88', speed: 0.45, energy: 0.5 },
+  calm:    { name: 'Calm before the storm', c: '#4c6fff', c2: '#35c4e6', speed: 0.25, energy: 0.3 },
+  steady:  { name: 'Steady climb', c: '#20c997', c2: '#3ddc97', speed: 0.45, energy: 0.5 },
   rising:  { name: 'Rising tide', c: '#7c5cff', c2: '#ff6bd6', speed: 0.6, energy: 0.7 },
-  blazing: { name: 'Blazing run', c: '#ff7a45', c2: '#f4b740', speed: 0.9, energy: 1 },
+  blazing: { name: 'Blazing run', c: '#ff7a45', c2: '#f2c14e', speed: 0.9, energy: 1 },
 };
 const moodFor = (s = {}) => { const n = s.solves || 0; return n >= 12 ? 'blazing' : n >= 5 ? 'rising' : n >= 1 ? 'steady' : 'calm'; };
 
@@ -43,7 +44,7 @@ function avatarSvg(stage, c, c2, label = true) {
     ${stage >= 1 ? `<line x1="150" y1="70" x2="150" y2="180" stroke="#8b6b45" stroke-width="5" stroke-linecap="round"/><circle cx="150" cy="64" r="${stage >= 3 ? 13 : 9}" fill="${c2}"/>` : ''}
   </svg>`;
 }
-const KC = { place: '#f4b740', topic: '#35e0ff', stat: '#39ff88' };
+const KC = { place: '#f2c14e', topic: '#35c4e6', stat: '#3ddc97' };
 
 // Split the chapter into plain text and keyword segments (first occurrence of each keyword)
 function segmentsFor(content, keywords = []) {
@@ -59,39 +60,20 @@ function segmentsFor(content, keywords = []) {
   return segs;
 }
 
-// ─── Typewriter chapter with hoverable keywords ───────────────────────────────
+// ─── Chapter with hoverable keywords ─────────────────────────────────────────
 function Chapter({ content, keywords, onTip }) {
   const segs = useMemo(() => segmentsFor(content, keywords), [content, keywords]);
-  const total = content.length;
-  const [n, setN] = useState(reduceMotion() ? total : 0);
-  useEffect(() => {
-    if (reduceMotion()) { setN(total); return undefined; }
-    setN(0);
-    const id = setInterval(() => setN((v) => { if (v >= total) { clearInterval(id); return v; } return Math.min(total, v + 2); }), 28);
-    return () => clearInterval(id);
-  }, [content, total]);
-  const done = n >= total;
-  let left = n; const shown = [], rest = [];
-  segs.forEach((s, i) => {
-    const txt = typeof s === 'string' ? s : s.text, part = txt.slice(0, Math.max(0, left)), after = txt.slice(part.length); left -= part.length;
-    if (part) shown.push(typeof s === 'string' ? <React.Fragment key={i}>{part}</React.Fragment>
-      : <span key={i} className="kw" tabIndex={0} style={{ '--kc': KC[s.kind] }}
-          onPointerEnter={(e) => onTip(e.currentTarget, s)} onPointerLeave={() => onTip(null)} onFocus={(e) => onTip(e.currentTarget, s)} onBlur={() => onTip(null)}>{part}</span>);
-    if (after) rest.push(after);
-  });
   return (
-    <>
-      <div className="prose" aria-label={done ? content : undefined}>
-        <span aria-hidden={!done}>{shown}</span>{!done && <span className="caret" aria-hidden="true" />}
-        {rest.length > 0 && <span className="unseen" aria-hidden="true">{rest.join('')}</span>}
-      </div>
-      {!done && <button type="button" className="skip" onClick={() => setN(total)}>Show the whole chapter</button>}
-    </>
+    <div className="prose">
+      {segs.map((s, i) => (typeof s === 'string' ? <React.Fragment key={i}>{s}</React.Fragment>
+        : <span key={i} className="kw" tabIndex={0} style={{ '--kc': KC[s.kind] }}
+            onPointerEnter={(e) => onTip(e.currentTarget, s)} onPointerLeave={() => onTip(null)} onFocus={(e) => onTip(e.currentTarget, s)} onBlur={() => onTip(null)}>{s.text}</span>))}
+    </div>
   );
 }
 
 // ─── Trading card ─────────────────────────────────────────────────────────────
-const FINISHES = { holo: ['Holo', '#7c5cff', '#35e0ff'], gold: ['Gold', '#f4b740', '#b45309'], ruby: ['Ruby', '#ff4d6d', '#5b0b2a'], emerald: ['Emerald', '#20c997', '#064e3b'] };
+const FINISHES = { holo: ['Holo', '#7c5cff', '#35c4e6'], gold: ['Gold', '#f2c14e', '#b45309'], ruby: ['Ruby', '#ff4d6d', '#5b0b2a'], emerald: ['Emerald', '#20c997', '#064e3b'] };
 const rarityOf = (xp) => (xp >= 1600 ? 'LEGENDARY' : xp >= 900 ? 'EPIC' : xp >= 400 ? 'RARE' : 'COMMON');
 function renderCardPng({ name, xp, stage, level, solved, streak, weekLabel, finish }) {
   const [, r1, r2] = FINISHES[finish], W = 600, H = 840, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
@@ -248,7 +230,7 @@ export default function LifeStory({ user, userData }) {
   const weekLabel = getWeekLabel(story?.weekId);
   const content = story?.content || story?.story || '';
   const share = async () => {
-    const text = `📖 My DSA Life Story — ${weekLabel}\n\n${story?.title ? story.title + '\n\n' : ''}${content}\n\n— ${name} (${STAGES[avStage][0]})\nDSA Life Simulator`;
+    const text = `My DSA Life Story — ${weekLabel}\n\n${story?.title ? story.title + '\n\n' : ''}${content}\n\n— ${name} (${STAGES[avStage][0]})\nDSA Life Simulator`;
     if (navigator.share) { try { await navigator.share({ title: 'My DSA Life Story', text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(text); setToast('Story copied. Paste it anywhere to share.'); } catch (e) { window.prompt('Copy your story:', text); }
   };
@@ -276,9 +258,9 @@ export default function LifeStory({ user, userData }) {
       <div className="veil" aria-hidden="true" />
       <div className="page">
         <div className="top">
-          <button type="button" className="ghost" onClick={() => navigate('/world')}>&larr; Back to World</button>
+          <BackButton to="/world" />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="ghost" onClick={() => setShowArchive(true)}>📚 Archive{archive.length > 0 ? ` (${archive.length})` : ''}</button>
+            <button type="button" className="ghost" onClick={() => setShowArchive(true)}>Archive{archive.length > 0 ? ` (${archive.length})` : ''}</button>
             <button type="button" className="ghost" onClick={() => setShowCard(true)}>✦ Trading card</button>
           </div>
         </div>
@@ -318,7 +300,7 @@ export default function LifeStory({ user, userData }) {
                 <h1 id="ls-title"><span>{story.title || weekLabel}</span></h1>
                 <Chapter key={`${story.weekId}-${story.regenerations || 0}-${content.length}`} content={content} keywords={story.keywords || []} onTip={onTip} />
                 <div className="quest" aria-labelledby="ls-qh">
-                  <h3 id="ls-qh">⚔ QUEST LOG</h3>
+                  <h3 id="ls-qh">QUEST LOG</h3>
                   {quests.map(([t, have, need]) => {
                     const done = have >= need;
                     return <div key={t} className={`obj ${done ? 'done' : ''}`}><span className="ck" aria-hidden="true">{done ? '✓' : ''}</span><span>{t}</span><small>{done ? 'DONE' : `${have}/${need}`}</small></div>;
