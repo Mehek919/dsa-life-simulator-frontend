@@ -1,21 +1,22 @@
+
 // src/components/AchievementToast.jsx
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const COLORS = {
-  first_solve:    { color: 'from-yellow-500 to-amber-400',   glow: '#f59e0b' },
+  first_solve:    { color: 'from-yellow-500 to-amber-400',   glow: '#f2c14e' },
   ten_solves:     { color: 'from-blue-500   to-cyan-400',    glow: '#3b82f6' },
   fifty_solves:   { color: 'from-indigo-500 to-purple-400',  glow: '#6366f1' },
-  streak_3:       { color: 'from-cyan-500   to-blue-400',    glow: '#06b6d4' },
+  streak_3:       { color: 'from-cyan-500   to-blue-400',    glow: '#35c4e6' },
   streak_7:       { color: 'from-orange-500 to-yellow-400',  glow: '#f97316' },
   streak_14:      { color: 'from-orange-600 to-red-400',     glow: '#ea580c' },
-  streak_30:      { color: 'from-red-500    to-orange-400',  glow: '#ef4444' },
-  arena_win:      { color: 'from-red-600    to-pink-500',    glow: '#ef4444' },
+  streak_30:      { color: 'from-red-500    to-orange-400',  glow: '#ff6b6b' },
+  arena_win:      { color: 'from-red-600    to-pink-500',    glow: '#ff6b6b' },
   arena_wins_10:  { color: 'from-rose-500   to-red-400',     glow: '#f43f5e' },
-  level_up:       { color: 'from-purple-500 to-indigo-400',  glow: '#8b5cf6' },
+  level_up:       { color: 'from-purple-500 to-indigo-400',  glow: '#a78bfa' },
   first_publish:  { color: 'from-teal-500   to-green-400',   glow: '#14b8a6' },
-  story_unlocked: { color: 'from-cyan-500   to-blue-400',    glow: '#06b6d4' },
-  default:        { color: 'from-green-500  to-teal-400',    glow: '#10b981' },
+  story_unlocked: { color: 'from-cyan-500   to-blue-400',    glow: '#35c4e6' },
+  default:        { color: 'from-green-500  to-teal-400',    glow: '#3ddc97' },
 };
 
 // Shows one badge at a time — the first in the queue
@@ -85,4 +86,3 @@ export default function AchievementToast({ newBadges = [], onDismiss }) {
     </AnimatePresence>
   );
 }
-
