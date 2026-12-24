@@ -114,21 +114,21 @@ function Assessment({ user }) {
 
   if (!questions.length) {
     return (
-      <div className="min-h-screen bg-[#0f0f1a] text-white flex flex-col items-center justify-center p-6">
-        <h2 className="text-2xl font-bold mb-2">⚠️ No questions found</h2>
+      <div className="min-h-screen bg-[#0b0f1a] text-white flex flex-col items-center justify-center p-6">
+        <h2 className="text-2xl font-bold mb-2">No questions found</h2>
         <p className="text-gray-400">Topic: <strong>{topic}</strong></p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0f0f1a] text-white font-sans flex flex-col items-center px-4 py-8">
+    <div className="min-h-screen bg-[#0b0f1a] text-white font-sans flex flex-col items-center px-4 py-8">
 
       {/* Header */}
       <div className="w-full max-w-2xl flex justify-between items-center mb-4">
         <div>
-          <h2 className="text-xl font-bold">🧪 DSA Assessment</h2>
-          <p className="text-blue-400 text-sm mt-1">📌 Topic: {topic}</p>
+          <h2 className="text-xl font-bold">DSA Assessment</h2>
+          <p className="text-blue-400 text-sm mt-1">Topic: {topic}</p>
         </div>
         <div className={'px-5 py-2 rounded-xl text-xl font-bold transition-colors duration-500 ' + (timeLeft < 60 ? 'bg-red-900/60 text-red-400' : 'bg-green-900/40 text-green-400')}>
           ⏱️ {mins}:{secs < 10 ? '0' + secs : secs}
@@ -150,7 +150,7 @@ function Assessment({ user }) {
       </div>
 
       {/* Question Card */}
-      <div className={'w-full max-w-2xl bg-[#1a1a2e] rounded-2xl p-6 sm:p-8 ' + (animating ? 'animate-fade-slide-out' : 'animate-fade-slide-in')}>
+      <div className={'w-full max-w-2xl bg-[#121828] rounded-2xl p-6 sm:p-8 ' + (animating ? 'animate-fade-slide-out' : 'animate-fade-slide-in')}>
 
         {/* Badges */}
         <div className="flex flex-wrap gap-2 mb-4">
@@ -158,7 +158,7 @@ function Assessment({ user }) {
             {q.difficulty.toUpperCase()}
           </span>
           <span className="px-3 py-1 rounded-full text-xs bg-blue-900/50 text-blue-300">
-            📌 {q.topic}
+            {q.topic}
           </span>
           <span className="px-3 py-1 rounded-full text-xs bg-purple-900/50 text-purple-300">
             ⭐ {q.points} pts
@@ -186,7 +186,7 @@ function Assessment({ user }) {
           disabled={!answered}
           className={'mt-6 px-6 py-3 rounded-xl text-base font-bold transition-all duration-200 ' + (answered ? 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer' : 'bg-[#333] text-gray-500 cursor-not-allowed opacity-50')}
         >
-          {current + 1 < questions.length ? 'Next ➡️' : '✅ Submit'}
+          {current + 1 < questions.length ? 'Next ➡️' : 'Submit'}
         </button>
       </div>
     </div>
