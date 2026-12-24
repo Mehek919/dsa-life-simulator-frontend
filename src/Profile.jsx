@@ -1,4 +1,6 @@
 import useStreak          from './hooks/useStreak';
+import { BackButton } from './components/MobileNav';
+import { StreakFlame } from './components/GameFeel';
 import useAchievements    from './hooks/useAchievements';
 import AchievementToast   from './components/AchievementToast';
 import AchievementsGrid   from './components/AchievementsGrid';
@@ -16,10 +18,10 @@ const LEVEL_NAMES = { 1: 'Junior', 2: 'Mid', 3: 'Senior', 4: 'Lead', 5: 'Legend'
 const XP_PER_LEVEL = 500;
 // Tier titles: colour, what each unlocks, and the gear previewed when you tap it.
 const TIERS = [
-  { name: 'Junior', color: '#39ff88', unlock: 'Starter gear: headset, glasses. Banners: Neon City, Grid Run.', acc: 'headset' },
+  { name: 'Junior', color: '#3ddc97', unlock: 'Starter gear: headset, glasses. Banners: Neon City, Grid Run.', acc: 'headset' },
   { name: 'Mid',    color: '#35c4e6', unlock: 'Cap and the Aurora banner.', acc: 'cap' },
   { name: 'Senior', color: '#a78bfa', unlock: 'A glowing halo for your avatar.', acc: 'halo' },
-  { name: 'Lead',   color: '#f4b740', unlock: 'A flowing cape.', acc: 'cape' },
+  { name: 'Lead',   color: '#f2c14e', unlock: 'A flowing cape.', acc: 'cape' },
   { name: 'Legend', color: '#ff4fd8', unlock: 'The crown and the Gold Rush banner.', acc: 'crown' },
 ];
 const BANNERS = [{ id: 'neon', name: 'Neon City', tier: 0 }, { id: 'grid', name: 'Grid Run', tier: 0 }, { id: 'aurora', name: 'Aurora', tier: 1 }, { id: 'gold', name: 'Gold Rush', tier: 4 }];
@@ -113,7 +115,7 @@ const TABS = [
 
 const Flame = () => (
   <svg className="pf-flame" viewBox="0 0 24 24" aria-hidden="true">
-    <defs><linearGradient id="pf-fg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#ff5b2b" /><stop offset=".6" stopColor="#f4b740" /><stop offset="1" stopColor="#fff3a0" /></linearGradient></defs>
+    <defs><linearGradient id="pf-fg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#ff5b2b" /><stop offset=".6" stopColor="#f2c14e" /><stop offset="1" stopColor="#fff3a0" /></linearGradient></defs>
     <path d="M12 2c1.2 4.2-3.6 5.6-3.6 10a4.6 4.6 0 0 0 9.2 0c0-2.3-1.1-3.6-2.3-4.8.1 2.2-.9 3.4-2 3.8 1.2-3.5.4-6.8-1.3-9z" fill="url(#pf-fg)" />
     <path d="M12 22a3 3 0 0 0 3-3c0-1.6-1.4-2.5-1.8-3.8-1.5.8-1.2 2.2-2.2 2.8-.6-.5-.9-1.2-.8-2A3.6 3.6 0 0 0 9 19a3 3 0 0 0 3 3z" fill="#fff6c8" opacity=".9" />
   </svg>
@@ -151,7 +153,7 @@ function MilestoneBar({ streak, bestStreak, claimedToday }) {
         ))}
       </div>
       <div className="pf-msg">
-        <h2>{s > 0 ? `${s} day streak` : 'No streak yet'}</h2>
+        <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><StreakFlame days={s} size={22} />{s > 0 ? `${s} day streak` : 'No streak yet'}</h2>
         <p>{msg}{next ? <> {next[0] - s} more to reach <b>{next[1]}</b>.</> : null} Best: {bestStreak || s} days.</p>
       </div>
       <div className="pf-track">
@@ -220,7 +222,7 @@ function Heatmap({ activities, streak, claimedToday }) {
       <div className="pf-heat" ref={ref} role="img" aria-label="Activity over the last 26 weeks">
         {cells.map((c) => <i key={c.key} className={c.lv ? `l${c.lv}` : undefined} title={c.label} />)}
       </div>
-      <div className="pf-legend">less <i style={{ background: 'rgba(255,255,255,.07)' }} /><i style={{ background: '#0e4a2c' }} /><i style={{ background: '#1f9d5c' }} /><i style={{ background: '#39ff88' }} /> more</div>
+      <div className="pf-legend">less <i style={{ background: 'rgba(255,255,255,.07)' }} /><i style={{ background: '#0e4a2c' }} /><i style={{ background: '#1f9d5c' }} /><i style={{ background: '#3ddc97' }} /> more</div>
     </>
   );
 }
@@ -241,7 +243,7 @@ function CustomizeDrawer({ look, tierIdx, onChange, onLocked, onClose }) {
         return (
           <button key={id} className={`pf-opt${locked ? ' locked' : ''}`} aria-pressed={look[k] === id}
             onClick={() => (locked ? onLocked(it) : onChange(k, id))}>
-            {name}{locked && <small>🔒 {TIERS[it.tier].name}</small>}
+            {name}{locked && <small>{TIERS[it.tier].name}</small>}
           </button>
         );
       })}
@@ -303,8 +305,8 @@ function ArenaPanel({ userData }) {
       <Card className="c-third" title="elo"><div className="pf-big"><CountUp value={elo} /></div><div className="pf-sub">{ELO_TIERS[ti][0]}</div></Card>
       <Card className="c-third" title="battles"><div className="pf-big"><CountUp value={total} /></div><div className="pf-sub">{winPct}% win rate</div></Card>
       <Card className="c-third" title="record">
-        <div className="pf-wl"><i style={{ width: `${total ? winPct : 0}%`, background: '#39ff88' }} /><i style={{ width: `${total ? 100 - winPct : 0}%`, background: '#ff5b5b' }} /></div>
-        <div className="pf-wllab"><span style={{ color: '#39ff88' }}>{wins} wins</span><span style={{ color: '#ff5b5b' }}>{losses} losses</span></div>
+        <div className="pf-wl"><i style={{ width: `${total ? winPct : 0}%`, background: '#3ddc97' }} /><i style={{ width: `${total ? 100 - winPct : 0}%`, background: '#ff6b6b' }} /></div>
+        <div className="pf-wllab"><span style={{ color: '#3ddc97' }}>{wins} wins</span><span style={{ color: '#ff6b6b' }}>{losses} losses</span></div>
       </Card>
       <Card className="pf-full" title="elo ladder">
         <div className="pf-ladder">{ELO_TIERS.map((t, i) => <i key={t[0]} className={`${i <= ti ? 'on ' : ''}${i === ti ? 'here' : ''}`} />)}</div>
@@ -460,7 +462,7 @@ export default function Profile({ user, userData }) {
   const unlockedCount = Array.isArray(unlocked) ? unlocked.length : Object.keys(unlocked || {}).length;
   const role = userData?.lifeRole, skipped = userData?.onboardingSkipped || role?.source === 'skipped';
   const name = user?.displayName || 'DSA Coder';
-  const handle = (name.split(' ')[0] || 'dev').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'dev';
+
   const joinDate = formatDate(userData?.createdAt);
   const findRole = () => navigate('/onboarding');
 
@@ -470,11 +472,9 @@ export default function Profile({ user, userData }) {
 
   return (
     <div className="pf" style={{ '--tier': shownTier.color }}>
-      <div className="pf-crt" aria-hidden="true" />
       <div className="pf-page">
         <div className="pf-top">
-          <button className="pf-back" onClick={() => navigate('/world')}>&larr; World</button>
-          <div className="pf-path"><b>{handle}</b>@<i>dsalifesimulator</i>:~/profile$</div>
+          <BackButton to="/world" />
         </div>
 
         {/* ── 3D banner ── */}
