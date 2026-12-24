@@ -12,7 +12,7 @@ const CONFIGS = {
   meta:      { company: 'Meta',      tick: 'META',  color: '#3f8cff', duration: 35, desc: 'Fast pace: two problems in a short screen' },
   microsoft: { company: 'Microsoft', tick: 'MSFT',  color: '#35c4e6', duration: 45, desc: 'Clean, tested, bug-free code + corner cases' },
   apple:     { company: 'Apple',     tick: 'AAPL',  color: '#d7dde6', duration: 45, desc: 'Project deep dives + attention to detail' },
-  general:   { company: 'General',   tick: 'GEN',   color: '#a78bfa', duration: 60, desc: 'Mixed difficulty fundamentals' },
+  general:   { company: 'General',   tick: 'GEN',   color: '#a78bfa', duration: 60, problems: 3, desc: 'One easy, one medium and one hard problem' },
   // Enterprise Empire
   oracle:     { company: 'Oracle',     tick: 'ORCL',  color: '#f2564b', duration: 60, desc: 'Medium coding + design, Java/SQL fundamentals' },
   adobe:      { company: 'Adobe',      tick: 'ADBE',  color: '#ff5a4f', duration: 60, desc: 'DSA first, then core CS and design' },
@@ -92,7 +92,10 @@ const GROUPS = [
 const MODES = Object.fromEntries(GROUPS.flatMap((g) => g.modes.map(([id, label, desc, tier]) => [id, { id, label, desc, tier, group: g }])));
 // Rounds where the chosen company is sent to the backend (every other round sends its own type as the company)
 const COMPANY_ROUNDS = ['coding', 'system-design', 'behavioral'];
-const estMinutes = (type, companyKey) => (type === 'coding' ? CONFIGS[companyKey].duration : type === 'recruiter-call' ? 18 : (type.includes('cloud') || type.includes('distributed')) ? 60 : 45);
+// Same lengths and counts as the backend gives (INTERVIEW_CONFIGS and /start in Mockinterview.js)
+const TYPE_MINUTES = { 'recruiter-call': 18, behavioral: 30, 'technical-screening': 30, 'ai-fluency': 30, voice: 30, 'system-design': 60, 'ai-native': 60, 'cloud-arch': 60, 'distributed-systems': 60 };
+const TYPE_QUESTIONS = { behavioral: '4 questions', 'system-design': '2 tasks', frontend: '2 tasks', 'db-debug': '2 tasks', 'api-integration': '2 tasks', 'cloud-arch': '2 tasks', 'distributed-systems': '2 tasks', 'ai-native': '1 task', personalized: '5 questions' };
+const estMinutes = (type, companyKey) => (type === 'coding' ? CONFIGS[companyKey].duration : TYPE_MINUTES[type] || 45);
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ── Monitor scenes ────────────────────────────────────────────────────────────
@@ -340,7 +343,7 @@ export default function InterviewSetup({ onStart, error }) {
                 <div className="route"><b>YOU</b><i /><b>{routeTo}</b></div>
                 <div className="fields">
                   <div>MODE<b>{mode.label}</b></div><div>{round ? 'ROUND' : 'GATE'}<b>{round ? round.label : mode.tier}</b></div><div>TIMER<b>{interviewType === 'coding' ? `${minutes} min` : `~${minutes} min`}</b></div>
-                  <div>PROBLEMS<b>{interviewType === 'coding' ? problemCount(selected, round) : 'AI-generated'}</b></div>
+                  <div>PROBLEMS<b>{interviewType === 'coding' ? problemCount(selected, round) : TYPE_QUESTIONS[interviewType] || 'Conversation'}</b></div>
                   <div>TOPICS<b>{interviewType === 'coding' && topics.length ? topics.slice(0, 2).join(', ') + (topics.length > 2 ? ` +${topics.length - 2}` : '') : 'Mixed'}</b></div>
                   <div>BOOSTERS<b>{boosters.length ? boosters.join(' + ') : 'None'}</b></div>
                 </div>
