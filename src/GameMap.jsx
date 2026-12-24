@@ -1,4 +1,7 @@
+
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { BackButton } from './components/MobileNav';
+import { setZoneAccent } from './components/GameFeel';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE from './config';
@@ -28,11 +31,11 @@ function Stars({ count = 0, max = 3 }) {
 // ─────────────────────────────────────────────────────────────────────────────
 function ChapterProblems({ chapterId, chapter, problems, userProgress, onBack }) {
   const navigate = useNavigate();
-  const diffColor = { Easy: '#00c896', Medium: '#1a73e8', Hard: '#ff4d4d', Enterprise: '#a855f7', FinTech: '#00D4AA' };
+  const diffColor = { Easy: '#3ddc97', Medium: '#35c4e6', Hard: '#ff6b6b', Enterprise: '#a78bfa', FinTech: '#00D4AA' };
   return (
     <div style={{ '--c': chapter.color }}>
       <div className="od-chhead">
-        <button className="od-btn" onClick={onBack} style={{ marginBottom: 14 }}>&larr; Back to map</button>
+        <BackButton onClick={onBack} label="Back to map" style={{ marginBottom: 14 }} />
         <div className="tag">CHAPTER {chapterId} · {chapter.company.toUpperCase()}{chapter.isBoss ? ' · BOSS' : ''}</div>
         <h2>{chapter.title}</h2>
         <p>{problems.length} problems loaded</p>
@@ -161,6 +164,9 @@ export default function GameMap({ user, userData }) {
     return { id, district: ch.district, company: ch.company, title: ch.title, color: ch.color, isBoss: !!ch.isBoss, code: COMPANY_CODES[ch.company] || ch.company.slice(0, 2).toUpperCase(), solved: pr.solved, total: pr.total, stars: pr.stars, state };
   }), [getChapterProgress, districtOpen, unlockedChapters]);
   const current = rows.find((r) => r.state === 'active') || rows[0];
+  // The Odyssey takes the colour of the district the player is in (or is reading about)
+  const moodDistrict = CHAPTERS[selectedChapter || current?.id]?.district;
+  useEffect(() => { setZoneAccent(DISTRICTS[moodDistrict]?.color); return () => setZoneAccent(null); }, [moodDistrict]);
   const districtList = DISTRICT_IDS.map((d) => ({ id: d, ...DISTRICTS[d], lockHint: d > 1 ? `Solve 50% of ${DISTRICTS[d - 1].name} to unlock` : '' }));
   const dStats = DISTRICT_IDS.map((d) => {
     const rs = rows.filter((r) => r.district === d);
@@ -211,7 +217,7 @@ export default function GameMap({ user, userData }) {
   useEffect(() => {
     if (!ready) return undefined;
     let cleanup = null, dead = false;
-    import('./avatarKit').then((m) => { if (!dead && bustRef.current) cleanup = m.mountAvatarBust(bustRef.current, m.loadLook(uid, userData), '#39ff88'); }).catch(() => {});
+    import('./avatarKit').then((m) => { if (!dead && bustRef.current) cleanup = m.mountAvatarBust(bustRef.current, m.loadLook(uid, userData), '#3ddc97'); }).catch(() => {});
     return () => { dead = true; if (cleanup) cleanup(); };
   }, [ready, uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -239,12 +245,12 @@ export default function GameMap({ user, userData }) {
 
   // ── Loading / error ──
   if (loading) {
-    return <div className="od"><div className="od-center"><div><div style={{ color: '#39ff88', fontSize: 15, fontWeight: 800 }}>loading the Engineer&apos;s Odyssey…</div></div></div></div>;
+    return <div className="od"><div className="od-center"><div><div style={{ color: '#3ddc97', fontSize: 15, fontWeight: 800 }}>loading the Engineer&apos;s Odyssey…</div></div></div></div>;
   }
   if (error) {
     return (
       <div className="od"><div className="od-center"><div>
-        <div style={{ color: '#ff8a8a', fontSize: 15, maxWidth: 420, lineHeight: 1.6 }}>Backend error: {error}<br /><span style={{ color: '#9db8aa', fontSize: 12 }}>Make sure Render has deployed the latest backend and the /problems route is working.</span></div>
+        <div style={{ color: '#ff8a8a', fontSize: 15, maxWidth: 420, lineHeight: 1.6 }}>Backend error: {error}<br /><span style={{ color: '#a3acc2', fontSize: 12 }}>Make sure Render has deployed the latest backend and the /problems route is working.</span></div>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 16 }}>
           <button className="od-btn" onClick={fetchData}>Retry</button>
           <a className="od-btn" href={`${API_BASE}/problems/debug`} target="_blank" rel="noreferrer">Debug API</a>
@@ -255,12 +261,12 @@ export default function GameMap({ user, userData }) {
 
   const selectedData = selectedChapter ? CHAPTERS[selectedChapter] : null;
   const selectedProblems = selectedChapter ? problems.filter((p) => p.chapter === Number(selectedChapter)).sort((a, b) => a.orderInChapter - b.orderInChapter) : [];
-  const name = user?.displayName || 'Developer', handle = (name.split(' ')[0] || 'dev').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'dev';
+  const name = user?.displayName || 'Developer';
   const level = userData?.level ?? 1;
   const anyDone = rows.some((r) => r.state === 'done'), bossDone = rows.some((r) => r.isBoss && r.state === 'done'), districtDone = dStats.some((s) => s.cleared);
   const slot = (on, title, hint) => (
     <div className={`od-slot${on ? ' on' : ''}`} title={title}>
-      {on ? <><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M21 2l17 10v22L21 44 4 34V12z" fill="#3a2a06" stroke="#f4b740" strokeWidth="2.5" /><path d="M21 14l2.8 5.8 6.2.9-4.5 4.4 1 6.2-5.5-3-5.5 3 1-6.2-4.5-4.4 6.2-.9z" fill="#f4b740" /></svg>{title}</> : <>EMPTY<br />{hint}</>}
+      {on ? <><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M21 2l17 10v22L21 44 4 34V12z" fill="#3a2a06" stroke="#f2c14e" strokeWidth="2.5" /><path d="M21 14l2.8 5.8 6.2.9-4.5 4.4 1 6.2-5.5-3-5.5 3 1-6.2-4.5-4.4 6.2-.9z" fill="#f2c14e" /></svg>{title}</> : <>EMPTY<br />{hint}</>}
     </div>
   );
   const panel = panelId != null ? rows.find((r) => r.id === panelId) : null;
@@ -268,11 +274,9 @@ export default function GameMap({ user, userData }) {
 
   return (
     <div className="od">
-      <div className="od-crt" aria-hidden="true" />
       <div className="od-page">
         <div className="od-top">
-          <button className="od-btn" onClick={() => navigate('/world')}>&larr; World</button>
-          <div className="od-path"><b>{handle}</b>@<i>dsalifesimulator</i>:~/odyssey$</div>
+          <BackButton to="/world" />
         </div>
 
         {/* ── Travel banner ── */}
@@ -291,7 +295,7 @@ export default function GameMap({ user, userData }) {
           <div className="od-stats">
             <div><small>SOLVED</small><b>{stats.totalSolved}</b></div>
             <div><small>XP EARNED</small><b style={{ color: '#c4a6ff' }}>{stats.totalXp}</b></div>
-            <div><small>DAY STREAK</small><b style={{ color: '#f4b740' }}>{stats.currentStreak}</b></div>
+            <div><small>DAY STREAK</small><b style={{ color: '#f2c14e' }}>{stats.currentStreak}</b></div>
           </div>
           <div className="od-prog">
             <div className="hd"><span>Overall progress</span><span><b>{stats.totalSolved}</b> / {totalAvailable} problems</span></div>
@@ -335,7 +339,7 @@ export default function GameMap({ user, userData }) {
                   <button className="od-btn" aria-label="Zoom in" onClick={() => sceneRef.current && sceneRef.current.zoom(0.8)}>+</button>
                   <button className="od-btn" aria-label="Zoom out" onClick={() => sceneRef.current && sceneRef.current.zoom(1.25)}>&minus;</button>
                 </div>
-                <div className="od-legend"><span><i style={{ background: '#39ff88', boxShadow: '0 0 8px #39ff88' }} />cleared</span><span><i style={{ background: '#fff' }} />open</span><span><i style={{ background: '#2a3236' }} />locked</span><span><i style={{ background: 'repeating-linear-gradient(45deg,#3b4448 0 3px,#1a1f24 3px 6px)' }} />fog of war</span></div>
+                <div className="od-legend"><span><i style={{ background: '#3ddc97', boxShadow: '0 0 8px #3ddc97' }} />cleared</span><span><i style={{ background: '#fff' }} />open</span><span><i style={{ background: '#2a3236' }} />locked</span><span><i style={{ background: 'repeating-linear-gradient(45deg,#3b4448 0 3px,#1a1f24 3px 6px)' }} />fog of war</span></div>
                 {panel && (
                   <div className="od-panel" role="dialog" aria-labelledby="od-ptitle" style={{ '--c': panel.state === 'fog' ? '#5d6a70' : panel.color }}>
                     <div className="tag">{panel.state === 'fog' ? `DISTRICT ${panel.district} · LOCKED` : `CH.${panel.id} · ${panel.company.toUpperCase()}`}</div>
