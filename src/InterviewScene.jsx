@@ -37,6 +37,7 @@ export default function InterviewScene({
   chatInput,
   setChatInput,
   sendChatMsg,
+  compact = false, // narrow column next to the code editor
 }) {
   const scrollRef = useRef(null);
 
@@ -48,26 +49,27 @@ export default function InterviewScene({
   const currentLine = lastInterviewerMsg?.text || null;
   const stillWaitingForFirstToken = chatLoading && !currentLine;
 
+  const lastIndex = chatMsgs.length - 1;
   const transcript = chatMsgs.slice(0, -1);
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#0b0f1a' }}>
+    <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', background: '#0b0f1a' }}>
 
       {/* Persistent interviewer presence */}
       <div style={{
-        padding: '20px 24px 16px',
+        padding: compact ? '12px 16px 10px' : '20px 24px 16px',
         borderBottom: '1px solid #273148',
         background: `linear-gradient(180deg, ${color}0a, transparent)`,
         flexShrink: 0,
         textAlign: 'center',
       }}>
-        <div style={{ fontSize: 34, marginBottom: 6 }}>{icon}</div>
+        <div style={{ fontSize: compact ? 20 : 34, marginBottom: compact ? 2 : 6 }}>{icon}</div>
         <div style={{ color: '#eef1f8', fontSize: 13, fontWeight: 800 }}>{title}</div>
         <div style={{ color: '#a3acc2', fontSize: 10, marginTop: 2 }}>{subtitle}</div>
       </div>
 
       {/* Body: current spoken line + quiet transcript above it */}
-      <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', padding: compact ? '14px 16px' : '20px 28px', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
         {chatMsgs.length === 0 && !chatLoading && (
           <div style={{ color: '#a3acc2', fontSize: 13, textAlign: 'center', padding: 40 }}>
@@ -80,26 +82,31 @@ export default function InterviewScene({
           <div key={i} style={{
             fontSize: 12.5,
             lineHeight: 1.6,
-            color: m.role === 'candidate' ? '#a3acc2' : '#a3acc2',
-            textAlign: m.role === 'candidate' ? 'right' : 'left',
+            color: m.role === 'candidate' ? '#eef1f8' : '#a3acc2',
+            textAlign: 'left',
+            whiteSpace: 'pre-wrap',
+            overflowWrap: 'anywhere',
+            marginLeft: m.role === 'candidate' ? (compact ? 16 : 48) : 0,
           }}>
-            {m.role === 'interviewer' ? m.text : m.text}
+            {m.role === 'candidate' && <b style={{ display: 'block', color, fontSize: 11 }}>You</b>}
+            {m.text}
           </div>
         ))}
 
         {/* Current spoken line, the focal point, no bubble, just presence */}
         <AnimatePresence mode="wait">
           {currentLine && (
-            <motion.div key={currentLine}
+            <motion.div key={lastIndex}
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
               style={{
                 marginTop: 6,
-                padding: '18px 22px',
+                padding: compact ? '12px 14px' : '18px 22px',
                 background: `${color}08`,
                 borderLeft: `2px solid ${color}66`,
                 borderRadius: '2px 12px 12px 2px',
                 color: '#eef1f8',
-                fontSize: 15,
+                fontSize: compact ? 13.5 : 15,
+                overflowWrap: 'anywhere',
                 lineHeight: 1.7,
               }}>
               {currentLine}{chatLoading && currentLine && (
@@ -119,7 +126,7 @@ export default function InterviewScene({
         {stillWaitingForFirstToken && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#a3acc2', fontSize: 12 }}>
             <motion.span animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1.4, repeat: Infinity }}>
-              considering your answer
+              {chatMsgs.length > 1 ? 'considering your answer' : 'getting ready'}
             </motion.span>
           </div>
         )}
@@ -129,24 +136,31 @@ export default function InterviewScene({
 
       {/* Input, plain, not styled as a message bubble input */}
       <div style={{
-        padding: '16px 24px',
+        padding: compact ? '10px 12px' : '16px 24px',
         borderTop: '1px solid #273148',
         display: 'flex',
         gap: 10,
         background: '#0b0f1a',
         flexShrink: 0,
       }}>
-        <input
+        <textarea
+          rows={compact ? 2 : 3}
+          maxLength={5000}
+          aria-label="Your answer"
           value={chatInput}
           onChange={e => setChatInput(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') sendChatMsg(); }}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); sendChatMsg(); } }}
           placeholder={placeholder}
           style={{
             flex: 1,
+            minWidth: 0,
+            resize: 'none',
+            fontFamily: 'var(--font-ui)',
+            lineHeight: 1.5,
             background: '#121828',
             border: '1px solid #273148',
             borderRadius: 10,
-            padding: '11px 16px',
+            padding: compact ? '9px 12px' : '11px 16px',
             color: '#eef1f8',
             fontSize: 13,
             outline: 'none',
@@ -159,11 +173,13 @@ export default function InterviewScene({
             background: color,
             border: 'none',
             borderRadius: 10,
-            color: '#fff',
+            color: '#04141a',
             cursor: 'pointer',
             fontSize: 13,
             fontWeight: 700,
-            padding: '11px 20px',
+            padding: compact ? '9px 12px' : '11px 20px',
+            alignSelf: 'flex-end',
+            minHeight: 44,
             opacity: chatLoading || !chatInput.trim() ? 0.4 : 1,
           }}
         >
