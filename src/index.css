@@ -2,13 +2,88 @@
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   DSA Life Simulator theme. Every page reads these, so change the look here.
+   Shape, type and buttons never change. The accent and the light behind the page
+   change by zone (components/GameFeel.jsx picks the zone from the address).
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  --font-ui: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-title: "Unbounded", "Figtree", system-ui, sans-serif;        /* page titles only */
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;   /* code only */
+  --app-bg: #0b0f1a; --app-panel: #121828; --app-raised: #1a2236; --app-line: #273148;
+  --app-ink: #eef1f8; --app-muted: #a3acc2;
+  --app-accent: #35c4e6; --app-accent-ink: #04141a;
+  --app-ok: #3ddc97; --app-gold: #f2c14e; --app-bad: #ff6b6b;
+  --app-r-sm: 10px; --app-r: 16px;
+  --zone-a: rgba(43, 36, 112, .55); --zone-b: transparent;
+}
+html[data-zone="battle"]    { --app-accent: #ff5c77; --zone-a: rgba(122, 18, 44, .62);  --zone-b: rgba(190, 62, 20, .34); }
+html[data-zone="interview"] { --app-accent: #a78bfa; --zone-a: rgba(52, 28, 110, .50);  --zone-b: transparent; }
+html[data-zone="incident"]  { --app-accent: #ff8f5a; --zone-a: rgba(120, 16, 24, .50);  --zone-b: rgba(120, 16, 24, .30); }
+html[data-zone="learn"]     { --app-accent: #35c4e6; --zone-a: rgba(16, 74, 104, .60);  --zone-b: rgba(12, 84, 78, .34); }
+html[data-zone="records"]   { --app-accent: #f2c14e; --zone-a: rgba(110, 74, 16, .48);  --zone-b: rgba(60, 34, 96, .34); }
+html[data-zone="odyssey"]   { --zone-a: color-mix(in srgb, var(--app-accent) 26%, transparent); --zone-b: color-mix(in srgb, var(--app-accent) 14%, transparent); }
+body { margin: 0; background: var(--app-bg); color: var(--app-ink); font-family: var(--font-ui); }
+button, input, select, textarea { font-family: inherit; }
+pre, code, kbd { font-family: var(--font-mono); }
+
+/* Page titles look the same everywhere, whatever a page sets inline */
+#root h1:not(.lg-page h1) {
+  font-family: var(--font-title) !important; font-size: clamp(22px, 2.7vw, 34px) !important; font-weight: 700 !important;
+  line-height: 1.2 !important; letter-spacing: -.01em !important; text-transform: none !important; text-shadow: none !important; animation: none !important;
+}
+
+/* The one back button (components/BackButton.jsx) */
+button.app-back.app-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; flex: none; border-radius: var(--app-r-sm);
+  border: 1px solid var(--app-line); background: var(--app-panel); color: var(--app-ink); font: 600 14px/1 var(--font-ui); cursor: pointer; }
+button.app-back.app-back:hover { border-color: var(--app-accent); color: var(--app-accent); }
+.app-back:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+
+/* ── Zone air: the light and particles behind a page (GameFeel.jsx) ── */
+.gf-air { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; color: var(--app-accent);
+  background: radial-gradient(60% 50% at 85% 0%, var(--zone-a), transparent 72%), radial-gradient(70% 46% at 12% 104%, var(--zone-b), transparent 72%), var(--app-bg); }
+.gf-air canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gf-light { position: absolute; }
+.gf-battle .gf-light { left: -10%; right: -10%; bottom: -22vh; height: 44vh; background: radial-gradient(50% 60% at 50% 60%, rgba(255, 110, 50, .30), transparent 70%); animation: gf-breathe 3.4s ease-in-out infinite; }
+.gf-interview .gf-light { left: 50%; top: -12vh; width: 110vh; height: 125vh; margin-left: -20vh; transform-origin: 50% 0; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, rgba(190, 168, 255, .26), rgba(167, 139, 250, .05) 75%, transparent); animation: gf-sway 11s ease-in-out infinite; }
+.gf-records .gf-light { left: 50%; top: 0; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; background: repeating-conic-gradient(rgba(242, 193, 78, .055) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(circle, #000, transparent 60%); mask: radial-gradient(circle, #000, transparent 60%); animation: gf-spin 120s linear infinite; }
+.gf-shock { position: absolute; left: 50%; top: 40%; width: 40vmax; height: 40vmax; margin: -20vmax 0 0 -20vmax; border-radius: 50%; border: 3px solid var(--app-accent); background: radial-gradient(circle, transparent 45%, color-mix(in srgb, var(--app-accent) 40%, transparent)); animation: gf-shock 1s ease-out both; }
+@keyframes gf-breathe { 50% { opacity: .55; transform: scaleY(1.15); } }
+@keyframes gf-sway { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(-9deg); } }
+@keyframes gf-spin { to { transform: rotate(360deg); } }
+@keyframes gf-shock { from { transform: scale(.1); opacity: 1; } to { transform: scale(3); opacity: 0; } }
+
+/* ── Moments ── */
+.gf-burst { position: fixed; inset: 0; z-index: 950; pointer-events: none; }
+.gf-door { position: fixed; inset: 0; z-index: 900; pointer-events: none; display: grid; place-items: center; color: var(--app-ink); font: 700 clamp(24px, 5vw, 48px)/1.2 var(--font-title);
+  background: radial-gradient(circle, color-mix(in srgb, var(--d) 45%, #0b0f1a), #0b0f1a 72%); animation: gf-door 1.3s cubic-bezier(.6, 0, .3, 1) both; }
+.gf-door b { padding: 0 20px; text-align: center; animation: gf-pop .4s .16s ease-out both; }
+@keyframes gf-door { 0% { clip-path: circle(0 at 50% 55%); } 36% { clip-path: circle(120% at 50% 55%); } 68% { clip-path: circle(120% at 50% 55%); opacity: 1; } 100% { clip-path: circle(120% at 50% 55%); opacity: 0; } }
+@keyframes gf-pop { from { opacity: 0; transform: scale(.8); } }
+.gf-rank { position: fixed; inset: 0; z-index: 940; display: grid; place-items: center; overflow: hidden; background: rgba(6, 8, 16, .88); text-align: center; animation: gf-pop .3s ease-out; }
+.gf-rays { position: absolute; width: 170vmax; height: 170vmax; background: repeating-conic-gradient(rgba(242, 193, 78, .15) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000, transparent 55%); mask: radial-gradient(circle, #000, transparent 55%); animation: gf-spin 40s linear infinite; }
+.gf-rank-in { position: relative; display: grid; justify-items: center; gap: 10px; padding: 24px; }
+.gf-badge { width: 132px; height: 132px; display: grid; place-items: center; font: 700 52px/1 var(--font-title); color: #2a1c00; background: linear-gradient(160deg, #ffe39a, var(--app-gold) 55%, #c98a1a); clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); animation: gf-slam .6s .1s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes gf-slam { from { opacity: 0; transform: scale(3) rotate(-25deg); } }
+.gf-rank small { margin-top: 8px; color: var(--app-gold); font-size: 15px; font-weight: 700; }
+.gf-rank h2 { margin: 0 0 14px; font: 700 clamp(34px, 7vw, 60px)/1.1 var(--font-title); }
+.gf-rank button { padding: 0 28px; min-height: 48px; border: 0; border-radius: var(--app-r-sm); background: var(--app-gold); color: #1d1300; font-size: 16px; font-weight: 700; cursor: pointer; }
+.gf-rank button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.gf-flame { flex: none; overflow: visible; transform-origin: 50% 100%; }
+.gf-flame.t2, .gf-flame.t3, .gf-flame.t4, .gf-flame.t5 { animation: gf-lick 1.5s ease-in-out infinite; }
+.gf-flame.t3, .gf-flame.t4, .gf-flame.t5 { filter: drop-shadow(0 0 6px currentColor); }
+@keyframes gf-lick { 25% { transform: scale(.96, 1.08) skewX(2deg); } 60% { transform: scale(1.04, .96) skewX(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .gf-light, .gf-shock, .gf-door, .gf-door b, .gf-rank, .gf-rays, .gf-badge, .gf-flame { animation: none !important; } }
+
 html {
   scroll-behavior: smooth;
 }
 
 ::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: #0f0f1a; }
-::-webkit-scrollbar-thumb { background: #1a73e8; border-radius: 10px; }
+::-webkit-scrollbar-track { background: #0b0f1a; }
+::-webkit-scrollbar-thumb { background: var(--app-accent); border-radius: 10px; }
 
 /* ── Prevent horizontal overflow on mobile ── */
 html, body {
@@ -55,17 +130,17 @@ button {
 /* ────────────────────────────────────────── */
 
 select {
-  background-color: #1a1a2e !important;
+  background-color: #121828 !important;
   color: #ffffff !important;
 }
 
 select option {
-  background-color: #1a1a2e !important;
+  background-color: #121828 !important;
   color: #ffffff !important;
 }
 
 select optgroup {
-  background-color: #1a1a2e !important;
+  background-color: #121828 !important;
   color: #ffffff !important;
 }
 
@@ -77,12 +152,12 @@ select:-moz-focusring {
 
 /* Community Hub specific */
 .community-select {
-  background: #1a1a2e !important;
+  background: #121828 !important;
   color: #ffffff !important;
   border: 1px solid rgba(255,255,255,0.1);
 }
 
 .community-select option {
-  background: #1a1a2e !important;
+  background: #121828 !important;
   color: #ffffff !important;
 }
