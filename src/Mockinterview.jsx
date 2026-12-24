@@ -1039,7 +1039,7 @@ function MotivationCard({ breakdown = [], pct, displayColor }) {
       : 'Try the same company at a higher difficulty next time.';
   } else if (weakest) {
     headline = `Next time, focus on ${weakest.title}.`;
-    subtext = `That's where the gap showed up most today, ${weakest.testsPassed}/${weakest.testsTotal} tests passed. One more focused attempt there will move the needle more than anything else.`;
+    subtext = !weakest.testsTotal ? 'Go back over that one while it is fresh. One more focused attempt there will help most.' : `That's where the gap showed up most today, ${weakest.testsPassed}/${weakest.testsTotal} tests passed. One more focused attempt there will move the needle more than anything else.`;
   } else {
     headline = 'Every attempt sharpens the next one.';
     subtext = 'Come back and try again when ready, the goal is progress, not a perfect first pass.';
@@ -1086,12 +1086,13 @@ function InterviewResult({ result, company, onRedo, onHome }) {
 
   useEffect(() => { followUpEndRef.current?.scrollIntoView({ behavior:'smooth' }); }, [followUpMsgs]);
 
-  const grade      = result.pct >= 80 ? 'A' : result.pct >= 60 ? 'B' : result.pct >= 40 ? 'C' : 'D';
-  const gradeColor = result.pct >= 80 ? '#3ddc97' : result.pct >= 60 ? '#f2c14e' : result.pct >= 40 ? '#35c4e6' : '#ff6b6b';
+  const notScored  = result.scoredBy === 'none'; // code without tests, and the AI review did not arrive
+  const grade      = notScored ? '?' : result.pct >= 80 ? 'A' : result.pct >= 60 ? 'B' : result.pct >= 40 ? 'C' : 'D';
+  const gradeColor = notScored ? '#a3acc2' : result.pct >= 80 ? '#3ddc97' : result.pct >= 60 ? '#f2c14e' : result.pct >= 40 ? '#35c4e6' : '#ff6b6b';
   const breakdown  = result.problemBreakdown || [];
   const diffColors = { Easy:'#3ddc97', Medium:'#f2c14e', Hard:'#ff6b6b' };
-  const statusIcon  = { solved:'✓', attempted:'✗', skipped:'⊘' };
-  const statusColor = { solved:'#3ddc97', attempted:'#ff6b6b', skipped:'#555' };
+  const statusIcon  = { solved:'✓', attempted:'✗', skipped:'⊘', submitted:'●' };
+  const statusColor = { solved:'#3ddc97', attempted:'#ff6b6b', skipped:'#a3acc2', submitted:'#a78bfa' };
   const displayColor = '#a78bfa';
 
   return (
@@ -1110,12 +1111,12 @@ function InterviewResult({ result, company, onRedo, onHome }) {
             style={{ width:90, height:90, borderRadius:'50%', background:gradeColor+'22', border:`3px solid ${gradeColor}`, display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column' }}
           >
             <span style={{ color:gradeColor, fontSize:36, fontWeight:900, lineHeight:1 }}>{grade}</span>
-            <span style={{ color:gradeColor, fontSize:11, fontWeight:700 }}>{result.pct}%</span>
+            <span style={{ color:gradeColor, fontSize:11, fontWeight:700 }}>{notScored ? 'Not scored' : `${result.pct}%`}</span>
           </motion.div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8 }}>
             {[
               { label:'Solved', value:`${result.solvedCount}/${result.totalProbs||2}`, color:'#3ddc97' },
-              { label:'Score',  value:`${result.totalScore}/${result.maxScore}`,       color:'#a78bfa' },
+              { label:'Score',  value:notScored ? 'None' : result.scoredBy === 'ai' ? `AI: ${result.pct}` : `${result.totalScore}/${result.maxScore}`,       color:'#a78bfa' },
               { label:'Grade',  value:grade,                                           color:gradeColor },
             ].map(s => (
               <div key={s.label} style={{ background:'#0b0f1a', border:'1px solid #273148', borderRadius:10, padding:'10px 14px', textAlign:'center' }}>
@@ -1701,6 +1702,7 @@ export default function MockInterview({ user, userData, setUserData }) {
       setSession({ ...res.data, stage: res.data.stage || stage, duration: duration || res.data.duration });
       setProbIdx(0);
       setSolved([]);
+      finishing.current = false;
       setTabSwitches(0);
       setPasteCount(0);
       setChatMsgs([]);
@@ -1741,33 +1743,33 @@ export default function MockInterview({ user, userData, setUserData }) {
     }
   };
 
-  const handleSolved = async ({ code, language, passed, total, allPassed }) => {
-    if (!session?.sessionId || !currentProblem) return;
+  // Sends code to the interview. CodeEditor runs the tests and passes the results in.
+  // Errors are thrown on purpose: CodeEditor shows them, so nobody thinks a lost answer was saved.
+  const handleSubmitCode = async (code, language, results = []) => {
+    if (!session?.sessionId || !currentProblem) throw new Error('The interview is not ready yet');
+    const total = results.length;
+    const passed = results.filter(r => r.passed).length;
+    const allPassed = total > 0 && passed === total;
 
-    try {
-      const authHeaders = await getAuthHeaders();
-      const res = await axios.post(`${API_BASE}/mock-interview/${session.sessionId}/submit`, {
-        userId: user?.uid,
-        problemId: currentProblem.id,
-        code,
-        language,
-        passed,
-        total,
-        allPassed,
-        tabSwitches,
-        pasteCount,
-      }, { headers: authHeaders });
+    const authHeaders = await getAuthHeaders();
+    const res = await axios.post(`${API_BASE}/mock-interview/${session.sessionId}/submit`, {
+      problemId: currentProblem.id, code, language, passed, total, allPassed, tabSwitches, pasteCount,
+    }, { headers: authHeaders }).catch((e) => { throw new Error(e.response?.data?.error || e.message); });
+    if (!res.data?.success) throw new Error(res.data?.error || 'Please try again');
 
-      if (res.data.success && allPassed) {
-        setSolved(prev => [...new Set([...prev, currentProblem.id])]);
-      }
-    } catch (e) {
-      console.error('Submit failed:', e);
-    }
+    if (allPassed) setSolved(prev => [...new Set([...prev, currentProblem.id])]);
+    return {
+      passed: allPassed,
+      message: allPassed ? `All ${total} tests passed. Submitted.`
+        : total > 0 ? `Submitted. ${passed} of ${total} tests passed. Your best attempt counts.`
+        : 'Submitted. This problem has no automatic tests, so the AI report will review your code.',
+    };
   };
 
+  const finishing = useRef(false);
   const completeInterview = async () => {
-    if (!session?.sessionId) return;
+    if (!session?.sessionId || finishing.current) return;
+    finishing.current = true; // the timer and the Finish button must not both send
 
     try {
       const authHeaders = await getAuthHeaders();
@@ -2331,7 +2333,8 @@ export default function MockInterview({ user, userData, setUserData }) {
                 <CodeEditor
                   problem={currentProblem}
                   user={user}
-                  onSolved={handleSolved}
+                  onSubmit={handleSubmitCode}
+                  hideHints
                   tabSwitches={tabSwitches}
                   pasteCount={pasteCount}
                   mockInterview
