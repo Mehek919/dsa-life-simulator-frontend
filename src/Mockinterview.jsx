@@ -75,6 +75,13 @@ const TOPICS = [
   'BFS',
 ];
 // ── Voice Interview Component ─────────────────────────────────────────────────
+const NO_MESSAGES = [];
+// Rounds that are a conversation. All others use the code editor with the interviewer beside it.
+const TALK_TYPES = [
+  'behavioral', 'system-design', 'recruiter-call', 'management-round', 'technical-screening', 'ai-fluency', 'personalized',
+  'voice', 'autonomous', 'db-debug', 'api-integration', 'cloud-arch', 'distributed-systems',
+];
+
 function VoiceInterview({ chatMsgs, chatLoading, chatEndRef, askInterviewer, setChatMsgs }) {
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -1027,7 +1034,7 @@ function CompanySelector({ onStart, error }) {
 // ── Interview Result Screen ───────────────────────────────────────────────────
 // ── Motivation Card: specific next-attempt encouragement, not generic praise ──
 function MotivationCard({ breakdown = [], pct, displayColor }) {
-  const weakest = [...breakdown].sort((a, b) => (a.score || 0) - (b.score || 0))[0];
+  const weakest = [...breakdown].sort((a, b) => ((a.score || 0) - (b.score || 0)) || ((a.wordsSaid || 0) - (b.wordsSaid || 0)))[0];
 
   let headline;
   let subtext;
@@ -1038,7 +1045,7 @@ function MotivationCard({ breakdown = [], pct, displayColor }) {
       ? `Even here, "${weakest.title}" had room to tighten up, take a harder version of that pattern next.`
       : 'Try the same company at a higher difficulty next time.';
   } else if (weakest) {
-    headline = `Next time, focus on ${weakest.title}.`;
+    headline = /[.?!]$/.test(weakest.title) ? `Next time, start with this one: "${weakest.title}"` : `Next time, focus on ${weakest.title}.`;
     subtext = !weakest.testsTotal ? 'Go back over that one while it is fresh. One more focused attempt there will help most.' : `That's where the gap showed up most today, ${weakest.testsPassed}/${weakest.testsTotal} tests passed. One more focused attempt there will move the needle more than anything else.`;
   } else {
     headline = 'Every attempt sharpens the next one.';
@@ -1091,8 +1098,9 @@ function InterviewResult({ result, company, onRedo, onHome }) {
   const gradeColor = notScored ? '#a3acc2' : result.pct >= 80 ? '#3ddc97' : result.pct >= 60 ? '#f2c14e' : result.pct >= 40 ? '#35c4e6' : '#ff6b6b';
   const breakdown  = result.problemBreakdown || [];
   const diffColors = { Easy:'#3ddc97', Medium:'#f2c14e', Hard:'#ff6b6b' };
-  const statusIcon  = { solved:'✓', attempted:'✗', skipped:'⊘', submitted:'●' };
-  const statusColor = { solved:'#3ddc97', attempted:'#ff6b6b', skipped:'#a3acc2', submitted:'#a78bfa' };
+  const talkRound  = !!result.talkRound;
+  const statusIcon  = { answered:'✓', solved:'✓', attempted:'✗', skipped:'⊘', submitted:'●' };
+  const statusColor = { answered:'#3ddc97', solved:'#3ddc97', attempted:'#ff6b6b', skipped:'#a3acc2', submitted:'#a78bfa' };
   const displayColor = '#a78bfa';
 
   return (
@@ -1115,7 +1123,7 @@ function InterviewResult({ result, company, onRedo, onHome }) {
           </motion.div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8 }}>
             {[
-              { label:'Solved', value:`${result.solvedCount}/${result.totalProbs||2}`, color:'#3ddc97' },
+              { label:talkRound ? 'Answered' : 'Solved', value:`${talkRound ? result.answeredCount || 0 : result.solvedCount}/${result.totalProbs||breakdown.length||1}`, color:'#3ddc97' },
               { label:'Score',  value:notScored ? 'None' : result.scoredBy === 'ai' ? `AI: ${result.pct}` : `${result.totalScore}/${result.maxScore}`,       color:'#a78bfa' },
               { label:'Grade',  value:grade,                                           color:gradeColor },
             ].map(s => (
@@ -1129,21 +1137,23 @@ function InterviewResult({ result, company, onRedo, onHome }) {
 
         {breakdown.length > 0 && (
           <div style={{ marginBottom:24 }}>
-            <div style={{ color:displayColor, fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:12 }}>Problem Breakdown</div>
+            <div style={{ color:displayColor, fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:12 }}>{talkRound ? 'Question Breakdown' : 'Problem Breakdown'}</div>
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
               {breakdown.map((p, i) => (
                 <motion.div key={p.id} initial={{ opacity:0, x:-10 }} animate={{ opacity:1, x:0 }} transition={{ delay:0.1*i }}
                   style={{ background:p.status==='solved'?'#3ddc9708':p.status==='attempted'?'#ff6b6b08':'#121828', border:`1px solid ${statusColor[p.status]}33`, borderRadius:12, padding:'14px 16px' }}
                 >
-                  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
+                  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, marginBottom:8 }}>
                     <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                       <span style={{ color:statusColor[p.status], fontSize:16, fontWeight:900 }}>{statusIcon[p.status]}</span>
                       <span style={{ color:'#eef1f8', fontSize:13, fontWeight:700 }}>{p.title}</span>
-                      <span style={{ background:(diffColors[p.difficulty]||'#888')+'22', border:`1px solid ${(diffColors[p.difficulty]||'#888')}44`, color:diffColors[p.difficulty]||'#a3acc2', borderRadius:12, padding:'1px 8px', fontSize:10, fontWeight:700 }}>{p.difficulty}</span>
+                      {!talkRound && <span style={{ background:(diffColors[p.difficulty]||'#888')+'22', border:`1px solid ${(diffColors[p.difficulty]||'#888')}44`, color:diffColors[p.difficulty]||'#a3acc2', borderRadius:12, padding:'1px 8px', fontSize:10, fontWeight:700 }}>{p.difficulty}</span>}
                     </div>
                     <span style={{ color:statusColor[p.status], fontSize:11, fontWeight:700, textTransform:'uppercase' }}>{p.status}</span>
                   </div>
-                  <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:6 }}>
+                  {talkRound ? (
+                    <div style={{ color:'#a3acc2', fontSize:12 }}>{p.status === 'answered' ? `Your answers: ${p.wordsSaid} words.` : 'No answer given.'}</div>
+                  ) : <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:6 }}>
                     {[
                       { label:'Attempts', value:p.attempts,                        icon:'🔄' },
                       { label:'Tests',    value:`${p.testsPassed}/${p.testsTotal}`, icon:'🧪' },
@@ -1155,7 +1165,7 @@ function InterviewResult({ result, company, onRedo, onHome }) {
                         <div style={{ color:'#a3acc2', fontSize:8, marginTop:1 }}>{s.label}</div>
                       </div>
                     ))}
-                  </div>
+                  </div>}
                   {(p.plagiarismFlag || p.tabSwitches > 3 || p.pasteCount > 2) && (
                     <div style={{ marginTop:8, display:'flex', gap:8, flexWrap:'wrap' }}>
                       {p.tabSwitches > 3 && <span style={{ background:'#f2c14e22', border:'1px solid #f2c14e44', borderRadius:6, padding:'2px 8px', color:'#f2c14e', fontSize:10, fontWeight:600 }}>{p.tabSwitches} tab switches</span>}
@@ -1403,7 +1413,6 @@ function InterviewResult({ result, company, onRedo, onHome }) {
 export default function MockInterview({ user, userData, setUserData }) {
   const navigate = useNavigate();
   const [phase,      setPhase]      = useState('select');
-  const [pendingChatStart, setPendingChatStart] = useState(null);
   const [session,    setSession]    = useState(null);
   const [company,    setCompany]    = useState('general');
   const [probIdx,    setProbIdx]    = useState(0);
@@ -1415,11 +1424,23 @@ export default function MockInterview({ user, userData, setUserData }) {
   const [pasteCount,  setPasteCount]  = useState(0);
   const timerRef = useRef(null);
 
-  const [chatOpen,    setChatOpen]    = useState(false);
-  const [chatMsgs,    setChatMsgs]    = useState([]);
+  // Every question keeps its own conversation, so moving back and forth never loses an answer.
+  const [chats,       setChats]       = useState({});
+  const [loadingIds,  setLoadingIds]  = useState({});
   const [chatInput,   setChatInput]   = useState('');
-  const [chatLoading, setChatLoading] = useState(false);
+  const [talkOpen,    setTalkOpen]    = useState(true); // interviewer panel next to the code editor
+  const codeRef  = useRef({ code: '', language: '' });   // what is in the editor right now
+  const draftRef = useRef(null);                         // an answer that was typed but not sent yet
   const chatEndRef = useRef(null);
+
+  const currentProblem = session?.problems?.[probIdx];
+  const chatMsgs    = chats[currentProblem?.id] || NO_MESSAGES;
+  const chatLoading = !!loadingIds[currentProblem?.id];
+  draftRef.current = chatInput.trim() && currentProblem ? { problemId: currentProblem.id, text: chatInput.trim().slice(0, 5000) } : null;
+
+  const updateChat = useCallback((problemId, change) => {
+    setChats(prev => ({ ...prev, [problemId]: change(prev[problemId] || []) }));
+  }, []);
 
   // ── Integrity monitoring ────────────────────────────────────────────────────
   const videoRef      = useRef(null);
@@ -1588,7 +1609,6 @@ export default function MockInterview({ user, userData, setUserData }) {
     chatEndRef.current?.scrollIntoView({ behavior:'smooth' });
   }, [chatMsgs]);
 
-  const currentProblem = session?.problems?.[probIdx];
   const iType = session?.interviewType || 'coding';
 
   // Consumes the streaming ai-question-stream endpoint, calling onToken as
@@ -1625,46 +1645,43 @@ export default function MockInterview({ user, userData, setUserData }) {
     return fullText;
   }, []);
 
-  const askInterviewer = useCallback(async (answerText) => {
-    if (!session?.sessionId || !currentProblem || chatLoading) return;
-
-    setChatLoading(true);
-    setChatMsgs(prev => [...prev, { role:'interviewer', text:'' }]);
+  // Asks the AI for the next line. answerText is null for the opening question.
+  const talk = async (sessionId, problem, answerText, history) => {
+    const isOpening = answerText === null;
+    setLoadingIds(prev => ({ ...prev, [problem.id]: true }));
+    updateChat(problem.id, msgs => [...msgs, { role:'interviewer', text:'' }]);
+    const show = (text) => updateChat(problem.id, msgs => [...msgs.slice(0, -1), { role:'interviewer', text }]);
 
     try {
-      await streamAiQuestion(session.sessionId, {
-        userId: user?.uid,
-        problemId: currentProblem.id,
-        conversation: chatMsgs,
-        userAnswer: answerText,
-      }, (partialText) => {
-        setChatMsgs(prev => {
-          const next = [...prev];
-          next[next.length - 1] = { role:'interviewer', text: partialText };
-          return next;
-        });
-      });
+      const text = await streamAiQuestion(sessionId, {
+        problemId: problem.id,
+        conversation: history,
+        ...(isOpening ? {} : { userAnswer: answerText }),
+        ...(TALK_TYPES.includes(session?.interviewType) ? {} : { code: (codeRef.current.code || '').slice(0, 50000), language: codeRef.current.language || '' }),
+      }, show);
+      if (!text.trim()) throw new Error('The AI sent an empty reply');
     } catch (e) {
-      console.error('AI question error:', e);
-      setChatMsgs(prev => {
-        const next = [...prev];
-        next[next.length - 1] = {
-          role:'interviewer',
-          text:'I had trouble generating the next question. Please continue with your approach.',
-        };
-        return next;
-      });
+      console.error('AI interviewer error:', e);
+      // Say honestly that the AI is away, and still give the candidate something to answer.
+      show(isOpening
+        ? `${problem.title}${/[.?!]$/.test(problem.title) ? '' : '.'} Tell me how you would start. (The AI interviewer is not answering right now. What you write is still saved for your report.)`
+        : 'The AI interviewer is not answering right now. Your answer is saved for your report, so please continue or go to the next question.');
     } finally {
-      setChatLoading(false);
+      setLoadingIds(prev => ({ ...prev, [problem.id]: false }));
     }
-  }, [session?.sessionId, currentProblem, chatLoading, user?.uid, chatMsgs, streamAiQuestion]);
+  };
+
+  const askInterviewer = async (answerText) => {
+    if (!session?.sessionId || !currentProblem || chatLoading) return;
+    await talk(session.sessionId, currentProblem, answerText, chatMsgs.filter(m => m.text).slice(-20).map(m => ({ ...m, text: m.text.slice(0, 5000) })));
+  };
 
   const sendChatMsg = async () => {
     if (!chatInput.trim() || chatLoading) return;
 
-    const msg = chatInput.trim();
+    const msg = chatInput.trim().slice(0, 5000);
     setChatInput('');
-    setChatMsgs(prev => [...prev, { role:'candidate', text:msg }]);
+    updateChat(currentProblem.id, msgs => [...msgs, { role:'candidate', text:msg }]);
     await askInterviewer(msg);
   };
 
@@ -1705,42 +1722,31 @@ export default function MockInterview({ user, userData, setUserData }) {
       finishing.current = false;
       setTabSwitches(0);
       setPasteCount(0);
-      setChatMsgs([]);
+      setChats({});
+      setLoadingIds({});
       setChatInput('');
-      setChatOpen(['recruiter-call','management-round','technical-screening','ai-fluency','personalized','voice','autonomous','db-debug','api-integration','cloud-arch','distributed-systems'].includes(res.data.interviewType));
+      setTalkOpen(true);
       setPhase('arrival');
-      setPendingChatStart(
-        ['recruiter-call','management-round','technical-screening','ai-fluency','personalized','voice','autonomous','db-debug','api-integration','cloud-arch','distributed-systems'].includes(res.data.interviewType)
-          ? res.data
-          : null
-      );
     } catch (e) {
       console.error('Start interview failed:', e);
       setStartError(e.response?.data?.error || e.message || 'Could not start interview');
     }
   };
 
-  const askOpeningQuestion = async (s) => {
-    const firstProblem = s?.problems?.[0];
-    if (!s?.sessionId || !firstProblem) return;
+  // The interviewer speaks first on every question, but only once.
+  const openQuestion = (index) => {
+    const problem = session?.problems?.[index];
+    if (!problem || session.interviewType === 'ai-native' || (chats[problem.id] || []).length > 0) return;
+    talk(session.sessionId, problem, null, []);
+  };
 
-    setChatLoading(true);
-    setChatMsgs([{ role:'interviewer', text:'' }]);
-
-    try {
-      await streamAiQuestion(s.sessionId, {
-        userId: user?.uid,
-        problemId: firstProblem.id,
-        conversation: [],
-      }, (partialText) => {
-        setChatMsgs([{ role:'interviewer', text: partialText }]);
-      });
-    } catch (e) {
-      console.error('Opening question failed:', e);
-      setChatMsgs([{ role:'interviewer', text:'Ready when you are, let\'s get started.' }]);
-    } finally {
-      setChatLoading(false);
-    }
+  const goToProblem = (index) => {
+    if (index === probIdx || !session?.problems?.[index]) return;
+    // Keep an answer that was typed but not sent.
+    if (chatInput.trim() && !chatLoading) sendChatMsg(); else setChatInput('');
+    codeRef.current = { code: '', language: '' };
+    setProbIdx(index);
+    openQuestion(index);
   };
 
   // Sends code to the interview. CodeEditor runs the tests and passes the results in.
@@ -1775,6 +1781,7 @@ export default function MockInterview({ user, userData, setUserData }) {
       const authHeaders = await getAuthHeaders();
       const res = await axios.post(`${API_BASE}/mock-interview/${session.sessionId}/complete`, {
         userId: user?.uid,
+        ...(draftRef.current ? { finalAnswer: draftRef.current } : {}),
       }, { headers: authHeaders });
 
       if (res.data.success) {
@@ -1818,10 +1825,7 @@ export default function MockInterview({ user, userData, setUserData }) {
     if (!session?.problems) return;
 
     if (probIdx < session.problems.length - 1) {
-      setProbIdx(i => i + 1);
-      setChatMsgs([]);
-      setChatInput('');
-      setTimeout(() => askOpeningQuestion({ ...session, problems:[session.problems[probIdx + 1]] }), 200);
+      goToProblem(probIdx + 1);
     } else {
       completeInterview();
     }
@@ -1833,7 +1837,7 @@ export default function MockInterview({ user, userData, setUserData }) {
     setResult(null);
     setProbIdx(0);
     setSolved([]);
-    setChatMsgs([]);
+    setChats({});
     setChatInput('');
     setStartError(null);
   };
@@ -1876,10 +1880,7 @@ export default function MockInterview({ user, userData, setUserData }) {
         sessionId={session?.sessionId}
         onEnterInterview={() => {
           setPhase('interview');
-          if (pendingChatStart) {
-            setTimeout(() => askOpeningQuestion(pendingChatStart), 300);
-            setPendingChatStart(null);
-          }
+          openQuestion(0);
         }}
       />
     );
@@ -1901,25 +1902,15 @@ export default function MockInterview({ user, userData, setUserData }) {
     );
   }
 
-  const isChatType = [
-    'recruiter-call',
-    'management-round',
-    'technical-screening',
-    'ai-fluency',
-    'personalized',
-    'voice',
-    'autonomous',
-    'db-debug',
-    'api-integration',
-    'cloud-arch',
-    'distributed-systems',
-  ].includes(iType);
+  const isChatType = TALK_TYPES.includes(iType);
 
   const isSpecialArchitectureType = [
     'db-debug',
     'api-integration',
     'cloud-arch',
     'distributed-systems',
+    'behavioral',
+    'system-design',
   ].includes(iType);
 
   const displayConfig = CONFIGS[company] || CONFIGS.general;
@@ -1959,9 +1950,25 @@ export default function MockInterview({ user, userData, setUserData }) {
       flexDirection:'column',
       overflow:'hidden',
     }}>
+      <style>{`
+        .mi-split, .mi-code { flex:1; display:flex; min-height:0; }
+        .mi-code { position:relative; }
+        .mi-talk { width:340px; flex-shrink:0; display:flex; flex-direction:column; min-height:0; border-left:1px solid #273148; background:#0b0f1a; }
+        .mi-talk-close { display:none; }
+        @media (max-width: 900px) {
+          .mi-split { flex-direction:column; }
+          .mi-split > .mi-side { width:auto !important; max-height:34%; border-right:0 !important; border-bottom:1px solid #273148; }
+          .mi-head { height:auto !important; flex-wrap:wrap; gap:8px; padding:8px 12px !important; }
+          .mi-head > div { gap:8px !important; flex-wrap:wrap; }
+          .mi-talk { position:absolute; inset:0; width:auto; z-index:20; border-left:0; }
+          .mi-talk-close { display:block; margin:10px 14px 0; min-height:40px; border:1px solid #273148; border-radius:8px; background:#121828; color:#eef1f8; font:700 13px var(--font-ui); cursor:pointer; }
+        }
+        /* The site menu would cover Next and Finish during an interview */
+        @media (max-width: 640px) { nav.fixed.bottom-0 { display:none; } }
+      `}</style>
       {companyExp && <div aria-hidden="true" style={{ height:3, flexShrink:0, background:`linear-gradient(90deg, ${companyExp.palette.join(', ')})` }} />}
       {/* Header */}
-      <div style={{
+      <div className="mi-head" style={{
         height:56,
         background:'#121828',
         borderBottom:'1px solid #273148',
@@ -2007,7 +2014,7 @@ export default function MockInterview({ user, userData, setUserData }) {
               {session.config?.company || session.company || displayConfig.company} Interview
             </div>
             <div style={{ color:'#a3acc2', fontSize:10 }}>
-              Problem {probIdx + 1}/{session.problems?.length || 1}
+              {isChatType ? 'Question' : 'Problem'} {probIdx + 1}/{session.problems?.length || 1}
               {isChatType ? ' • Conversation mode' : ' • Coding mode'}
               {companyExp ? ` • with ${companyExp.interviewer.name}, ${companyExp.interviewer.role}` : ''}
             </div>
@@ -2027,6 +2034,26 @@ export default function MockInterview({ user, userData, setUserData }) {
           }}>
             ⏱ {formatTime(remaining)}
           </div>
+
+          {!isChatType && (
+            <button
+              type="button"
+              aria-pressed={talkOpen}
+              onClick={() => setTalkOpen(o => !o)}
+              style={{
+                background:talkOpen ? `${activeColor}22` : '#0b0f1a',
+                border:`1px solid ${talkOpen ? activeColor + '55' : '#273148'}`,
+                borderRadius:8,
+                color:talkOpen ? activeColor : '#a3acc2',
+                cursor:'pointer',
+                fontSize:12,
+                padding:'7px 10px',
+                fontWeight:700,
+              }}
+            >
+              Interviewer
+            </button>
+          )}
 
           <button
             onClick={() => setObserveOpen(o => !o)}
@@ -2100,14 +2127,14 @@ export default function MockInterview({ user, userData, setUserData }) {
               chatLoading={chatLoading}
               chatEndRef={chatEndRef}
               askInterviewer={askInterviewer}
-              setChatMsgs={setChatMsgs}
+              setChatMsgs={(change) => updateChat(currentProblem.id, change)}
             />
           )}
 
           {/* ── Database Debugging UI ── */}
           {iType === 'db-debug' && currentProblem && (
-            <div style={{ display:'flex', height:'100%' }}>
-              <div style={{ width:'45%', display:'flex', flexDirection:'column', borderRight:'1px solid #273148', overflow:'hidden' }}>
+            <div className="mi-split">
+              <div className="mi-side" style={{ width:'45%', display:'flex', flexDirection:'column', borderRight:'1px solid #273148', overflow:'hidden' }}>
                 <div style={{ padding:'16px 20px', borderBottom:'1px solid #273148', background:'#121828', flexShrink:0 }}>
                   <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
                     <span style={{ background:'#35c4e622', border:'1px solid #35c4e644', borderRadius:12, padding:'2px 10px', color:'#35c4e6', fontSize:10, fontWeight:700 }}>
@@ -2191,7 +2218,7 @@ export default function MockInterview({ user, userData, setUserData }) {
           )}
                     {/* ── API Integration UI ── */}
           {iType === 'api-integration' && currentProblem && (
-            <div style={{ display:'flex', height:'100%' }}>
+            <div className="mi-split">
               <SideRequirementPanel
                 color="#f97316"
                 icon="🔌"
@@ -2217,9 +2244,64 @@ export default function MockInterview({ user, userData, setUserData }) {
             </div>
           )}
 
+          {/* ── Behavioral UI ── */}
+          {iType === 'behavioral' && (
+            <div className="mi-split">
+              <SideRequirementPanel
+                color="#3ddc97"
+                icon="🎙️"
+                title={currentProblem.title}
+                probeTitle="STRUCTURE YOUR ANSWER"
+                probes={['Situation: what was going on?','Task: what did you need to do?','Action: what did you do yourself?','Result: how did it end?']}
+              />
+
+              <InterviewScene
+                color="#3ddc97"
+                icon="🎙️"
+                title={companyExp?.interviewer?.name || 'Behavioral Interviewer'}
+                subtitle="Answer naturally. The interviewer will ask follow-ups."
+                placeholder="Type your answer. Shift + Enter for a new line."
+                chatMsgs={chatMsgs}
+                chatLoading={chatLoading}
+                chatEndRef={chatEndRef}
+                chatInput={chatInput}
+                setChatInput={setChatInput}
+                sendChatMsg={sendChatMsg}
+              />
+            </div>
+          )}
+
+          {/* ── System Design UI ── */}
+          {iType === 'system-design' && (
+            <div className="mi-split">
+              <SideRequirementPanel
+                color="#f2c14e"
+                icon="🏗️"
+                title={currentProblem.title}
+                requirements={currentProblem.requirements}
+                probeTitle="TOPICS"
+                probes={currentProblem.topics || []}
+              />
+
+              <InterviewScene
+                color="#f2c14e"
+                icon="🏗️"
+                title={companyExp?.interviewer?.name || 'System Design Interviewer'}
+                subtitle="Requirements → Components → Data → Trade-offs"
+                placeholder="Start with the main components..."
+                chatMsgs={chatMsgs}
+                chatLoading={chatLoading}
+                chatEndRef={chatEndRef}
+                chatInput={chatInput}
+                setChatInput={setChatInput}
+                sendChatMsg={sendChatMsg}
+              />
+            </div>
+          )}
+
           {/* ── Cloud Architecture UI ── */}
           {iType === 'cloud-arch' && currentProblem && (
-            <div style={{ display:'flex', height:'100%' }}>
+            <div className="mi-split">
               <SideRequirementPanel
                 color="#a78bfa"
                 icon="☁️"
@@ -2247,8 +2329,8 @@ export default function MockInterview({ user, userData, setUserData }) {
 
           {/* ── Distributed Systems UI ── */}
           {iType === 'distributed-systems' && currentProblem && (
-            <div style={{ display:'flex', height:'100%' }}>
-              <div style={{ width:260, borderRight:'1px solid #273148', padding:'18px 16px', overflowY:'auto', flexShrink:0, background:'#121828' }}>
+            <div className="mi-split">
+              <div className="mi-side" style={{ width:260, borderRight:'1px solid #273148', padding:'18px 16px', overflowY:'auto', flexShrink:0, background:'#121828' }}>
                 <div style={{ color:'#ec4899', fontSize:12, fontWeight:900, marginBottom:6 }}>
                   {currentProblem.title}
                 </div>
@@ -2289,7 +2371,7 @@ export default function MockInterview({ user, userData, setUserData }) {
 
           {/* Generic chat-only UI */}
           {isChatType && !isSpecialArchitectureType && iType !== 'voice' && (
-            <div style={{ display:'flex', height:'100%' }}>
+            <div className="mi-split">
               <InterviewScene
                 color={activeColor}
                 icon={
@@ -2326,9 +2408,9 @@ export default function MockInterview({ user, userData, setUserData }) {
             </div>
           )}
 
-          {/* Coding / Frontend / System Design editor UI */}
+          {/* Coding / Frontend editor UI, with the interviewer beside it */}
           {!isChatType && (
-            <div style={{ flex:1, display:'flex', minHeight:0 }}>
+            <div className="mi-code">
               <div style={{ flex:1, minWidth:0 }}>
                 <CodeEditor
                   problem={currentProblem}
@@ -2340,8 +2422,29 @@ export default function MockInterview({ user, userData, setUserData }) {
                   mockInterview
                   aiAssistEnabled={session.aiAssistEnabled}
                   sessionId={session.sessionId}
+                  codeRef={codeRef}
                 />
               </div>
+
+              {talkOpen && (
+                <aside className="mi-talk" aria-label="Interviewer">
+                  <button type="button" className="mi-talk-close" onClick={() => setTalkOpen(false)}>Hide interviewer</button>
+                  <InterviewScene
+                    compact
+                    color={activeColor}
+                    icon={companyExp ? '🎙️' : '💬'}
+                    title={companyExp?.interviewer?.name || 'Interviewer'}
+                    subtitle={companyExp?.interviewer?.role || 'Explain your thinking while you code'}
+                    placeholder="Explain your approach..."
+                    chatMsgs={chatMsgs}
+                    chatLoading={chatLoading}
+                    chatEndRef={chatEndRef}
+                    chatInput={chatInput}
+                    setChatInput={setChatInput}
+                    sendChatMsg={sendChatMsg}
+                  />
+                </aside>
+              )}
             </div>
           )}
                     {/* Bottom navigation */}
@@ -2360,12 +2463,7 @@ export default function MockInterview({ user, userData, setUserData }) {
                 <button
                   key={p.id || i}
                   onClick={() => {
-                    setProbIdx(i);
-                    setChatMsgs([]);
-                    setChatInput('');
-                    if (isChatType) {
-                      setTimeout(() => askOpeningQuestion({ ...session, problems:[session.problems[i]] }), 200);
-                    }
+                    goToProblem(i);
                   }}
                   style={{
                     width:30,
@@ -2388,9 +2486,7 @@ export default function MockInterview({ user, userData, setUserData }) {
               <button
                 onClick={() => {
                   if (probIdx > 0) {
-                    setProbIdx(i => i - 1);
-                    setChatMsgs([]);
-                    setChatInput('');
+                    goToProblem(probIdx - 1);
                   }
                 }}
                 disabled={probIdx === 0}
@@ -2433,7 +2529,7 @@ export default function MockInterview({ user, userData, setUserData }) {
 // ── Shared side panel for API / Cloud modes ───────────────────────────────────
 function SideRequirementPanel({ color, icon, title, requirements = [], probeTitle, probes = [] }) {
   return (
-    <div style={{
+    <div className="mi-side" style={{
       width:240,
       borderRight:'1px solid #273148',
       padding:'18px 16px',
