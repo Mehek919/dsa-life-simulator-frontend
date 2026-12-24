@@ -1,6 +1,5 @@
-
 import './CompanyDashboard.css';
-import BackButton from './components/BackButton';
+import { BackButton } from './components/MobileNav';
 import PlagiarismReport from './PlagiarismReport';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
