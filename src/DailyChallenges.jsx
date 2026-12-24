@@ -1,4 +1,6 @@
+
 import React, { useCallback, useEffect, useState } from 'react';
+import { BackButton } from './components/MobileNav';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import API_BASE from './config';
@@ -43,7 +45,7 @@ const DailyChallenges = ({ user, userData, setUserData, onRewardsEarned, onClose
       setBonusAwarded(Boolean(data.bonusAwarded));
     } catch (err) {
       console.error('Failed to fetch daily challenges:', err);
-      setError('⚠️ Failed to load daily challenges.');
+      setError('Failed to load daily challenges.');
       setChallenges([]);
     } finally {
       setLoading(false);
@@ -129,7 +131,7 @@ const DailyChallenges = ({ user, userData, setUserData, onRewardsEarned, onClose
         xpEarned:   xpAwarded,
       });
 
-      setToast(`✅ Challenge completed! +${creditsAwarded} credits, +${xpAwarded} XP`);
+      setToast(`Challenge completed! +${creditsAwarded} credits, +${xpAwarded} XP`);
       setAnswers((prev) => ({
         ...prev,
         [challenge.id]: '',
@@ -139,7 +141,7 @@ const DailyChallenges = ({ user, userData, setUserData, onRewardsEarned, onClose
     } catch (err) {
       console.error('Failed to submit challenge:', err);
       const message =
-        err.response?.data?.error || '⚠️ Failed to submit challenge.';
+        err.response?.data?.error || 'Failed to submit challenge.';
       setError(message);
       setToast(message);
       setTimeout(() => setToast(''), 3000);
@@ -172,34 +174,7 @@ const DailyChallenges = ({ user, userData, setUserData, onRewardsEarned, onClose
 
         {/* Back button */}
         {onClose && (
-          <button
-            onClick={onClose}
-            style={{
-              display:      'flex',
-              alignItems:   'center',
-              gap:          '6px',
-              background:   'transparent',
-              border:       '1px solid #ffffff22',
-              borderRadius: '10px',
-              color:        '#94a3b8',
-              cursor:       'pointer',
-              fontSize:     '13px',
-              fontWeight:   600,
-              padding:      '6px 14px',
-              marginBottom: '16px',
-              transition:   'all 0.2s',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.borderColor = '#22d3ee66';
-              e.currentTarget.style.color = '#22d3ee';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.borderColor = '#ffffff22';
-              e.currentTarget.style.color = '#94a3b8';
-            }}
-          >
-            ← Back to World
-          </button>
+          <BackButton onClick={onClose} style={{ marginBottom: 16 }} />
         )}
 
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -247,7 +222,7 @@ const DailyChallenges = ({ user, userData, setUserData, onRewardsEarned, onClose
 
         {bonusAwarded && (
           <div className="mb-6 rounded-2xl border border-yellow-400/20 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-200">
-            🎉 Daily bonus unlocked! You completed 3 challenges today.
+            Daily bonus unlocked! You completed 3 challenges today.
           </div>
         )}
 
