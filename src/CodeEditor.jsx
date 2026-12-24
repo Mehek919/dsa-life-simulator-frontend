@@ -749,7 +749,7 @@ export default function CodeEditor({
   const [activeOut,   setActiveOut]   = useState('output');
   const [toast,       setToast]       = useState(null);
   const [showShort,   setShowShort]   = useState(false); // DSA Short after a solve
-  const MAX_ATTEMPTS = 3;
+  const MAX_ATTEMPTS = mockInterview ? 5 : 3;
   const [showHint, setShowHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
   const [attemptsUsed, setAttemptsUsed] = useState(0);
@@ -759,6 +759,9 @@ export default function CodeEditor({
   const draggingH = useRef(false);
   const draggingV = useRef(false);
   const drafts    = useRef({}); // per-language code, so switching language never loses work
+  const work      = useRef({}); // per-problem work, so Previous and Next never lose code
+  const openId    = useRef(null);
+  const toastTimer = useRef(null);
 
   const langConfig = LANGUAGES.find(l => l.id === langId) || LANGUAGES[0];
   const driven     = !!sig && DRIVER_LANGS.has(langId);
@@ -776,11 +779,15 @@ export default function CodeEditor({
 
   // ── Reset state when switching problems ─────────────────────────────────────
   useEffect(() => {
-    drafts.current = {};
-    setCode(makeStarter(langId, sig, STARTER));
+    if (openId.current && openId.current !== problem?.id) work.current[openId.current] = { code, langId, drafts: drafts.current, attemptsUsed, isSolved };
+    openId.current = problem?.id || null;
+    const saved = work.current[problem?.id];
+    drafts.current = saved?.drafts || {};
+    if (saved) setLangId(saved.langId);
+    setCode(saved ? saved.code : makeStarter(langId, sig, STARTER));
     setStdin(sig ? defaultInputFor(problem) : '');
-    setAttemptsUsed(0);
-    setIsSolved(false);
+    setAttemptsUsed(saved?.attemptsUsed || 0);
+    setIsSolved(!!saved?.isSolved);
     setShowSolution(false);
     setShowHint(false);
     setResult(null);
@@ -853,26 +860,50 @@ export default function CodeEditor({
 
   const handleSubmit = async () => {
     if (!onSubmit) return;
+    if (!canSubmit && mockInterview) return;
     if (!canSubmit) {
       setShowSolution(true);
       showToast('Maximum 3 attempts used. Solution is unlocked.', 'warn');
       return;
     }
 
+    const submittedId = problem?.id;
     setSubmitting(true);
     try {
       const results = testCases.length
         ? await runTestCases(code, langConfig, sig, testCases)
         : [];
 
-      setTestResults(results);
-      setActiveOut('tests');
+      // The code runner itself was unreachable: say so, and don't use up an interview attempt.
+      if (mockInterview && results.length && results.every(r => r.error && !r.error.startsWith('Could not read'))) {
+        throw new Error(results[0].error);
+      }
+
+      if (openId.current === submittedId) {
+        setTestResults(results);
+        setActiveOut('tests');
+      }
 
       const res = await onSubmit(code, langId, results);
       const passed = !!res?.passed;
       const nextAttemptsUsed = attemptsUsed + 1;
 
+      // Moved to another problem while this was being checked: record it on the right one.
+      if (openId.current !== submittedId) {
+        const w = work.current[submittedId];
+        if (w) work.current[submittedId] = { ...w, attemptsUsed: nextAttemptsUsed, isSolved: w.isSolved || passed };
+        if (mockInterview) showToast(res?.message || 'Submitted.', passed ? 'success' : 'info');
+        return;
+      }
+
       setAttemptsUsed(nextAttemptsUsed);
+
+      // Interviews: no XP, hints or solution here. The interview screen words the message.
+      if (mockInterview) {
+        if (passed) setIsSolved(true);
+        showToast(res?.message || 'Submitted.', passed ? 'success' : 'info');
+        return;
+      }
 
       if (passed) {
         setIsSolved(true);
@@ -909,7 +940,8 @@ export default function CodeEditor({
   // ── Toast ─────────────────────────────────────────────────────────────────
   const showToast = (msg, type = 'info') => {
     setToast({ msg, type });
-    setTimeout(() => setToast(null), 3500);
+    clearTimeout(toastTimer.current); // an older message must not hide a newer one
+    toastTimer.current = setTimeout(() => setToast(null), 3500);
   };
 
   // ── Drag to resize panels ─────────────────────────────────────────────────
@@ -1140,7 +1172,7 @@ export default function CodeEditor({
               fontSize: 13,
             }}
           >
-            Attempt {currentAttempt}/3
+            {mockInterview && isSolved ? 'Solved' : `Attempt ${currentAttempt}/${MAX_ATTEMPTS}`}
           </div>
           {/* Actions */}
           <div style={{ display: 'flex', gap: 8 }}>
@@ -1198,7 +1230,7 @@ export default function CodeEditor({
                 Hints ({visibleHints.length}/2)
               </button>
             )}
-            <button
+            {!hideHints && <button
               onClick={() => {
                 if (solutionUnlocked) setShowSolution(true);
                 else showToast('Solution unlocks on Attempt #3.', 'warn');
@@ -1215,8 +1247,8 @@ export default function CodeEditor({
                 padding: '7px 16px',
               }}
             >
-              {solutionUnlocked ? 'Solution' : 'Solution'}
-            </button>
+              Solution
+            </button>}
 
             {onSubmit && (
               <button
@@ -1239,7 +1271,7 @@ export default function CodeEditor({
                   boxShadow: submitting || !canSubmit ? 'none' : '0 0 16px #3ddc9733',
                 }}
               >
-                {submitting ? '⏳ Submitting...' : `Submit A${currentAttempt}`}
+                {submitting ? '⏳ Submitting...' : (mockInterview ? (isSolved ? 'Submitted' : 'Submit') : `Submit A${currentAttempt}`)}
               </button>
             )}
           </div>
