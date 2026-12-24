@@ -76,6 +76,18 @@ const TOPICS = [
 ];
 // ── Voice Interview Component ─────────────────────────────────────────────────
 const NO_MESSAGES = [];
+// "Behavioral Interview", "Google Coding Interview", "Recruiter Call". Never just "General Interview".
+const ROUND_NAMES = {
+  coding: 'Coding', behavioral: 'Behavioral', 'system-design': 'System Design', frontend: 'Frontend', 'db-debug': 'Database Debugging',
+  'api-integration': 'API Design', 'cloud-arch': 'Cloud Architecture', 'distributed-systems': 'Distributed Systems', 'ai-fluency': 'AI Fluency',
+  'ai-native': 'AI-Native', autonomous: 'Autonomous AI', personalized: 'Personalized', voice: 'Voice', 'technical-screening': 'Technical Screening',
+  'recruiter-call': 'Recruiter Call', 'management-round': 'Management Round',
+};
+const interviewTitle = (type, company) => {
+  const name = ROUND_NAMES[type] || 'Mock';
+  const companyName = ['coding', 'behavioral', 'system-design'].includes(type) && company !== 'general' ? CONFIGS[company]?.company || '' : '';
+  return `${companyName} ${name}${/(Call|Round)$/.test(name) ? '' : ' Interview'}`.trim();
+};
 // Rounds that are a conversation. All others use the code editor with the interviewer beside it.
 const TALK_TYPES = [
   'behavioral', 'system-design', 'recruiter-call', 'management-round', 'technical-screening', 'ai-fluency', 'personalized',
@@ -163,7 +175,7 @@ function VoiceInterview({ chatMsgs, chatLoading, chatEndRef, askInterviewer, set
             VOICE INTERVIEW
           </span>
           <span style={{ color:'#a3acc2', fontSize:11 }}>
-            Speak your answers — AI listens and responds aloud.
+            Speak your answers. The AI listens and responds aloud.
           </span>
           {!supported && (
             <span style={{ color:'#ff6b6b', fontSize:11 }}>
@@ -259,7 +271,7 @@ function VoiceInterview({ chatMsgs, chatLoading, chatEndRef, askInterviewer, set
         </motion.button>
 
         <div style={{ color:'#a3acc2', fontSize:12 }}>
-          {chatLoading ? 'AI is responding...' : listening ? 'Listening — tap to stop' : 'Tap to speak'}
+          {chatLoading ? 'AI is responding...' : listening ? 'Listening, tap to stop' : 'Tap to speak'}
         </div>
       </div>
     </div>
@@ -1110,8 +1122,9 @@ function InterviewResult({ result, company, onRedo, onHome }) {
       >
         <div style={{ textAlign:'center', marginBottom:28 }}>
           <div style={{ fontSize:56, marginBottom:8 }}>{config.logo}</div>
-          <h2 style={{ margin:'0 0 4px', color:'#eef1f8', fontSize:24, fontWeight:900 }}>{config.company} Interview Complete</h2>
+          <h2 style={{ margin:'0 0 4px', color:'#eef1f8', fontSize:24, fontWeight:900 }}>{interviewTitle(result.interviewType, company)} Complete</h2>
           <p style={{ color:'#a3acc2', margin:0, fontSize:14 }}>Here's how you performed</p>
+          {result.xpAwarded > 0 && <p style={{ color:'#3ddc97', margin:'8px 0 0', fontSize:16, fontWeight:800 }}>+{result.xpAwarded} XP earned</p>}
         </div>
 
         <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:24, marginBottom:28, flexWrap:'wrap' }}>
@@ -1286,7 +1299,7 @@ function InterviewResult({ result, company, onRedo, onHome }) {
               }}>
                 {followUpMsgs.length === 0 && (
                   <div style={{ color:'#a3acc2', fontSize:12, textAlign:'center', padding:16 }}>
-                    Ask anything about your performance — "Why did I fail test cases?", "What should I study?", "Walk me through the optimal solution"
+                    Ask anything about your performance: "Why did I fail test cases?", "What should I study?", "Walk me through the optimal solution"
                   </div>
                 )}
 
@@ -1796,10 +1809,11 @@ export default function MockInterview({ user, userData, setUserData }) {
         setResult(finalResult);
         setPhase('reviewing');
 
-        if (setUserData && res.data.totalScore > 0) {
+        const xpAwarded = res.data.xpAwarded || 0; // the server decides, so both always agree
+        if (setUserData && xpAwarded > 0) {
           setUserData(prev => ({
             ...(prev || {}),
-            xp: ((prev || {}).xp || 0) + Math.round(res.data.totalScore * 0.5),
+            xp: ((prev || {}).xp || 0) + xpAwarded,
             mockInterviews: ((prev || {}).mockInterviews || 0) + 1,
           }));
         }
@@ -1852,7 +1866,7 @@ export default function MockInterview({ user, userData, setUserData }) {
   if (phase === 'reviewing') {
     return (
       <ReviewingScreen
-        company={CONFIGS[company]?.company || company}
+        company={company !== 'general' && CONFIGS[company]?.company ? CONFIGS[company].company : ''}
         onDone={() => setPhase('result')}
       />
     );
@@ -2011,7 +2025,7 @@ export default function MockInterview({ user, userData, setUserData }) {
 
           <div>
             <div style={{ color:'#eef1f8', fontSize:13, fontWeight:800 }}>
-              {session.config?.company || session.company || displayConfig.company} Interview
+              {interviewTitle(iType, company)}
             </div>
             <div style={{ color:'#a3acc2', fontSize:10 }}>
               {isChatType ? 'Question' : 'Problem'} {probIdx + 1}/{session.problems?.length || 1}
