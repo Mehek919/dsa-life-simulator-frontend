@@ -1,4 +1,6 @@
+
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE from './config';
@@ -7,13 +9,13 @@ import './SubmissionHistory.css';
 // ── Constants ──────────────────────────────────────────────────────────────────
 const LANG_COLORS = {
   python3: '#35a3ff', python2: '#35a3ff', javascript: '#f7df1e', typescript: '#3178c6', java: '#ff9f43', cpp17: '#4c8dff', cpp14: '#4c8dff',
-  c: '#9aa5ad', csharp: '#b18cff', go: '#00add8', rust: '#ff7a59', kotlin: '#a78bfa', swift: '#fa7343', ruby: '#ff5b6b',
+  c: '#9aa5ad', csharp: '#a78bfa', go: '#00add8', rust: '#ff7a59', kotlin: '#a78bfa', swift: '#fa7343', ruby: '#ff6b6b',
 };
 const LANG_LABELS = {
   python3: 'Python 3', python2: 'Python 2', javascript: 'JavaScript', typescript: 'TypeScript', java: 'Java', cpp17: 'C++17', cpp14: 'C++14',
   c: 'C', csharp: 'C#', go: 'Go', rust: 'Rust', kotlin: 'Kotlin', swift: 'Swift', ruby: 'Ruby',
 };
-const DIFF_COLORS = { Easy: '#39ff88', Medium: '#f4b740', Hard: '#ff5b6b' };
+const DIFF_COLORS = { Easy: '#3ddc97', Medium: '#f2c14e', Hard: '#ff6b6b' };
 const PER_PAGE = 20;
 const DAY = 864e5;
 const toDate = (ts) => (!ts ? null : ts._seconds != null ? new Date(ts._seconds * 1000) : ts.seconds != null ? new Date(ts.seconds * 1000) : new Date(ts));
@@ -32,7 +34,7 @@ function timeAgo(ts) {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 const Stars = ({ count, max = 3 }) => <span className="stars" aria-label={`${count} of ${max} stars`}>{Array.from({ length: max }, (_, i) => <span key={i} className={i < count ? '' : 'off'}>★</span>)}</span>;
-const Lang = ({ id }) => <span className="lang" style={{ '--lc': LANG_COLORS[id] || '#9fb0b6' }}>{LANG_LABELS[id] || id || 'Unknown'}</span>;
+const Lang = ({ id }) => <span className="lang" style={{ '--lc': LANG_COLORS[id] || '#a3acc2' }}>{LANG_LABELS[id] || id || 'Unknown'}</span>;
 
 // ── Micro charts ──────────────────────────────────────────────────────────────
 function Sparkline({ values, color }) {
@@ -160,14 +162,13 @@ export default function SubmissionHistory({ user, userData }) {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   const paginated = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const closeViewer = useCallback(() => setSelected(null), []);
-  const handle = ((user?.displayName || 'dev').split(' ')[0] || 'dev').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'dev';
+
   const langMax = Math.max(1, ...Object.values(S.langs));
 
   return (
     <div className="sh">
-      <div className="crt" aria-hidden="true" />
       <div className="page">
-        <div className="top"><button className="btn" onClick={() => navigate(-1)}>&larr; Back</button><div className="path"><b>{handle}</b>@<i>dsalifesimulator</i>:~/history$</div></div>
+        <div className="top"><BackButton /></div>
         <span className="kicker"><i />SUBMISSION HISTORY</span>
         <h1>Every attempt, <span>on the record</span></h1>
         <p className="lede">Accepted, failed, and everything in between.</p>
@@ -175,18 +176,18 @@ export default function SubmissionHistory({ user, userData }) {
         <div className="bento">
           {/* ── Analytics cards ── */}
           <div className="metrics">
-            <section className="card m" style={{ '--c': '#35e0ff' }} aria-label={`Total submissions ${S.total}`}>
-              <div><small>TOTAL SUBMISSIONS</small><b>{S.total}</b><span className="sub">{S.spark.reduce((a, b) => a + b, 0)} in the last 14 days</span></div><Sparkline values={S.spark} color="#35e0ff" />
+            <section className="card m" style={{ '--c': '#35c4e6' }} aria-label={`Total submissions ${S.total}`}>
+              <div><small>TOTAL SUBMISSIONS</small><b>{S.total}</b><span className="sub">{S.spark.reduce((a, b) => a + b, 0)} in the last 14 days</span></div><Sparkline values={S.spark} color="#35c4e6" />
             </section>
-            <section className="card m" style={{ '--c': '#39ff88' }} aria-label={`Accepted ${S.accepted}, ${S.rate} percent acceptance rate`}>
+            <section className="card m" style={{ '--c': '#3ddc97' }} aria-label={`Accepted ${S.accepted}, ${S.rate} percent acceptance rate`}>
               <div><small>ACCEPTED</small><b>{S.accepted}</b><span className="sub">{S.rate}% acceptance rate</span></div><Ring pct={S.rate} />
             </section>
-            <section className="card m" style={{ '--c': '#b18cff' }} aria-label={`Problems solved ${S.solved}`}>
+            <section className="card m" style={{ '--c': '#a78bfa' }} aria-label={`Problems solved ${S.solved}`}>
               <div><small>PROBLEMS SOLVED</small><b>{S.solved}</b><span className="sub">unique problems</span></div>
               <div aria-hidden="true"><div className="split">{S.solved ? ['Easy', 'Medium', 'Hard'].map((d) => <i key={d} style={{ width: `${(S.diff[d] / S.solved) * 100}%`, background: DIFF_COLORS[d] }} />) : <i style={{ width: '100%', background: 'rgba(255,255,255,.08)' }} />}</div>
                 <div className="splitlab"><span>E {S.diff.Easy}</span><span>M {S.diff.Medium}</span><span>H {S.diff.Hard}</span></div></div>
             </section>
-            <section className="card m" style={{ '--c': '#f4b740' }} aria-label={`Submission streak ${S.streak} days`}>
+            <section className="card m" style={{ '--c': '#f2c14e' }} aria-label={`Submission streak ${S.streak} days`}>
               <div><small>SUBMISSION STREAK</small><b>{S.streak}d</b><span className="sub">days in a row with a submission</span></div>
               <div aria-hidden="true"><div className="dots">{S.week.map((d, i) => <i key={i} className={d.on ? 'on' : ''} />)}</div><div className="dotlab">{S.week.map((d, i) => <span key={i}>{d.label}</span>)}</div></div>
             </section>
@@ -196,7 +197,7 @@ export default function SubmissionHistory({ user, userData }) {
           <div className="side">
             <section className="card s" aria-labelledby="sh-l"><h2 id="sh-l">languages</h2>
               <div className="bars">{Object.keys(S.langs).length ? Object.entries(S.langs).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([l, n]) => (
-                <div key={l}><span>{LANG_LABELS[l] || l}</span><span className="t"><i style={{ width: `${(n / langMax) * 100}%`, '--bc': LANG_COLORS[l] || '#35e0ff' }} /></span><span>{n}</span></div>
+                <div key={l}><span>{LANG_LABELS[l] || l}</span><span className="t"><i style={{ width: `${(n / langMax) * 100}%`, '--bc': LANG_COLORS[l] || '#35c4e6' }} /></span><span>{n}</span></div>
               )) : <div style={{ color: 'var(--muted)', display: 'block' }}>No submissions yet</div>}</div></section>
             <section className="card s" aria-labelledby="sh-k"><h2 id="sh-k">at a glance</h2>
               <div className="kv"><div>DAILY STREAK<b>{userData?.streak || 0}d</b></div><div>ACTIVE DAYS<b>{S.activeDays}</b></div><div>BEST DAY<b>{S.best}</b></div><div>TRIES / SOLVE<b>{S.tries}</b></div></div></section>
@@ -223,7 +224,7 @@ export default function SubmissionHistory({ user, userData }) {
               </div>
             ) : <div className="sky" ref={skyHost} style={{ height: 340 }} aria-label="3D view of submissions per day" />}
             <div className="legend"><span>Hover, tap or use arrow keys on a day for exact counts</span>
-              <span>Less<span className="sw">{['rgba(255,255,255,.06)', '#0b4d33', '#11804f', '#22c271', '#39ff88'].map((c) => <i key={c} style={{ background: c }} />)}</span>More</span></div>
+              <span>Less<span className="sw">{['rgba(255,255,255,.06)', '#0b4d33', '#11804f', '#22c271', '#3ddc97'].map((c) => <i key={c} style={{ background: c }} />)}</span>More</span></div>
           </section>
 
           {/* ── List or portal ── */}
@@ -232,10 +233,10 @@ export default function SubmissionHistory({ user, userData }) {
               : S.total === 0 ? (
                 <div className="portal">
                   <svg viewBox="0 0 240 220" aria-hidden="true">
-                    <defs><radialGradient id="sh-pg"><stop offset="0" stopColor="#a6f6ff" /><stop offset=".45" stopColor="#35e0ff" stopOpacity=".55" /><stop offset="1" stopColor="#35e0ff" stopOpacity="0" /></radialGradient></defs>
-                    <ellipse cx="120" cy="200" rx="90" ry="12" fill="#35e0ff" opacity=".18" /><circle cx="120" cy="110" r="78" fill="url(#sh-pg)" />
-                    <g className="ring1"><circle cx="120" cy="110" r="70" fill="none" stroke="#35e0ff" strokeWidth="2" strokeDasharray="10 8" /></g>
-                    <g className="ring2"><circle cx="120" cy="110" r="54" fill="none" stroke="#39ff88" strokeWidth="2" strokeDasharray="4 10" /></g>
+                    <defs><radialGradient id="sh-pg"><stop offset="0" stopColor="#a6f6ff" /><stop offset=".45" stopColor="#35c4e6" stopOpacity=".55" /><stop offset="1" stopColor="#35c4e6" stopOpacity="0" /></radialGradient></defs>
+                    <ellipse cx="120" cy="200" rx="90" ry="12" fill="#35c4e6" opacity=".18" /><circle cx="120" cy="110" r="78" fill="url(#sh-pg)" />
+                    <g className="ring1"><circle cx="120" cy="110" r="70" fill="none" stroke="#35c4e6" strokeWidth="2" strokeDasharray="10 8" /></g>
+                    <g className="ring2"><circle cx="120" cy="110" r="54" fill="none" stroke="#3ddc97" strokeWidth="2" strokeDasharray="4 10" /></g>
                     <text x="120" y="118" textAnchor="middle" fontFamily="monospace" fontSize="26" fontWeight="800" fill="#031014">&lt;/&gt;</text>
                   </svg>
                   <div><span className="kicker"><i />NO SUBMISSIONS YET</span><h3>Your record starts with one solve</h3>
