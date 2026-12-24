@@ -1,4 +1,6 @@
+
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE from './config';
@@ -6,7 +8,7 @@ import './Lab.css';
 // ── Constants (same values the backend already uses) ──────────────────────────
 const TOPICS = ['Array', 'LinkedList', 'Stack', 'Queue', 'Tree', 'Graph', 'DynamicProgramming'];
 const TOPIC_LABEL = { LinkedList: 'Linked List', DynamicProgramming: 'Dynamic Programming' };
-const DIFFICULTIES = [['easy', '#39ff88'], ['medium', '#f4b740'], ['hard', '#ff5b5b']];
+const DIFFICULTIES = [['easy', '#3ddc97'], ['medium', '#f2c14e'], ['hard', '#ff6b6b']];
 const PUBLISH_COST = 50;
 const L = ['A', 'B', 'C', 'D'];
 const label = (t) => TOPIC_LABEL[t] || t;
@@ -194,7 +196,7 @@ export default function Lab({ user, userData, setUserData }) {
   }
 
   const problem = validate(question, options, correctIdx) || (credits < PUBLISH_COST ? `You need ${PUBLISH_COST} credits to publish. Complete daily challenges to earn more.` : null);
-  const handle = ((user?.displayName || 'dev').split(' ')[0] || 'dev').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'dev';
+
   const fixedQ = formatFix(question), fixedO = options.map(formatFix), fmtChanged = fixedQ !== question || fixedO.some((x, i) => x !== options[i]);
   const empties = options.map((o, i) => (o.trim() || i === correctIdx ? -1 : i)).filter((i) => i >= 0), pool = quickDistractors(question, topic, options);
 
@@ -206,12 +208,10 @@ export default function Lab({ user, userData, setUserData }) {
 
   return (
     <div className="lb">
-      <div className="crt" aria-hidden="true" />
       <div className="page">
         <div className="top">
-          <button className="btn" onClick={() => navigate('/world')}>&larr; Back to World</button>
-          <div className="path"><b>{handle}</b>@<i>dsalifesimulator</i>:~/lab/forge$</div>
-          <button className="btn sound" aria-pressed={soundOn} onClick={toggleSound} title="Forge sounds">{soundOn ? '🔊 Sound' : '🔇 Muted'}</button>
+          <BackButton to="/world" />
+          <button className="btn sound" aria-pressed={soundOn} onClick={toggleSound} title="Forge sounds">{soundOn ? 'Sound' : 'Muted'}</button>
           <div className="credits" aria-live="polite"><b>{credits}</b> credits</div>
         </div>
 
@@ -247,7 +247,7 @@ export default function Lab({ user, userData, setUserData }) {
             <textarea id="lb-ex" className="expl" maxLength={500} value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="Why the correct answer is right. AI review can write this for you." />
             <div className="tools">
               <button className="ai" aria-expanded={aiOpen} aria-controls="lb-aip" onClick={() => { setAiOpen((o) => !o); play('click'); }}>✦ AI Assistant</button>
-              <button className="publish" disabled={!!problem || publishing || !!published} onClick={handlePublish}>{publishing ? 'FORGING…' : `⚒ FORGE & PUBLISH · ${PUBLISH_COST} CR`}</button>
+              <button className="publish" disabled={!!problem || publishing || !!published} onClick={handlePublish}>{publishing ? 'FORGING…' : `FORGE & PUBLISH · ${PUBLISH_COST} CR`}</button>
             </div>
             <div className="why" role="status">{published ? '' : problem ? `To publish: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}` : 'Ready to forge.'}</div>
 
@@ -299,13 +299,13 @@ export default function Lab({ user, userData, setUserData }) {
                 <button className="switch" role="switch" aria-checked={showKey} onClick={() => { setShowKey((s) => !s); play('click'); }}><i />Show answer key</button></div>
               <div className="stage" onPointerMove={tilt} onPointerLeave={untilt}>
                 <div className="oppcard" ref={cardRef}>
-                  <div className="bar"><span>YOU<br /><b>Opponent</b></span><span className="timer">1:30</span><span className="r">CREATOR<br /><b>{handle}</b></span></div>
+                  <div className="bar"><span>YOU<br /><b>Opponent</b></span><span className="timer">1:30</span><span className="r">CREATOR<br /><b>{(user?.displayName || 'You').split(' ')[0]}</b></span></div>
                   <div className="q"><span className="chip">{label(topic).toUpperCase()} · {difficulty.toUpperCase()}</span>
                     <h2 className={question.trim() ? '' : 'ph'}>{question.trim() ? <Rich text={question} /> : 'Your question appears here…'}</h2></div>
                   <div className="oppopts">
                     {options.map((o, i) => <div key={i} className={`oppopt${o.trim() ? '' : ' ph'}${showKey && correctIdx === i ? ' key' : ''}`}><b>{L[i]}.</b>{o.trim() ? <Rich text={o} /> : `Option ${L[i]}`}</div>)}
                   </div>
-                  <div className="lock">⚡ LOCK ANSWER</div>
+                  <div className="lock">LOCK ANSWER</div>
                 </div>
                 <div className={`stamp${stamped ? ' on' : ''}`} aria-hidden={!stamped}>TRAP SET</div>
               </div>
