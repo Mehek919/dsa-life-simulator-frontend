@@ -75,12 +75,12 @@ export default function AIHintPanel({
   };
 
   const TABS = [
-  { key: 'editorial', label: '📖 Editorial', locked: !isSolved },
-  { key: 'review', label: '🤖 AI Review', locked: !code },
+  { key: 'editorial', label: 'Editorial', locked: !isSolved },
+  { key: 'review', label: 'AI Review', locked: !code },
  ];
 
   return (
-    <div style={{ fontFamily: 'Arial, sans-serif' }}>
+    <div style={{ fontFamily: 'var(--font-ui)' }}>
       {/* Toggle button */}
       <motion.button
         whileHover={{ scale: 1.02 }}
@@ -88,10 +88,10 @@ export default function AIHintPanel({
         onClick={() => setExpanded(e => !e)}
         style={{
           width:        '100%',
-          background:   expanded ? '#a855f722' : '#0d1117',
-          border:       `1px solid ${expanded ? '#a855f744' : '#1e2a3a'}`,
+          background:   expanded ? '#a78bfa22' : '#121828',
+          border:       `1px solid ${expanded ? '#a78bfa44' : '#273148'}`,
           borderRadius: 12,
-          color:        expanded ? '#a855f7' : '#888',
+          color:        expanded ? '#a78bfa' : '#a3acc2',
           cursor:       'pointer',
           fontSize:     13, fontWeight: 700,
           padding:      '10px 16px',
@@ -100,7 +100,7 @@ export default function AIHintPanel({
           marginBottom: expanded ? 0 : 0,
         }}
       >
-        <span>🤖 AI Assistant</span>
+        <span>AI Assistant</span>
         <span style={{ fontSize: 18 }}>{expanded ? '▲' : '▼'}</span>
       </motion.button>
 
@@ -112,16 +112,16 @@ export default function AIHintPanel({
             exit={{ height: 0, opacity: 0 }}
             style={{ overflow: 'hidden' }}
           >
-            <div style={{ background: '#0d1117', border: '1px solid #1e2a3a', borderRadius: '0 0 12px 12px', borderTop: 'none', padding: '16px' }}>
+            <div style={{ background: '#121828', border: '1px solid #273148', borderRadius: '0 0 12px 12px', borderTop: 'none', padding: '16px' }}>
 
               {/* Tabs */}
               <div style={{ display: 'flex', gap: 5, marginBottom: 14 }}>
                 {TABS.map(t => (
                   <button key={t.key} onClick={() => !t.locked && setTab(t.key)}
                     style={{
-                      flex: 1, background: tab === t.key ? '#a855f722' : 'transparent',
-                      border: `1px solid ${tab === t.key ? '#a855f744' : '#1e2a3a'}`,
-                      borderRadius: 8, color: t.locked ? '#333' : tab === t.key ? '#a855f7' : '#555',
+                      flex: 1, background: tab === t.key ? '#a78bfa22' : 'transparent',
+                      border: `1px solid ${tab === t.key ? '#a78bfa44' : '#273148'}`,
+                      borderRadius: 8, color: t.locked ? '#a3acc2' : tab === t.key ? '#a78bfa' : '#a3acc2',
                       cursor: t.locked ? 'not-allowed' : 'pointer', fontSize: 11, fontWeight: 600,
                       padding: '5px 4px', transition: 'all 0.2s',
                     }}
@@ -138,18 +138,18 @@ export default function AIHintPanel({
                   {!editorial ? (
                     <div style={{ textAlign: 'center', padding: '12px 0' }}>
                       <div style={{ fontSize: 28, marginBottom: 6 }}>📖</div>
-                      <div style={{ color: '#888', fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>
+                      <div style={{ color: '#a3acc2', fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>
                         Full editorial with intuition, approach, and interview tips.
                         <br />Available after solving.
                       </div>
                       <motion.button whileHover={{ scale: 1.02 }} onClick={getEditorial} disabled={loading || !isSolved}
-                        style={{ background: isSolved && !loading ? 'linear-gradient(135deg, #1a73e8, #0d47a1)' : '#1e2a3a', border: 'none', borderRadius: 8, color: isSolved && !loading ? '#fff' : '#444', cursor: isSolved && !loading ? 'pointer' : 'not-allowed', fontSize: 12, fontWeight: 700, padding: '9px 20px' }}>
-                        {loading ? '⏳ Generating...' : isSolved ? '📖 Generate Editorial' : '🔒 Solve first'}
+                        style={{ background: isSolved && !loading ? 'linear-gradient(135deg, #35c4e6, #0d47a1)' : '#273148', border: 'none', borderRadius: 8, color: isSolved && !loading ? '#fff' : '#a3acc2', cursor: isSolved && !loading ? 'pointer' : 'not-allowed', fontSize: 12, fontWeight: 700, padding: '9px 20px' }}>
+                        {loading ? '⏳ Generating...' : isSolved ? 'Generate Editorial' : 'Solve first'}
                       </motion.button>
                     </div>
                   ) : (
                     <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-                      <div style={{ color: '#c8c8c8', fontSize: 12, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>
+                      <div style={{ color: '#c9d1e2', fontSize: 12, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>
                         {editorial.content}
                       </div>
                     </div>
@@ -163,21 +163,21 @@ export default function AIHintPanel({
                   {!review ? (
                     <div style={{ textAlign: 'center', padding: '12px 0' }}>
                       <div style={{ fontSize: 28, marginBottom: 6 }}>🤖</div>
-                      <div style={{ color: '#888', fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>
+                      <div style={{ color: '#a3acc2', fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>
                         Get a senior engineer's code review — bugs, optimizations, and FAANG interview score.
                       </div>
                       <motion.button whileHover={{ scale: 1.02 }} onClick={getReview} disabled={loading || !code}
-                        style={{ background: code && !loading ? 'linear-gradient(135deg, #00c896, #1a73e8)' : '#1e2a3a', border: 'none', borderRadius: 8, color: code && !loading ? '#fff' : '#444', cursor: code && !loading ? 'pointer' : 'not-allowed', fontSize: 12, fontWeight: 700, padding: '9px 20px' }}>
-                        {loading ? '⏳ Reviewing...' : '🤖 Review My Code'}
+                        style={{ background: code && !loading ? 'linear-gradient(135deg, #3ddc97, #35c4e6)' : '#273148', border: 'none', borderRadius: 8, color: code && !loading ? '#fff' : '#a3acc2', cursor: code && !loading ? 'pointer' : 'not-allowed', fontSize: 12, fontWeight: 700, padding: '9px 20px' }}>
+                        {loading ? '⏳ Reviewing...' : 'Review My Code'}
                       </motion.button>
                     </div>
                   ) : (
                     <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-                      <div style={{ color: '#c8c8c8', fontSize: 12, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>
+                      <div style={{ color: '#c9d1e2', fontSize: 12, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>
                         {review}
                       </div>
                       <button onClick={() => setReview(null)}
-                        style={{ marginTop: 10, background: 'transparent', border: '1px solid #1e2a3a', borderRadius: 8, color: '#555', cursor: 'pointer', fontSize: 11, padding: '5px 12px' }}>
+                        style={{ marginTop: 10, background: 'transparent', border: '1px solid #273148', borderRadius: 8, color: '#a3acc2', cursor: 'pointer', fontSize: 11, padding: '5px 12px' }}>
                         Re-review
                       </button>
                     </div>
