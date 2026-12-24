@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,9 +11,9 @@ const XP_PER_ANSWER = 10;
 const STORAGE_KEY   = 'evo_onboarding_v2';
 
 const C = {
-  bg: '#0a0a14', card: '#0d1117', border: '#1e2a3a', text: '#e8e8e8',
-  muted: '#888', dim: '#555', purple: '#a855f7', blue: '#1a73e8',
-  green: '#00c896', gold: '#f5c542', red: '#ff6b6b',
+  bg: '#0b0f1a', card: '#121828', border: '#273148', text: '#eef1f8',
+  muted: '#888', dim: '#555', purple: '#a78bfa', blue: '#35c4e6',
+  green: '#3ddc97', gold: '#f2c14e', red: '#ff6b6b',
 };
 
 const loadSaved = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null; } catch { return null; } };
@@ -93,7 +94,7 @@ function WherePath({ path }) {
       {parts.map((p, i) => (
         <React.Fragment key={i}>
           <span style={{
-            background: '#00c89614', border: '1px solid #00c89640', borderRadius: 6,
+            background: '#3ddc9714', border: '1px solid #3ddc9740', borderRadius: 6,
             padding: '4px 8px', color: '#5eead4', fontSize: 12, fontWeight: 700,
           }}>
             {p}
@@ -109,7 +110,7 @@ function WherePath({ path }) {
 function XpCounter({ xp, pops }) {
   return (
     <div style={{
-      position: 'relative', background: '#f5c5421a', border: '1px solid #f5c5424d',
+      position: 'relative', background: '#f2c14e1a', border: '1px solid #f2c14e4d',
       borderRadius: 999, padding: '4px 12px', color: C.gold, fontSize: 13, fontWeight: 800,
     }}>
       ⭐ {xp} XP
@@ -164,7 +165,7 @@ function IntroStage({ onStart, onSkip, skipping, userName, resuming }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.5 }}
-        style={{ color: '#666', fontSize: 15, margin: '0 0 32px', lineHeight: 1.6 }}
+        style={{ color: '#a3acc2', fontSize: 15, margin: '0 0 32px', lineHeight: 1.6 }}
       >
         It's 2:47 AM and your phone just buzzed. Something broke.
         Answer {QUESTIONS.length} quick questions to find out what, and to unlock every secret of DSA Life Simulator.
@@ -211,10 +212,10 @@ function IntroStage({ onStart, onSkip, skipping, userName, resuming }) {
         style={{
           width: '100%', background: `linear-gradient(135deg, ${C.purple}, ${C.blue})`,
           border: 'none', borderRadius: 14, color: '#fff', cursor: 'pointer',
-          fontSize: 15, fontWeight: 700, padding: '14px 0', boxShadow: '0 0 30px #a855f744',
+          fontSize: 15, fontWeight: 700, padding: '14px 0', boxShadow: '0 0 30px #a78bfa44',
         }}
       >
-        {resuming ? '▶️ Continue where you left off' : '🚨 Answer the call'}
+        {resuming ? '▶️ Continue where you left off' : 'Answer the call'}
       </motion.button>
 
       <button
@@ -284,7 +285,7 @@ function QuestionsStage({
           transition={{ duration: 0.3 }}
           style={{
             background: C.card, border: `1px solid ${C.border}`, borderRadius: 18,
-            padding: '28px 28px 24px', boxShadow: '0 0 40px #a855f711',
+            padding: '28px 28px 24px', boxShadow: '0 0 40px #a78bfa11',
           }}
         >
           <div style={{ fontSize: 44, marginBottom: 12 }}>{q.emoji}</div>
@@ -306,7 +307,7 @@ function QuestionsStage({
                   animate={{ opacity: dimmed ? 0.35 : 1 }}
                   style={{
                     display: 'flex', alignItems: 'flex-start', gap: 12, textAlign: 'left',
-                    background: isChosen ? '#a855f71a' : '#060910',
+                    background: isChosen ? '#a78bfa1a' : '#0b0f1a',
                     border: `1px solid ${isChosen ? C.purple : C.border}`,
                     borderRadius: 12, padding: '12px 16px', color: C.text,
                     cursor: phase === 'question' ? 'pointer' : 'default',
@@ -338,21 +339,21 @@ function QuestionsStage({
                 transition={{ duration: 0.5, ease: 'easeOut' }}
                 style={{
                   transformPerspective: 800, marginTop: 22, borderRadius: 16, padding: '20px 22px',
-                  background: 'linear-gradient(180deg, #00c89614, #0d1117)',
-                  border: '1px solid #00c8964d', boxShadow: '0 0 30px #00c89614',
+                  background: 'linear-gradient(180deg, #3ddc9714, #121828)',
+                  border: '1px solid #3ddc974d', boxShadow: '0 0 30px #3ddc9714',
                 }}
               >
                 <p style={{ color: C.text, fontSize: 15, fontWeight: 700, lineHeight: 1.6, margin: 0 }}>
                   {fill(pick(q.reveal, chosen.value), ctx)}
                 </p>
 
-                <p style={{ color: '#aaa', fontSize: 13, lineHeight: 1.6, margin: '14px 0 0' }}>
-                  <span style={{ color: C.text, fontWeight: 700 }}>💡 Why we asked: </span>
+                <p style={{ color: '#a3acc2', fontSize: 13, lineHeight: 1.6, margin: '14px 0 0' }}>
+                  <span style={{ color: C.text, fontWeight: 700 }}>Why we asked: </span>
                   {fill(pick(q.why, chosen.value), ctx)}
                 </p>
 
                 <div style={{ marginTop: 16 }}>
-                  <div style={sectionLabel}>📍 Where it lives</div>
+                  <div style={sectionLabel}>Where it lives</div>
                   <WherePath path={fill(pick(q.where, chosen.value), ctx)} />
                 </div>
 
@@ -371,10 +372,10 @@ function QuestionsStage({
                             : `linear-gradient(135deg, ${C.purple}, ${C.blue})`,
                           border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer',
                           fontSize: 14, fontWeight: 800, padding: '10px 22px',
-                          boxShadow: isLast ? '0 0 20px #f5c54233' : '0 0 20px #a855f733',
+                          boxShadow: isLast ? '0 0 20px #f2c14e33' : '0 0 20px #a78bfa33',
                         }}
                       >
-                        {isLast ? '✨ Reveal My Role' : 'Next →'}
+                        {isLast ? 'Reveal My Role' : 'Next →'}
                       </motion.button>
                     )}
                   </AnimatePresence>
@@ -410,7 +411,7 @@ function AnalyzingStage({ error, onRetry }) {
           <motion.p
             animate={{ opacity: [0.4, 1, 0.4] }}
             transition={{ duration: 1.6, repeat: Infinity }}
-            style={{ color: '#aaa', fontSize: 15, lineHeight: 1.6, margin: 0 }}
+            style={{ color: '#a3acc2', fontSize: 15, lineHeight: 1.6, margin: 0 }}
           >
             Reading your {QUESTIONS.length} answers to figure out what kind of engineer you are…
           </motion.p>
@@ -459,13 +460,13 @@ function RoleRevealStage({ roleData, reward, xp, ctx, onEnter }) {
         transition={{ delay: 0.1 }}
         style={{ color: C.gold, fontSize: 15, fontWeight: 800, marginBottom: 6 }}
       >
-        ⭐ +{reward?.xp ?? xp} XP{reward?.credits ? `   🪙 +${reward.credits} credits` : ''}
+        ⭐ +{reward?.xp ?? xp} XP{reward?.credits ? `   +${reward.credits} credits` : ''}
       </motion.div>
       <div style={{ color: C.dim, fontSize: 12, marginBottom: 22 }}>
         You are now officially more prepared than you were 3 minutes ago.
       </div>
 
-      <div style={{ ...sectionLabel, marginBottom: 6 }}>🎭 Your Life Role</div>
+      <div style={{ ...sectionLabel, marginBottom: 6 }}>Your Life Role</div>
 
       {/* Role title, cinematic entrance */}
       <motion.div
@@ -476,7 +477,7 @@ function RoleRevealStage({ roleData, reward, xp, ctx, onEnter }) {
         style={{ marginBottom: 8 }}
       >
         <motion.div
-          animate={{ textShadow: revealed ? ['0 0 20px #a855f7', '0 0 60px #a855f7', '0 0 20px #a855f7'] : '0 0 0px transparent' }}
+          animate={{ textShadow: revealed ? ['0 0 20px #a78bfa', '0 0 60px #a78bfa', '0 0 20px #a78bfa'] : '0 0 0px transparent' }}
           transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
           style={{
             fontSize: 48, fontWeight: 900, letterSpacing: '-1px',
@@ -504,13 +505,13 @@ function RoleRevealStage({ roleData, reward, xp, ctx, onEnter }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1 }}
         style={{
-          background: C.card, border: '1px solid #a855f733', borderRadius: 18,
-          padding: '24px 28px', marginBottom: 16, textAlign: 'left', boxShadow: '0 0 40px #a855f711',
+          background: C.card, border: '1px solid #a78bfa33', borderRadius: 18,
+          padding: '24px 28px', marginBottom: 16, textAlign: 'left', boxShadow: '0 0 40px #a78bfa11',
         }}
       >
         {roleData.traits?.length > 0 && (
           <div style={{ marginBottom: 20 }}>
-            <div style={sectionLabel}>🎯 Traits</div>
+            <div style={sectionLabel}>Traits</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {roleData.traits.map((trait, i) => (
                 <motion.span
@@ -519,7 +520,7 @@ function RoleRevealStage({ roleData, reward, xp, ctx, onEnter }) {
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 1.1 + i * 0.07 }}
                   style={{
-                    background: '#a855f711', border: '1px solid #a855f744', borderRadius: 20,
+                    background: '#a78bfa11', border: '1px solid #a78bfa44', borderRadius: 20,
                     padding: '4px 14px', color: C.purple, fontSize: 12, fontWeight: 600,
                   }}
                 >
@@ -532,7 +533,7 @@ function RoleRevealStage({ roleData, reward, xp, ctx, onEnter }) {
 
         {roleData.strengths?.length > 0 && (
           <div style={{ marginBottom: 20 }}>
-            <div style={sectionLabel}>💪 Strengths</div>
+            <div style={sectionLabel}>Strengths</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {roleData.strengths.map((s, i) => (
                 <motion.div
@@ -543,7 +544,7 @@ function RoleRevealStage({ roleData, reward, xp, ctx, onEnter }) {
                   style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}
                 >
                   <span style={{ color: C.green, fontSize: 14, marginTop: 1 }}>✓</span>
-                  <span style={{ color: '#c8c8c8', fontSize: 13, lineHeight: 1.5 }}>{s}</span>
+                  <span style={{ color: '#c9d1e2', fontSize: 13, lineHeight: 1.5 }}>{s}</span>
                 </motion.div>
               ))}
             </div>
@@ -552,13 +553,13 @@ function RoleRevealStage({ roleData, reward, xp, ctx, onEnter }) {
 
         {roleData.reasoning && (
           <div style={{ marginBottom: 20 }}>
-            <div style={sectionLabel}>🧠 Why This Role</div>
-            <p style={{ color: '#777', fontSize: 13, lineHeight: 1.7, margin: 0 }}>{roleData.reasoning}</p>
+            <div style={sectionLabel}>Why This Role</div>
+            <p style={{ color: '#a3acc2', fontSize: 13, lineHeight: 1.7, margin: 0 }}>{roleData.reasoning}</p>
           </div>
         )}
 
         <div>
-          <div style={sectionLabel}>📍 Where it lives</div>
+          <div style={sectionLabel}>Where it lives</div>
           <WherePath path="Profile → Life Role" />
         </div>
       </motion.div>
@@ -573,7 +574,7 @@ function RoleRevealStage({ roleData, reward, xp, ctx, onEnter }) {
           padding: '20px 28px', marginBottom: 24, textAlign: 'left',
         }}
       >
-        <div style={sectionLabel}>🚨 Your first mission</div>
+        <div style={sectionLabel}>Your first mission</div>
         <div style={{ color: C.text, fontSize: 17, fontWeight: 800, marginBottom: 10 }}>{ctx.districtFull}</div>
         <WherePath path={`Engineer's Odyssey → ${ctx.districtFull} → Mission 1`} />
         <p style={{ color: C.dim, fontSize: 12, margin: '14px 0 0' }}>
@@ -591,10 +592,10 @@ function RoleRevealStage({ roleData, reward, xp, ctx, onEnter }) {
         style={{
           width: '100%', background: `linear-gradient(135deg, ${C.purple}, ${C.blue})`,
           border: 'none', borderRadius: 14, color: '#fff', cursor: 'pointer',
-          fontSize: 16, fontWeight: 800, padding: '16px 0', boxShadow: '0 0 40px #a855f755', letterSpacing: '0.02em',
+          fontSize: 16, fontWeight: 800, padding: '16px 0', boxShadow: '0 0 40px #a78bfa55', letterSpacing: '0.02em',
         }}
       >
-        🌍 Enter The World →
+        Enter The World →
       </motion.button>
     </motion.div>
   );
@@ -737,7 +738,7 @@ const Onboarding = ({ user, onComplete }) => {
   return (
     <div style={{
       minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '24px', fontFamily: 'Arial, sans-serif', position: 'relative',
+      padding: '24px', fontFamily: 'var(--font-ui)', position: 'relative',
     }}>
       <Background accentColor={accentColor} />
 
