@@ -2,7 +2,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion }                   from 'framer-motion';
-import { FEEDBACK_URL } from '../FeedbackButton';
+import { FEEDBACK_URL, isCodingScreen } from '../FeedbackButton';
 
 const NAV_ITEMS = [
   { path: '/world',       icon: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14', label: 'World'   },
@@ -14,6 +14,7 @@ const NAV_ITEMS = [
 export default function MobileNav() {
   const navigate     = useNavigate();
   const { pathname } = useLocation();
+  if (isCodingScreen(pathname)) return null;
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-[500]
