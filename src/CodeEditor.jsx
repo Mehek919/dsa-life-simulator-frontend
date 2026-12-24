@@ -732,6 +732,7 @@ export default function CodeEditor({
   onSubmit,         // async (code, langId, results) => { passed, total, xp, credits }
   user,
   defaultLanguage = 'python3',
+  codeRef = null, // Mock Interview: the AI interviewer reads the current code from here
   hideHints = false, // when true (Mock Interview), hints button/panel are not rendered at all. Odyssey omits this prop and keeps current behavior.
   mockInterview = false, // rendered inside the interview screen, so fill the parent instead of the window
   onBack,           // optional: when provided, a "Back" button is shown above the problem title
@@ -762,6 +763,7 @@ export default function CodeEditor({
   const work      = useRef({}); // per-problem work, so Previous and Next never lose code
   const openId    = useRef(null);
   const toastTimer = useRef(null);
+  useEffect(() => { if (codeRef) codeRef.current = { code, language: langId }; }, [codeRef, code, langId]);
 
   const langConfig = LANGUAGES.find(l => l.id === langId) || LANGUAGES[0];
   const driven     = !!sig && DRIVER_LANGS.has(langId);
