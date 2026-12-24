@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import API_BASE from './config';
-import CodeEditor from './CodeEditor';
+import CodeEditor, { useIsPhone } from './CodeEditor';
 import WebcamMonitor from './WebcamMonitor';
 
 function formatTime(seconds) {
@@ -76,7 +76,7 @@ function AssessmentTimer({ totalSeconds, onExpire }) {
 
 function ViolationBanner({ violation, onDismiss }) {
   useEffect(() => { const t = setTimeout(onDismiss, 4000); return () => clearTimeout(t); }, [violation, onDismiss]);
-  const messages = { tab_switch: 'Tab switch detected — logged.', copy: 'Copy detected — proctored.', paste: 'Paste detected — proctored.', right_click: 'Right click blocked — proctored.', devtools_attempt: 'DevTools attempt blocked — proctored.' };
+  const messages = { tab_switch: 'Tab switch detected and logged.', copy: 'Copy detected and logged.', paste: 'Paste detected and logged.', right_click: 'Right click blocked and logged.', devtools_attempt: 'DevTools attempt blocked and logged.' };
   return (
     <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
       style={{ position: 'fixed', top: 70, left: '50%', transform: 'translateX(-50%)', zIndex: 9999, background: '#ff6b6b22', border: '1px solid #ff6b6b66', borderRadius: 10, padding: '10px 20px', color: '#ff6b6b', fontWeight: 700 }}>
@@ -86,9 +86,10 @@ function ViolationBanner({ violation, onDismiss }) {
 }
 
 function ProblemNav({ problems, current, solved, scores, onSelect }) {
+  const phone = useIsPhone();
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '12px', width: 220, flexShrink: 0, borderRight: '1px solid #273148', background: '#0b0f1a', overflowY: 'auto' }}>
-      <div style={{ color: '#a3acc2', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
+    <div style={{ display: 'flex', flexShrink: 0, gap: 6, background: '#0b0f1a', overflow: 'auto', ...(phone ? { padding: '8px 10px', borderBottom: '1px solid #273148' } : { flexDirection: 'column', padding: '12px', width: 220, borderRight: '1px solid #273148' }) }}>
+      <div style={{ display: phone ? 'none' : 'block', color: '#a3acc2', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
         Problems ({solved.length}/{problems.length} solved)
       </div>
       {problems.map((p, i) => {
@@ -136,7 +137,7 @@ function AssessmentIntro({ assessment, onStart }) {
             { icon: '⏱', label: 'Duration',  value: `${assessment.durationMinutes || 60} minutes` },
             { icon: '📝', label: 'Problems',  value: `${assessment.problems?.length || 0} questions` },
             { icon: '💻', label: 'Languages', value: assessment.allowedLanguages?.join(', ') || 'All' },
-            { icon: '🔒', label: 'Proctored', value: assessment.proctored ? 'Yes — webcam + activity' : 'No' },
+            { icon: '🔒', label: 'Proctored', value: assessment.proctored ? 'Yes: webcam and activity' : 'No' },
           ].map(d => (
             <div key={d.label} style={{ background: '#0b0f1a', border: '1px solid #273148', borderRadius: 10, padding: '10px 14px' }}>
               <div style={{ color: '#a3acc2', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>{d.icon} {d.label}</div>
@@ -147,7 +148,7 @@ function AssessmentIntro({ assessment, onStart }) {
         <div style={{ background: '#ff6b6b0a', border: '1px solid #ff6b6b22', borderRadius: 10, padding: '14px 16px', marginBottom: 24 }}>
           <div style={{ color: '#ff6b6b', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>Rules</div>
           <ul style={{ margin: 0, padding: '0 0 0 16px', color: '#a3acc2', fontSize: 12, lineHeight: 1.8 }}>
-            <li>Webcam will be active — ensure face is visible throughout</li>
+            <li>Webcam will be active. Keep your face visible the whole time</li>
             <li>Do not switch tabs or open other applications</li>
             <li>Do not copy-paste from external sources</li>
             <li>All activity and webcam snapshots are reviewed by the company</li>
@@ -217,6 +218,7 @@ function AssessmentComplete({ assessment, solved, scores, totalTime, violations 
 }
 
 export default function AssessmentPortal({ user, userData, setUserData }) {
+  const phone = useIsPhone();
   const navigate         = useNavigate();
   const { assessmentId } = useParams();
 
@@ -277,7 +279,7 @@ export default function AssessmentPortal({ user, userData, setUserData }) {
         const next = assessment.problems.findIndex((p, i) => i > currentIdx && !solved.includes(p.id));
         if (next !== -1) setTimeout(() => setCurrentIdx(next), 1000);
       } else {
-        showToast(`${passed}/${total} tests — keep trying`, 'error');
+        showToast(`${passed}/${total} tests. Keep trying`, 'error');
       }
       return { passed: allPassed, passedCount: passed, total, xp: 0, credits: 0 };
     } catch {
@@ -324,7 +326,7 @@ export default function AssessmentPortal({ user, userData, setUserData }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 20 }}>{assessment?.companyLogo || '💼'}</span>
           <div>
-            <div style={{ color: '#35c4e6', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>{assessment?.companyName} — Technical Assessment</div>
+            <div style={{ color: '#35c4e6', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>{assessment?.companyName}: Technical Assessment</div>
             <div style={{ color: '#eef1f8', fontSize: 13, fontWeight: 700 }}>{assessment?.title}</div>
           </div>
         </div>
@@ -357,11 +359,11 @@ export default function AssessmentPortal({ user, userData, setUserData }) {
       </div>
 
       {/* Body */}
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: phone ? 'column' : 'row', overflow: 'hidden' }}>
         <ProblemNav problems={problems} current={currentIdx} solved={solved} scores={scores} onSelect={setCurrentIdx} />
-        <div style={{ flex: 1, overflow: 'hidden' }}>
+        <div style={{ flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
           {currentProblem && (
-            <CodeEditor problem={currentProblem} user={user} onSubmit={handleSubmit} defaultLanguage={assessment?.defaultLanguage || 'python3'} />
+            <CodeEditor problem={currentProblem} user={user} onSubmit={handleSubmit} defaultLanguage={assessment?.defaultLanguage || 'python3'} fill />
           )}
         </div>
       </div>
