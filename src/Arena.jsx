@@ -4,7 +4,7 @@ import { celebrate, pulseZone } from './components/GameFeel';
 import { useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import axios from 'axios';
-import API_BASE from './config';
+import API_BASE, { ELO_TIERS, eloTierIndex } from './config';
 import { tracedFetch } from './usePerformance';
 import './Arena.css';
 
@@ -47,7 +47,6 @@ const TOPICS = [
 const LEVEL_COLOR = { Beginner: '#3ddc97', Core: '#35c4e6', Advanced: '#f2c14e', Expert: '#ff6b6b' };
 const LEVEL_RANK = { Beginner: 1, Core: 2, Advanced: 3, Expert: 4 };
 // Same ELO bands as the Arena record on the profile
-const ELO_TIERS = [['Bronze', 0, '#c98a52'], ['Gold', 1000, '#f2c14e'], ['Diamond', 1200, '#6aa8ff'], ['Master', 1500, '#c084fc'], ['Grandmaster', 1800, '#ff6b6b']];
 const PHASE = { LOBBY: 'LOBBY', WAITING: 'WAITING', FOUND: 'FOUND', BATTLE: 'BATTLE', RESULT: 'RESULT' };
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -85,7 +84,7 @@ export default function Arena({ user, userData, setUserData }) {
   const elo = userData?.elo || 1000;
   const wins = userData?.arenaWins ?? userData?.battlesWon ?? 0;
   const played = userData?.battlesPlayed || 0;
-  const tierIdx = ELO_TIERS.reduce((a, t, i) => (elo >= t[1] ? i : a), 0), tier = ELO_TIERS[tierIdx], nextTier = ELO_TIERS[tierIdx + 1];
+  const tierIdx = eloTierIndex(elo), tier = ELO_TIERS[tierIdx], nextTier = ELO_TIERS[tierIdx + 1];
   const tierPct = nextTier ? Math.max(2, Math.round((elo - tier[1]) / (nextTier[1] - tier[1]) * 100)) : 100;
 
   useEffect(() => { if (!toast) return undefined; const id = setTimeout(() => setToast(''), 2600); return () => clearTimeout(id); }, [toast]);
@@ -242,7 +241,7 @@ export default function Arena({ user, userData, setUserData }) {
                     <div className="ar-tiersub">{nextTier ? `${nextTier[1] - elo} ELO to ${nextTier[0]}` : 'Top tier reached'}</div>
                     <div className="ar-tbar" role="img" aria-label={`${tierPct}% of the way to ${nextTier ? nextTier[0] : 'the top'}`}><i style={{ width: `${tierPct}%` }} /></div>
                     <div className="ar-tlab"><span>{tier[0]} {tier[1]}</span><span>{nextTier ? `${nextTier[0]} ${nextTier[1]}` : ''}</span></div>
-                    <div className="ar-ladder">{ELO_TIERS.map((t, i) => <span key={t[0]} style={{ '--c': t[2] }} className={i <= tierIdx ? 'on' : ''}>{t[0].slice(0, 4).toUpperCase()}</span>)}</div>
+                    <div className="ar-ladder">{ELO_TIERS.map((t, i) => <span key={t[0]} style={{ '--c': t[2] }} className={i <= tierIdx ? 'on' : ''}>{t[0].slice(0, 3).toUpperCase()}</span>)}</div>
                   </div>
                 </div>
                 <div className="ar-stats">
