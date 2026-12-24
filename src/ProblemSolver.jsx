@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { BackButton } from './components/MobileNav';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE from './config';
@@ -134,20 +135,20 @@ export default function ProblemSolver({ user, userData, setUserData, mode = "ody
     return (
       <div style={{
         minHeight: '100vh',
-        background: '#0a0a14',
+        background: '#0b0f1a',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: '#555',
-        fontFamily: 'Arial, sans-serif',
+        color: '#a3acc2',
+        fontFamily: 'var(--font-ui)',
         flexDirection: 'column',
         gap: 16,
       }}>
         <div style={{
           width: 32,
           height: 32,
-          border: '3px solid #1e2a3a',
-          borderTop: '3px solid #22d3ee',
+          border: '3px solid #273148',
+          borderTop: '3px solid #35c4e6',
           borderRadius: '50%',
           animation: 'spin 0.8s linear infinite',
         }} />
@@ -161,12 +162,12 @@ export default function ProblemSolver({ user, userData, setUserData, mode = "ody
     return (
       <div style={{
         minHeight: '100vh',
-        background: '#0a0a14',
+        background: '#0b0f1a',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         color: '#ff6b6b',
-        fontFamily: 'Arial, sans-serif',
+        fontFamily: 'var(--font-ui)',
         flexDirection: 'column',
         gap: 16,
         padding: 24,
@@ -178,25 +179,11 @@ export default function ProblemSolver({ user, userData, setUserData, mode = "ody
           {error || 'Problem not found.'}
         </div>
 
-        <div style={{ color: '#777', fontSize: 12, maxWidth: 520 }}>
+        <div style={{ color: '#a3acc2', fontSize: 12, maxWidth: 520 }}>
           Open DevTools → Console. This updated file now prints the exact backend status and response.
         </div>
 
-        <button
-          onClick={goBack}
-          style={{
-            background: 'transparent',
-            border: '1px solid #ff4d4d44',
-            borderRadius: 10,
-            color: '#ff6b6b',
-            cursor: 'pointer',
-            fontSize: 13,
-            padding: '8px 20px',
-            marginTop: 8,
-          }}
-        >
-          ← Go Back
-        </button>
+        <BackButton />
       </div>
     );
   }
