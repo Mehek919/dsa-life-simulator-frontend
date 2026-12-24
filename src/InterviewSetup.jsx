@@ -219,9 +219,9 @@ export default function InterviewSetup({ onStart, error }) {
 
   const boosters = [interviewType === 'coding' && realWorld && 'Real-world', aiAssistEnabled && 'AI IDE'].filter(Boolean);
   const passNo = 'EVO-' + String((interviewType + selected).split('').reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9000, 7) + 1000);
-  const SHORT = { 'technical-screening': 'SCRN', frontend: 'UI', 'db-debug': 'DB', 'api-integration': 'API', 'distributed-systems': 'DIST', 'cloud-arch': 'CLOUD',
+  const SHORT = { coding: 'CODE', behavioral: 'BEHAV', 'system-design': 'DESIGN', 'technical-screening': 'SCRN', frontend: 'UI', 'db-debug': 'DB', 'api-integration': 'API', 'distributed-systems': 'DIST', 'cloud-arch': 'CLOUD',
     'ai-fluency': 'AI', 'ai-native': 'AGENT', autonomous: 'AUTO', personalized: 'JD', voice: 'VOICE', 'recruiter-call': 'CALL', 'management-round': 'MGMT' };
-  const routeTo = usesCompany ? config.tick : (SHORT[interviewType] || 'AI');
+  const routeTo = usesCompany && selected !== 'general' ? config.tick : (SHORT[interviewType] || 'AI');
   const startLabel = starting ? 'BUILDING ROOM…' : needsJd ? 'PASTE JD FIRST' : `START ${mode.label.toUpperCase()}`;
   let step = 2;
 
