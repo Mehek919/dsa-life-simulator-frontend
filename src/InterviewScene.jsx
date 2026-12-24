@@ -51,27 +51,27 @@ export default function InterviewScene({
   const transcript = chatMsgs.slice(0, -1);
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#0a0a12' }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#0b0f1a' }}>
 
       {/* Persistent interviewer presence */}
       <div style={{
         padding: '20px 24px 16px',
-        borderBottom: '1px solid #1e2a3a',
+        borderBottom: '1px solid #273148',
         background: `linear-gradient(180deg, ${color}0a, transparent)`,
         flexShrink: 0,
         textAlign: 'center',
       }}>
         <div style={{ fontSize: 34, marginBottom: 6 }}>{icon}</div>
-        <div style={{ color: '#e8e8e8', fontSize: 13, fontWeight: 800 }}>{title}</div>
-        <div style={{ color: '#555', fontSize: 10, marginTop: 2 }}>{subtitle}</div>
+        <div style={{ color: '#eef1f8', fontSize: 13, fontWeight: 800 }}>{title}</div>
+        <div style={{ color: '#a3acc2', fontSize: 10, marginTop: 2 }}>{subtitle}</div>
       </div>
 
       {/* Body: current spoken line + quiet transcript above it */}
       <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
         {chatMsgs.length === 0 && !chatLoading && (
-          <div style={{ color: '#333', fontSize: 13, textAlign: 'center', padding: 40 }}>
-            {icon} The interviewer is ready. Begin when you are.
+          <div style={{ color: '#a3acc2', fontSize: 13, textAlign: 'center', padding: 40 }}>
+            The interviewer is ready. Begin when you are.
           </div>
         )}
 
@@ -80,11 +80,10 @@ export default function InterviewScene({
           <div key={i} style={{
             fontSize: 12.5,
             lineHeight: 1.6,
-            color: m.role === 'candidate' ? '#8a8a8a' : '#6a6a78',
+            color: m.role === 'candidate' ? '#a3acc2' : '#a3acc2',
             textAlign: m.role === 'candidate' ? 'right' : 'left',
-            fontStyle: m.role === 'interviewer' ? 'italic' : 'normal',
           }}>
-            {m.role === 'interviewer' ? `"${m.text}"` : m.text}
+            {m.role === 'interviewer' ? m.text : m.text}
           </div>
         ))}
 
@@ -99,12 +98,11 @@ export default function InterviewScene({
                 background: `${color}08`,
                 borderLeft: `2px solid ${color}66`,
                 borderRadius: '2px 12px 12px 2px',
-                color: '#e8e8e8',
+                color: '#eef1f8',
                 fontSize: 15,
                 lineHeight: 1.7,
-                fontStyle: 'italic',
               }}>
-              "{currentLine}"{chatLoading && currentLine && (
+              {currentLine}{chatLoading && currentLine && (
                 <motion.span animate={{ opacity: [1, 0, 1] }} transition={{ duration: 0.8, repeat: Infinity }}>▍</motion.span>
               )}
             </motion.div>
@@ -113,13 +111,13 @@ export default function InterviewScene({
 
         {/* Candidate's most recent answer, shown as quiet acknowledgment, not a bubble */}
         {!chatLoading && chatMsgs.length > 0 && chatMsgs[chatMsgs.length - 1]?.role === 'candidate' && (
-          <div style={{ textAlign: 'right', color: '#999', fontSize: 13, lineHeight: 1.6, marginTop: 4 }}>
+          <div style={{ textAlign: 'right', color: '#a3acc2', fontSize: 13, lineHeight: 1.6, marginTop: 4 }}>
             {chatMsgs[chatMsgs.length - 1].text}
           </div>
         )}
 
         {stillWaitingForFirstToken && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#555', fontSize: 12, fontStyle: 'italic' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#a3acc2', fontSize: 12 }}>
             <motion.span animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1.4, repeat: Infinity }}>
               considering your answer
             </motion.span>
@@ -132,10 +130,10 @@ export default function InterviewScene({
       {/* Input, plain, not styled as a message bubble input */}
       <div style={{
         padding: '16px 24px',
-        borderTop: '1px solid #1e2a3a',
+        borderTop: '1px solid #273148',
         display: 'flex',
         gap: 10,
-        background: '#0a0a12',
+        background: '#0b0f1a',
         flexShrink: 0,
       }}>
         <input
@@ -145,11 +143,11 @@ export default function InterviewScene({
           placeholder={placeholder}
           style={{
             flex: 1,
-            background: '#0d1117',
-            border: '1px solid #1e2a3a',
+            background: '#121828',
+            border: '1px solid #273148',
             borderRadius: 10,
             padding: '11px 16px',
-            color: '#e8e8e8',
+            color: '#eef1f8',
             fontSize: 13,
             outline: 'none',
           }}
