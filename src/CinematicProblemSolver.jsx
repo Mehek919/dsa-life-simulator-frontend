@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { BackButton } from './components/MobileNav';
+import { CountUp, celebrate } from './components/GameFeel';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -15,11 +17,11 @@ import CodeEditor from './CodeEditor';
 // attempt 5+ → 10% XP, solution always visible
 // ─────────────────────────────────────────────────────────────────────────────
 const ATTEMPT_CONFIG = [
-  { attempt: 1, xpMult: 1.00, crMult: 1.00, hintsUnlocked: 0, solutionUnlocked: false, label: 'First Try',      color: '#00c896', badge: '⭐⭐⭐ Perfect Score'     },
-  { attempt: 2, xpMult: 0.75, crMult: 0.75, hintsUnlocked: 1, solutionUnlocked: false, label: 'Second Try',     color: '#22d3ee', badge: '⭐⭐ Hint Used (-25%)'    },
-  { attempt: 3, xpMult: 0.50, crMult: 0.50, hintsUnlocked: 2, solutionUnlocked: false, label: 'Third Try',      color: '#f59e0b', badge: '⭐ Struggled (-50%)'      },
-  { attempt: 4, xpMult: 0.25, crMult: 0.25, hintsUnlocked: 99, solutionUnlocked: true, label: 'Solution Peek',  color: '#f97316', badge: '📖 Solution Revealed (-75%)' },
-  { attempt: 5, xpMult: 0.10, crMult: 0.10, hintsUnlocked: 99, solutionUnlocked: true, label: 'Practice Mode',  color: '#ef4444', badge: '🔄 Practice (-90%)'       },
+  { attempt: 1, xpMult: 1.00, crMult: 1.00, hintsUnlocked: 0, solutionUnlocked: false, label: 'First Try',      color: '#3ddc97', badge: '⭐⭐⭐ Perfect Score'     },
+  { attempt: 2, xpMult: 0.75, crMult: 0.75, hintsUnlocked: 1, solutionUnlocked: false, label: 'Second Try',     color: '#35c4e6', badge: '⭐⭐ Hint Used (-25%)'    },
+  { attempt: 3, xpMult: 0.50, crMult: 0.50, hintsUnlocked: 2, solutionUnlocked: false, label: 'Third Try',      color: '#f2c14e', badge: '⭐ Struggled (-50%)'      },
+  { attempt: 4, xpMult: 0.25, crMult: 0.25, hintsUnlocked: 99, solutionUnlocked: true, label: 'Solution Peek',  color: '#f97316', badge: 'Solution Revealed (-75%)' },
+  { attempt: 5, xpMult: 0.10, crMult: 0.10, hintsUnlocked: 99, solutionUnlocked: true, label: 'Practice Mode',  color: '#ff6b6b', badge: 'Practice (-90%)'       },
 ];
 
 function getAttemptConfig(attemptNumber) {
@@ -31,28 +33,13 @@ function getAttemptConfig(attemptNumber) {
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────────────────────────────────────
-function Typewriter({ text, speed = 14, onDone }) {
-  const [displayed, setDisplayed] = useState('');
-  const [done, setDone] = useState(false);
-  const idx = useRef(0);
-  useEffect(() => {
-    idx.current = 0; setDisplayed(''); setDone(false);
-    const t = setInterval(() => {
-      if (idx.current < text.length) { setDisplayed(text.slice(0, ++idx.current)); }
-      else { clearInterval(t); setDone(true); onDone?.(); }
-    }, speed);
-    return () => clearInterval(t);
-  }, [text]);
-  return <span>{displayed}{!done && <span style={{ color: '#00c896', animation: 'blink 1s infinite' }}>|</span>}<style>{`@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}`}</style></span>;
-}
-
 function StarRating({ stars, max = 3 }) {
   return (
     <div style={{ display: 'flex', gap: 4 }}>
       {Array.from({ length: max }).map((_, i) => (
         <motion.span key={i} initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }}
           transition={{ delay: i * 0.15, type: 'spring', stiffness: 200 }}
-          style={{ fontSize: 22, color: i < stars ? '#f5c542' : '#2a2a3a', filter: i < stars ? 'drop-shadow(0 0 6px #f5c542)' : 'none' }}>★</motion.span>
+          style={{ fontSize: 22, color: i < stars ? '#f2c14e' : '#2a2a3a', filter: i < stars ? 'drop-shadow(0 0 6px #f2c14e)' : 'none' }}>★</motion.span>
       ))}
     </div>
   );
@@ -66,14 +53,14 @@ function AttemptBadge({ attemptNumber, config }) {
     <motion.div initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
       style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <div style={{ background: config.color + '22', border: `1px solid ${config.color}55`, borderRadius: 20, padding: '4px 14px', color: config.color, fontSize: 12, fontWeight: 700 }}>
-        🎯 Attempt #{attemptNumber}
+        Attempt #{attemptNumber}
       </div>
-      <div style={{ background: '#ffffff11', border: '1px solid #ffffff22', borderRadius: 20, padding: '4px 14px', color: '#aaa', fontSize: 12 }}>
+      <div style={{ background: '#ffffff11', border: '1px solid #ffffff22', borderRadius: 20, padding: '4px 14px', color: '#a3acc2', fontSize: 12 }}>
         {config.badge}
       </div>
       {config.solutionUnlocked && (
-        <div style={{ background: '#ef444422', border: '1px solid #ef444466', borderRadius: 20, padding: '4px 14px', color: '#ef4444', fontSize: 12, fontWeight: 700 }}>
-          📖 Solution Unlocked
+        <div style={{ background: '#ff6b6b22', border: '1px solid #ff6b6b66', borderRadius: 20, padding: '4px 14px', color: '#ff6b6b', fontSize: 12, fontWeight: 700 }}>
+          Solution Unlocked
         </div>
       )}
     </motion.div>
@@ -90,13 +77,13 @@ function HintPanel({ hints = [], hintsUnlocked, problemId, attemptNumber }) {
   if (available === 0) return null;
 
   return (
-    <div style={{ background: '#0d1117', border: '1px solid #22d3ee33', borderRadius: 12, overflow: 'hidden', marginBottom: 8 }}>
+    <div style={{ background: '#121828', border: '1px solid #35c4e633', borderRadius: 12, overflow: 'hidden', marginBottom: 8 }}>
       <button onClick={() => setOpen(o => !o)}
         style={{ width: '100%', background: 'none', border: 'none', padding: '10px 16px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ color: '#22d3ee', fontSize: 13, fontWeight: 700 }}>
-          💡 Hints Available ({available}/{hints.length})
+        <span style={{ color: '#35c4e6', fontSize: 13, fontWeight: 700 }}>
+          Hints Available ({available}/{hints.length})
         </span>
-        <span style={{ color: '#22d3ee', fontSize: 12 }}>{open ? '▲' : '▼'}</span>
+        <span style={{ color: '#35c4e6', fontSize: 12 }}>{open ? '▲' : '▼'}</span>
       </button>
       <AnimatePresence>
         {open && (
@@ -107,20 +94,20 @@ function HintPanel({ hints = [], hintsUnlocked, problemId, attemptNumber }) {
                 <div key={i}>
                   {i < revealedCount ? (
                     <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
-                      style={{ background: '#22d3ee11', border: '1px solid #22d3ee33', borderRadius: 8, padding: '8px 12px', color: '#c8e8f0', fontSize: 13 }}>
-                      <span style={{ color: '#22d3ee', fontWeight: 700 }}>Hint {i + 1}: </span>{hint}
+                      style={{ background: '#35c4e611', border: '1px solid #35c4e633', borderRadius: 8, padding: '8px 12px', color: '#c8e8f0', fontSize: 13 }}>
+                      <span style={{ color: '#35c4e6', fontWeight: 700 }}>Hint {i + 1}: </span>{hint}
                     </motion.div>
                   ) : (
                     <button onClick={() => setRevealedCount(i + 1)}
-                      style={{ background: '#ffffff08', border: '1px dashed #ffffff22', borderRadius: 8, padding: '8px 12px', cursor: 'pointer', color: '#666', fontSize: 12, width: '100%', textAlign: 'left' }}>
-                      🔒 Click to reveal Hint {i + 1}
+                      style={{ background: '#ffffff08', border: '1px dashed #ffffff22', borderRadius: 8, padding: '8px 12px', cursor: 'pointer', color: '#a3acc2', fontSize: 12, width: '100%', textAlign: 'left' }}>
+                      Click to reveal Hint {i + 1}
                     </button>
                   )}
                 </div>
               ))}
               {available < hints.length && (
-                <div style={{ color: '#444', fontSize: 11, textAlign: 'center', paddingTop: 4 }}>
-                  🔒 {hints.length - available} more hint{hints.length - available > 1 ? 's' : ''} unlock on next attempt
+                <div style={{ color: '#a3acc2', fontSize: 11, textAlign: 'center', paddingTop: 4 }}>
+                  {hints.length - available} more hint{hints.length - available > 1 ? 's' : ''} unlock on next attempt
                 </div>
               )}
             </div>
@@ -141,30 +128,30 @@ function SolutionPanel({ solution, pattern, memoryHook, timeComplexity, spaceCom
   if (!solution && !pattern) return null;
 
   return (
-    <div style={{ background: '#0d1117', border: '1px solid #ef444433', borderRadius: 12, overflow: 'hidden', marginBottom: 8 }}>
+    <div style={{ background: '#121828', border: '1px solid #ff6b6b33', borderRadius: 12, overflow: 'hidden', marginBottom: 8 }}>
       <button onClick={() => setOpen(o => !o)}
         style={{ width: '100%', background: 'none', border: 'none', padding: '10px 16px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ color: '#ef4444', fontSize: 13, fontWeight: 700 }}>
-          📖 Solution & Pattern (Attempt 4+ unlock)
+        <span style={{ color: '#ff6b6b', fontSize: 13, fontWeight: 700 }}>
+          Solution & Pattern (Attempt 4+ unlock)
         </span>
-        <span style={{ color: '#ef4444', fontSize: 12 }}>{open ? '▲' : '▼'}</span>
+        <span style={{ color: '#ff6b6b', fontSize: 12 }}>{open ? '▲' : '▼'}</span>
       </button>
       <AnimatePresence>
         {open && (
           <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} style={{ overflow: 'hidden' }}>
             <div style={{ padding: '0 16px 16px' }}>
               {!confirmed ? (
-                <div style={{ background: '#ef444411', border: '1px solid #ef444433', borderRadius: 8, padding: '12px', marginBottom: 8 }}>
+                <div style={{ background: '#ff6b6b11', border: '1px solid #ff6b6b33', borderRadius: 8, padding: '12px', marginBottom: 8 }}>
                   <p style={{ color: '#ef9090', fontSize: 13, margin: '0 0 12px' }}>
-                    ⚠️ Viewing the solution reduces your score. Companies can see when this was accessed. Are you sure?
+                    Viewing the solution reduces your score. Companies can see when this was accessed. Are you sure?
                   </p>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button onClick={() => setConfirmed(true)}
-                      style={{ background: '#ef444422', border: '1px solid #ef444466', borderRadius: 8, padding: '6px 16px', color: '#ef4444', cursor: 'pointer', fontSize: 12 }}>
+                      style={{ background: '#ff6b6b22', border: '1px solid #ff6b6b66', borderRadius: 8, padding: '6px 16px', color: '#ff6b6b', cursor: 'pointer', fontSize: 12 }}>
                       Yes, show solution
                     </button>
                     <button onClick={() => setOpen(false)}
-                      style={{ background: '#ffffff11', border: '1px solid #ffffff22', borderRadius: 8, padding: '6px 16px', color: '#888', cursor: 'pointer', fontSize: 12 }}>
+                      style={{ background: '#ffffff11', border: '1px solid #ffffff22', borderRadius: 8, padding: '6px 16px', color: '#a3acc2', cursor: 'pointer', fontSize: 12 }}>
                       Cancel
                     </button>
                   </div>
@@ -172,28 +159,28 @@ function SolutionPanel({ solution, pattern, memoryHook, timeComplexity, spaceCom
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {/* Pattern */}
-                  <div style={{ background: '#a855f711', border: '1px solid #a855f733', borderRadius: 8, padding: '10px 12px' }}>
-                    <div style={{ color: '#a855f7', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>🧠 Pattern</div>
+                  <div style={{ background: '#a78bfa11', border: '1px solid #a78bfa33', borderRadius: 8, padding: '10px 12px' }}>
+                    <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Pattern</div>
                     <div style={{ color: '#d4b8f7', fontSize: 13 }}>{pattern}</div>
                   </div>
                   {/* Memory Hook */}
                   {memoryHook && (
-                    <div style={{ background: '#22d3ee11', border: '1px solid #22d3ee33', borderRadius: 8, padding: '10px 12px' }}>
-                      <div style={{ color: '#22d3ee', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>🔑 Memory Hook</div>
+                    <div style={{ background: '#35c4e611', border: '1px solid #35c4e633', borderRadius: 8, padding: '10px 12px' }}>
+                      <div style={{ color: '#35c4e6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Memory Hook</div>
                       <div style={{ color: '#c8e8f0', fontSize: 13, lineHeight: 1.6 }}>{memoryHook}</div>
                     </div>
                   )}
                   {/* Complexity */}
                   <div style={{ display: 'flex', gap: 8 }}>
                     {timeComplexity && (
-                      <div style={{ flex: 1, background: '#00c89611', border: '1px solid #00c89633', borderRadius: 8, padding: '8px 12px' }}>
-                        <div style={{ color: '#00c896', fontSize: 10, fontWeight: 700 }}>TIME</div>
+                      <div style={{ flex: 1, background: '#3ddc9711', border: '1px solid #3ddc9733', borderRadius: 8, padding: '8px 12px' }}>
+                        <div style={{ color: '#3ddc97', fontSize: 10, fontWeight: 700 }}>TIME</div>
                         <div style={{ color: '#a8f0d8', fontSize: 13 }}>{timeComplexity}</div>
                       </div>
                     )}
                     {spaceComplexity && (
-                      <div style={{ flex: 1, background: '#f59e0b11', border: '1px solid #f59e0b33', borderRadius: 8, padding: '8px 12px' }}>
-                        <div style={{ color: '#f59e0b', fontSize: 10, fontWeight: 700 }}>SPACE</div>
+                      <div style={{ flex: 1, background: '#f2c14e11', border: '1px solid #f2c14e33', borderRadius: 8, padding: '8px 12px' }}>
+                        <div style={{ color: '#f2c14e', fontSize: 10, fontWeight: 700 }}>SPACE</div>
                         <div style={{ color: '#fde68a', fontSize: 13 }}>{spaceComplexity}</div>
                       </div>
                     )}
@@ -201,8 +188,8 @@ function SolutionPanel({ solution, pattern, memoryHook, timeComplexity, spaceCom
                   {/* Solution code */}
                   {solution && (
                     <div>
-                      <div style={{ color: '#ef4444', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>💻 Reference Solution</div>
-                      <pre style={{ background: '#0a0a14', border: '1px solid #ef444422', borderRadius: 8, padding: '12px', color: '#f0c060', fontSize: 12, overflow: 'auto', margin: 0, lineHeight: 1.6, maxHeight: 320 }}>
+                      <div style={{ color: '#ff6b6b', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Reference Solution</div>
+                      <pre style={{ background: '#0b0f1a', border: '1px solid #ff6b6b22', borderRadius: 8, padding: '12px', color: '#f0c060', fontSize: 12, overflow: 'auto', margin: 0, lineHeight: 1.6, maxHeight: 320 }}>
                         {solution}
                       </pre>
                     </div>
@@ -223,9 +210,9 @@ function SolutionPanel({ solution, pattern, memoryHook, timeComplexity, spaceCom
 function XPDecayBar({ attemptNumber, baseXP, baseCredits }) {
   const configs = ATTEMPT_CONFIG;
   return (
-    <div style={{ background: '#0d1117', border: '1px solid #ffffff11', borderRadius: 12, padding: '12px 14px', marginBottom: 8 }}>
-      <div style={{ color: '#888', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
-        📊 Reward Decay — Attempt #{attemptNumber}
+    <div style={{ background: '#121828', border: '1px solid #ffffff11', borderRadius: 12, padding: '12px 14px', marginBottom: 8 }}>
+      <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
+        Reward Decay — Attempt #{attemptNumber}
       </div>
       <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end' }}>
         {configs.map((cfg, i) => {
@@ -234,17 +221,17 @@ function XPDecayBar({ attemptNumber, baseXP, baseCredits }) {
           const h = Math.max(cfg.xpMult * 48, 8);
           return (
             <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-              <div style={{ fontSize: 9, color: isActive ? cfg.color : isPast ? '#333' : '#555', fontWeight: 700 }}>
+              <div style={{ fontSize: 9, color: isActive ? cfg.color : isPast ? '#a3acc2' : '#a3acc2', fontWeight: 700 }}>
                 {Math.round(cfg.xpMult * 100)}%
               </div>
               <div style={{
                 width: '100%', height: h, borderRadius: 4,
-                background: isActive ? cfg.color : isPast ? '#1a1a2a' : '#1e2030',
+                background: isActive ? cfg.color : isPast ? '#1a1a2a' : '#273148',
                 border: isActive ? `1px solid ${cfg.color}` : '1px solid #2a2a3a',
                 boxShadow: isActive ? `0 0 10px ${cfg.color}66` : 'none',
                 transition: 'all 0.3s',
               }} />
-              <div style={{ fontSize: 9, color: isActive ? cfg.color : '#444' }}>
+              <div style={{ fontSize: 9, color: isActive ? cfg.color : '#a3acc2' }}>
                 A{i + 1}
               </div>
             </div>
@@ -252,10 +239,10 @@ function XPDecayBar({ attemptNumber, baseXP, baseCredits }) {
         })}
       </div>
       <div style={{ marginTop: 8, display: 'flex', gap: 12 }}>
-        <span style={{ color: '#a855f7', fontSize: 12, fontWeight: 700 }}>
+        <span style={{ color: '#a78bfa', fontSize: 12, fontWeight: 700 }}>
           +{Math.round(baseXP * getAttemptConfig(attemptNumber).xpMult)} XP
         </span>
-        <span style={{ color: '#f5c542', fontSize: 12, fontWeight: 700 }}>
+        <span style={{ color: '#f2c14e', fontSize: 12, fontWeight: 700 }}>
           +{Math.round(baseCredits * getAttemptConfig(attemptNumber).crMult)} CR
         </span>
       </div>
@@ -267,17 +254,14 @@ function XPDecayBar({ attemptNumber, baseXP, baseCredits }) {
 // CINEMATIC SCENE (intro)
 // ─────────────────────────────────────────────────────────────────────────────
 function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBack }) {
-  const [sceneTyped, setSceneTyped] = useState(false);
-  const [showBtn, setShowBtn]       = useState(false);
-
   const companyColor = {
     Google: '#4285f4', Amazon: '#ff9900', Apple: '#a2aaad', Meta: '#0081fb',
     Microsoft: '#00a4ef', Oracle: '#f80000', Salesforce: '#00a1e0',
     Adobe: '#ff0000', Broadcom: '#cc092f',
-  }[problem.companies?.[0]] || '#1a73e8';
+  }[problem.companies?.[0]] || '#35c4e6';
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0a0a14', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: 'Arial, sans-serif', position: 'relative', overflow: 'hidden' }}>
+    <div style={{ minHeight: '100vh', background: '#0b0f1a', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '84px 24px 24px', fontFamily: 'var(--font-ui)', position: 'relative', overflow: 'hidden' }}>
       {/* Background orb */}
       <motion.div animate={{ scale: [1, 1.2, 1], opacity: [0.05, 0.1, 0.05] }}
         transition={{ duration: 6, repeat: Infinity }}
@@ -285,12 +269,7 @@ function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBac
 
       {/* Back button */}
       {onBack && (
-        <button
-          onClick={onBack}
-          style={{ position: 'absolute', top: 20, left: 20, zIndex: 2, background: 'transparent', border: '1px solid #ffffff22', borderRadius: 10, color: '#22d3ee', cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: '8px 16px' }}
-        >
-          ← Back
-        </button>
+        <BackButton onClick={onBack} style={{ position: 'absolute', top: 20, left: 20, zIndex: 2 }} />
       )}
 
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }}
@@ -300,19 +279,19 @@ function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBac
         <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }}
           style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
           <div style={{ background: companyColor + '22', border: `1px solid ${companyColor}44`, borderRadius: 20, padding: '4px 14px', color: companyColor, fontSize: 12, fontWeight: 700 }}>
-            📍 {problem.companies?.join(' · ') || 'FAANG'}
+            {problem.companies?.join(' · ') || 'FAANG'}
           </div>
           <div style={{ background: '#ffffff11', border: '1px solid #ffffff22', borderRadius: 20, padding: '4px 14px', color: '#ccc', fontSize: 12 }}>
             {problem.difficulty}
           </div>
           {problem.isBoss && (
-            <div style={{ background: '#ff4d4d33', border: '1px solid #ff4d4d66', borderRadius: 20, padding: '4px 14px', color: '#ff4d4d', fontSize: 12, fontWeight: 900 }}>
-              ⚔️ BOSS
+            <div style={{ background: '#ff6b6b33', border: '1px solid #ff6b6b66', borderRadius: 20, padding: '4px 14px', color: '#ff6b6b', fontSize: 12, fontWeight: 900 }}>
+              BOSS
             </div>
           )}
           {problem.enterpriseOnly && (
-            <div style={{ background: '#a855f722', border: '1px solid #a855f744', borderRadius: 20, padding: '4px 14px', color: '#a855f7', fontSize: 12, fontWeight: 700 }}>
-              🏢 Enterprise
+            <div style={{ background: '#a78bfa22', border: '1px solid #a78bfa44', borderRadius: 20, padding: '4px 14px', color: '#a78bfa', fontSize: 12, fontWeight: 700 }}>
+              Enterprise
             </div>
           )}
           <AttemptBadge attemptNumber={attemptNumber} config={attemptConfig} />
@@ -320,7 +299,7 @@ function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBac
 
         {/* Title */}
         <motion.h1 initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4 }}
-          style={{ fontSize: 28, fontWeight: 900, margin: '0 0 24px', background: `linear-gradient(135deg, #e8e8e8, ${companyColor})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          style={{ fontSize: 28, fontWeight: 900, margin: '0 0 24px', color: 'var(--app-ink)' }}>
           {problem.title}
         </motion.h1>
 
@@ -331,39 +310,31 @@ function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBac
 
         {/* Cinematic story */}
         <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.6 }}
-          style={{ background: '#0d1117', border: `1px solid ${companyColor}33`, borderRadius: 16, padding: '20px 24px', marginBottom: 20, position: 'relative', overflow: 'hidden' }}>
+          style={{ background: '#121828', border: `1px solid ${companyColor}33`, borderRadius: 16, padding: '20px 24px', marginBottom: 20, position: 'relative', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, transparent, ${companyColor}, transparent)` }} />
-          <div style={{ color: companyColor, fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>🎬 Mission Briefing</div>
-          <p style={{ color: '#c8c8c8', fontSize: 14, lineHeight: 1.8, margin: 0, fontStyle: 'italic' }}>
-            <Typewriter
-              text={problem.cinematicStory || problem.description || ''}
-              speed={12}
-              onDone={() => { setSceneTyped(true); setTimeout(() => setShowBtn(true), 400); }}
-            />
+          <div style={{ color: companyColor, fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Mission Briefing</div>
+          <p style={{ color: 'var(--app-ink)', fontSize: 16, lineHeight: 1.7, margin: 0, maxWidth: '65ch' }}>
+            {problem.cinematicStory || problem.description || ''}
           </p>
         </motion.div>
 
         {/* Memory hook */}
         <AnimatePresence>
-          {sceneTyped && (
+          {(problem.memoryHook || problem.pattern) && (
             <motion.div key="hook" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-              style={{ background: '#0d1117', border: '1px solid #a855f733', borderRadius: 12, padding: '14px 18px', marginBottom: 20 }}>
-              <div style={{ color: '#a855f7', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>🧠 Memory Hook</div>
+              style={{ background: '#121828', border: '1px solid #a78bfa33', borderRadius: 12, padding: '14px 18px', marginBottom: 20 }}>
+              <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Memory Hook</div>
               <div style={{ color: '#c8a8f7', fontSize: 13, lineHeight: 1.6 }}>{problem.memoryHook || problem.pattern}</div>
             </motion.div>
           )}
         </AnimatePresence>
 
         {/* Reveal button */}
-        <AnimatePresence>
-          {showBtn && (
-            <motion.button key="reveal" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+        <motion.button key="reveal" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
               onClick={onReveal}
-              style={{ width: '100%', background: `linear-gradient(135deg, ${companyColor}33, ${companyColor}66)`, border: `1px solid ${companyColor}66`, borderRadius: 12, color: '#fff', cursor: 'pointer', fontSize: 16, fontWeight: 700, padding: '14px 0', boxShadow: `0 0 20px ${companyColor}33` }}>
-              {attemptNumber > 1 ? `🔄 Attempt #${attemptNumber} — Start Coding` : '🚀 Accept Mission'}
+              style={{ width: '100%', background: 'var(--app-accent)', border: 0, borderRadius: 12, color: 'var(--app-accent-ink)', cursor: 'pointer', fontSize: 16, fontWeight: 700, padding: '14px 0', boxShadow: `0 0 20px ${companyColor}33` }}>
+              {attemptNumber > 1 ? `Attempt #${attemptNumber} — Start Coding` : 'Accept Mission'}
             </motion.button>
-          )}
-        </AnimatePresence>
       </motion.div>
     </div>
   );
@@ -378,22 +349,23 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
   const crEarned   = result.credits;
   const stars      = passed ? (attemptNumber === 1 ? 3 : attemptNumber === 2 ? 2 : 1) : 0;
   const nextCfg    = getAttemptConfig(attemptNumber + 1);
+  useEffect(() => { if (passed) celebrate(); }, [passed]);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-      style={{ position: 'fixed', inset: 0, background: '#0a0a14cc', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 24, fontFamily: 'Arial, sans-serif' }}>
+      style={{ position: 'fixed', inset: 0, background: '#0b0f1acc', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 24, fontFamily: 'var(--font-ui)' }}>
 
       <motion.div initial={{ scale: 0.85, y: 30 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', damping: 22 }}
-        style={{ background: '#0d1117', border: passed ? '1px solid #00c89644' : '1px solid #ef444433', borderRadius: 20, padding: 28, maxWidth: 480, width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+        style={{ background: '#121828', border: passed ? '1px solid #3ddc9744' : '1px solid #ff6b6b33', borderRadius: 20, padding: 28, maxWidth: 480, width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
 
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <motion.div animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 1, repeat: passed ? 3 : 0 }}
             style={{ fontSize: 48, marginBottom: 8 }}>{passed ? '🎉' : '💪'}</motion.div>
-          <h2 style={{ color: passed ? '#00c896' : '#ef4444', fontSize: 20, fontWeight: 900, margin: '0 0 6px' }}>
+          <h2 style={{ color: passed ? '#3ddc97' : '#ff6b6b', fontSize: 20, fontWeight: 900, margin: '0 0 6px' }}>
             {passed ? 'All Tests Passed!' : 'Not Quite — Keep Going!'}
           </h2>
-          <div style={{ color: '#666', fontSize: 13 }}>{passed ? `Solved on attempt #${attemptNumber}` : `Attempt #${attemptNumber} failed`}</div>
+          <div style={{ color: '#a3acc2', fontSize: 13 }}>{passed ? `Solved on attempt #${attemptNumber}` : `Attempt #${attemptNumber} failed`}</div>
         </div>
 
         {/* Stars */}
@@ -407,23 +379,23 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
         <div style={{ background: '#ffffff08', border: '1px solid #ffffff11', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', color: '#ccc', fontSize: 14, fontWeight: 700 }}>
             <span>Test Cases</span>
-            <span style={{ color: passed ? '#00c896' : '#ef4444' }}>{result.passed}/{result.total} passed</span>
+            <span style={{ color: passed ? '#3ddc97' : '#ff6b6b' }}>{result.passed}/{result.total} passed</span>
           </div>
         </div>
 
         {/* Save failed warning */}
         {result.saveFailed && (
-          <div style={{ background: '#ef444411', border: '1px solid #ef444433', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
+          <div style={{ background: '#ff6b6b11', border: '1px solid #ff6b6b33', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
             <div style={{ color: '#ef9090', fontSize: 12, lineHeight: 1.6, marginBottom: onRetrySave ? 8 : 0 }}>
-              ⚠️ Your result could not be saved to the server, so XP and progress were not updated yet.
+              Your result could not be saved to the server, so XP and progress were not updated yet.
             </div>
             {onRetrySave && (
               <button
                 onClick={onRetrySave}
                 disabled={saving}
-                style={{ background: '#ef444422', border: '1px solid #ef444466', borderRadius: 8, color: '#ef9090', cursor: saving ? 'not-allowed' : 'pointer', fontSize: 12, fontWeight: 700, opacity: saving ? 0.6 : 1, padding: '6px 14px' }}
+                style={{ background: '#ff6b6b22', border: '1px solid #ff6b6b66', borderRadius: 8, color: '#ef9090', cursor: saving ? 'not-allowed' : 'pointer', fontSize: 12, fontWeight: 700, opacity: saving ? 0.6 : 1, padding: '6px 14px' }}
               >
-                {saving ? 'Saving...' : '🔄 Retry saving'}
+                {saving ? 'Saving...' : 'Retry saving'}
               </button>
             )}
           </div>
@@ -434,11 +406,11 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
           <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 1.5, repeat: 3 }}
             style={{ display: 'flex', gap: 10, justifyContent: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
             {[
-              { val: `+${xpEarned} XP`, color: '#a855f7', glow: '#a855f744' },
-              { val: `+${crEarned} CR`, color: '#f5c542', glow: '#f5c54244' },
-            ].map(({ val, color, glow }) => (
-              <div key={val} style={{ background: glow, border: `1px solid ${color}66`, borderRadius: 30, padding: '8px 22px', color, fontSize: 18, fontWeight: 900, boxShadow: `0 0 16px ${glow}` }}>
-                {val}
+              { val: xpEarned, unit: 'XP', color: '#a78bfa', glow: '#a78bfa44' },
+              { val: crEarned, unit: 'credits', color: '#f2c14e', glow: '#f2c14e44' },
+            ].map(({ val, unit, color, glow }) => (
+              <div key={unit} style={{ background: glow, border: `1px solid ${color}66`, borderRadius: 30, padding: '8px 22px', color, fontSize: 18, fontWeight: 900, boxShadow: `0 0 16px ${glow}` }}>
+                +<CountUp value={val} /> {unit}
               </div>
             ))}
           </motion.div>
@@ -446,20 +418,20 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
 
         {/* Repeat solve note */}
         {passed && result.alreadySolved && !result.saveFailed && (
-          <div style={{ background: '#22d3ee11', border: '1px solid #22d3ee33', borderRadius: 10, padding: '10px 14px', marginBottom: 14, color: '#9fe3f0', fontSize: 12, lineHeight: 1.6 }}>
-            ✅ You already solved this mission earlier, so no extra XP this time.
+          <div style={{ background: '#35c4e611', border: '1px solid #35c4e633', borderRadius: 10, padding: '10px 14px', marginBottom: 14, color: '#9fe3f0', fontSize: 12, lineHeight: 1.6 }}>
+            You already solved this mission earlier, so no extra XP this time.
           </div>
         )}
 
         {/* Attempt history */}
         {allAttempts?.length > 0 && (
           <div style={{ background: '#ffffff06', border: '1px solid #ffffff0a', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
-            <div style={{ color: '#666', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 8 }}>Attempt History</div>
+            <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 8 }}>Attempt History</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {allAttempts.map((a, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                  <span style={{ color: '#888' }}>#{a.attemptNumber} — {getAttemptConfig(a.attemptNumber).label}</span>
-                  <span style={{ color: a.passed ? '#00c896' : '#ef4444' }}>{a.passed ? `✓ +${a.xpAwarded}XP` : '✗ 0XP'}</span>
+                  <span style={{ color: '#a3acc2' }}>#{a.attemptNumber} — {getAttemptConfig(a.attemptNumber).label}</span>
+                  <span style={{ color: a.passed ? '#3ddc97' : '#ff6b6b' }}>{a.passed ? `✓ +${a.xpAwarded}XP` : '✗ 0XP'}</span>
                 </div>
               ))}
             </div>
@@ -468,9 +440,9 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
 
         {/* Score decay warning for next attempt */}
         {!passed && attemptNumber < 5 && (
-          <div style={{ background: '#f59e0b11', border: '1px solid #f59e0b33', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
-            <div style={{ color: '#f59e0b', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>⚠️ Next Attempt: {nextCfg.badge}</div>
-            <div style={{ color: '#999', fontSize: 12 }}>
+          <div style={{ background: '#f2c14e11', border: '1px solid #f2c14e33', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
+            <div style={{ color: '#f2c14e', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Next Attempt: {nextCfg.badge}</div>
+            <div style={{ color: '#a3acc2', fontSize: 12 }}>
               {nextCfg.hintsUnlocked > 0 && `${nextCfg.hintsUnlocked} hint${nextCfg.hintsUnlocked > 1 ? 's' : ''} will unlock. `}
               {nextCfg.solutionUnlocked && 'Solution will be revealed. '}
               XP reduces to {Math.round(nextCfg.xpMult * 100)}%.
@@ -480,21 +452,21 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
 
         {/* Pattern learned */}
         {passed && (
-          <div style={{ background: '#a855f711', border: '1px solid #a855f733', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
-            <div style={{ color: '#a855f7', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Pattern Learned</div>
+          <div style={{ background: '#a78bfa11', border: '1px solid #a78bfa33', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
+            <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Pattern Learned</div>
             <div style={{ color: '#c8a8f7', fontSize: 13 }}>{problem.pattern}</div>
-            <div style={{ color: '#555', fontSize: 12, marginTop: 4 }}>{problem.memoryHook}</div>
+            <div style={{ color: '#a3acc2', fontSize: 12, marginTop: 4 }}>{problem.memoryHook}</div>
           </div>
         )}
 
         {/* Company HR visibility note */}
         <div style={{ background: '#ffffff06', border: '1px solid #ffffff0a', borderRadius: 10, padding: '10px 14px', marginBottom: 16 }}>
-          <div style={{ color: '#555', fontSize: 11 }}>
-            📊 <strong style={{ color: '#777' }}>Company Profile Visible:</strong>{' '}
+          <div style={{ color: '#a3acc2', fontSize: 11 }}>
+            📊 <strong style={{ color: '#a3acc2' }}>Company Profile Visible:</strong>{' '}
             {attemptNumber === 1 ? '⭐⭐⭐ First-try solve — Strong signal for FAANG/Enterprise roles' :
              attemptNumber === 2 ? '⭐⭐ Solved with hints — Good candidate, used guidance' :
              attemptNumber === 3 ? '⭐ Solved after struggle — Shows persistence' :
-             attemptNumber >= 4  ? '📖 Solved after viewing solution — Learning mode' :
+             attemptNumber >= 4  ? 'Solved after viewing solution — Learning mode' :
              'Profile updated'}
           </div>
         </div>
@@ -503,12 +475,12 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
         <div style={{ display: 'flex', gap: 10 }}>
           {!passed && (
             <button onClick={onRetry}
-              style={{ flex: 1, background: '#1e2a3a', border: '1px solid #2a3a4a', borderRadius: 10, color: '#ccc', cursor: 'pointer', fontSize: 14, fontWeight: 600, padding: '12px 0' }}>
-              🔄 Try Again (A#{attemptNumber + 1})
+              style={{ flex: 1, background: '#273148', border: '1px solid #2a3a4a', borderRadius: 10, color: '#ccc', cursor: 'pointer', fontSize: 14, fontWeight: 600, padding: '12px 0' }}>
+              Try Again (A#{attemptNumber + 1})
             </button>
           )}
           <button onClick={onContinue}
-            style={{ flex: 1, background: passed ? 'linear-gradient(135deg, #00c896, #1a73e8)' : '#1e2a3a', border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer', fontSize: 14, fontWeight: 700, padding: '12px 0', boxShadow: passed ? '0 0 20px #00c89633' : 'none' }}>
+            style={{ flex: 1, background: passed ? 'linear-gradient(135deg, #3ddc97, #35c4e6)' : '#273148', border: 'none', borderRadius: 10, color: '#fff', cursor: 'pointer', fontSize: 14, fontWeight: 700, padding: '12px 0', boxShadow: passed ? '0 0 20px #3ddc9733' : 'none' }}>
             {passed ? 'Continue →' : 'Back to Map'}
           </button>
         </div>
@@ -527,25 +499,25 @@ function SideAssistPanel({ problem, attemptNumber, attemptConfig, onClose }) {
   return (
     <motion.div initial={{ x: 320, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 320, opacity: 0 }}
       transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 320, background: '#0d1117', borderLeft: '1px solid #1e2a3a', zIndex: 30, display: 'flex', flexDirection: 'column', fontFamily: 'Arial, sans-serif' }}>
+      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 320, background: '#121828', borderLeft: '1px solid #273148', zIndex: 30, display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-ui)' }}>
 
       {/* Header */}
-      <div style={{ padding: '12px 14px', borderBottom: '1px solid #1e2a3a', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ padding: '12px 14px', borderBottom: '1px solid #273148', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ color: '#ccc', fontSize: 13, fontWeight: 700 }}>📋 {problem.title}</div>
+          <div style={{ color: '#ccc', fontSize: 13, fontWeight: 700 }}>{problem.title}</div>
           <div style={{ color: getAttemptConfig(attemptNumber).color, fontSize: 11, marginTop: 2 }}>
             Attempt #{attemptNumber} · {getAttemptConfig(attemptNumber).badge}
           </div>
         </div>
-        <button onClick={onClose} title="Hide panel" style={{ background: 'none', border: 'none', color: '#666', cursor: 'pointer', fontSize: 16 }}>✕</button>
+        <button onClick={onClose} title="Hide panel" style={{ background: 'none', border: 'none', color: '#a3acc2', cursor: 'pointer', fontSize: 16 }}>✕</button>
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', borderBottom: '1px solid #1e2a3a' }}>
+      <div style={{ display: 'flex', borderBottom: '1px solid #273148' }}>
         {tabs.map(t => (
           <button key={t} onClick={() => setTab(t)}
-            style={{ flex: 1, background: 'none', border: 'none', borderBottom: tab === t ? '2px solid #22d3ee' : '2px solid transparent', color: tab === t ? '#22d3ee' : '#666', cursor: 'pointer', fontSize: 12, fontWeight: 700, padding: '8px 4px', textTransform: 'capitalize' }}>
-            {t === 'problem' ? '📄 Problem' : t === 'hints' ? `💡 Hints` : '📖 Solution'}
+            style={{ flex: 1, background: 'none', border: 'none', borderBottom: tab === t ? '2px solid #35c4e6' : '2px solid transparent', color: tab === t ? '#35c4e6' : '#a3acc2', cursor: 'pointer', fontSize: 12, fontWeight: 700, padding: '8px 4px', textTransform: 'capitalize' }}>
+            {t === 'problem' ? 'Problem' : t === 'hints' ? `Hints` : 'Solution'}
           </button>
         ))}
       </div>
@@ -560,15 +532,15 @@ function SideAssistPanel({ problem, attemptNumber, attemptConfig, onClose }) {
             </div>
             {problem.examples?.map((ex, i) => (
               <div key={i} style={{ background: '#ffffff06', border: '1px solid #ffffff0a', borderRadius: 8, padding: '10px 12px' }}>
-                <div style={{ color: '#666', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>Example {i + 1}</div>
+                <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>Example {i + 1}</div>
                 <div style={{ color: '#a8d8a8', fontSize: 12 }}>Input: {ex.input}</div>
                 <div style={{ color: '#f0c060', fontSize: 12 }}>Output: {ex.output}</div>
               </div>
             ))}
             {problem.constraints && (
               <div style={{ background: '#ffffff06', border: '1px solid #ffffff0a', borderRadius: 8, padding: '10px 12px' }}>
-                <div style={{ color: '#666', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>Constraints</div>
-                {problem.constraints.map((c, i) => <div key={i} style={{ color: '#888', fontSize: 12 }}>• {c}</div>)}
+                <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>Constraints</div>
+                {problem.constraints.map((c, i) => <div key={i} style={{ color: '#a3acc2', fontSize: 12 }}>• {c}</div>)}
               </div>
             )}
           </>
@@ -576,8 +548,8 @@ function SideAssistPanel({ problem, attemptNumber, attemptConfig, onClose }) {
 
         {tab === 'hints' && (
           attemptConfig.hintsUnlocked === 0 ? (
-            <div style={{ color: '#666', fontSize: 13, lineHeight: 1.6 }}>
-              💡 Hints unlock after your first unsuccessful attempt. Give it your best shot first.
+            <div style={{ color: '#a3acc2', fontSize: 13, lineHeight: 1.6 }}>
+              Hints unlock after your first unsuccessful attempt. Give it your best shot first.
             </div>
           ) : (
             <HintPanel
@@ -822,20 +794,20 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
   // ── Loading / Error ───────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0a0a14', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, fontFamily: 'Arial, sans-serif' }}>
+      <div style={{ minHeight: '100vh', background: '#0b0f1a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, fontFamily: 'var(--font-ui)' }}>
         <motion.div animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
-          style={{ width: 36, height: 36, border: '3px solid #1e2a3a', borderTop: '3px solid #1a73e8', borderRadius: '50%' }} />
-        <div style={{ color: '#555', fontSize: 13 }}>Loading mission briefing...</div>
+          style={{ width: 36, height: 36, border: '3px solid #273148', borderTop: '3px solid #35c4e6', borderRadius: '50%' }} />
+        <div style={{ color: '#a3acc2', fontSize: 13 }}>Loading mission briefing...</div>
       </div>
     );
   }
 
   if (error || !problem) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0a0a14', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12, fontFamily: 'Arial, sans-serif' }}>
+      <div style={{ minHeight: '100vh', background: '#0b0f1a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12, fontFamily: 'var(--font-ui)' }}>
         <div style={{ fontSize: 32 }}>⚠️</div>
         <div style={{ color: '#ff6b6b', fontSize: 15 }}>{error || 'Mission not found.'}</div>
-        <button onClick={() => navigate(-1)} style={{ background: 'transparent', border: '1px solid #ff4d4d44', borderRadius: 10, color: '#ff6b6b', cursor: 'pointer', fontSize: 13, padding: '8px 20px' }}>← Go Back</button>
+        <BackButton />
       </div>
     );
   }
@@ -873,7 +845,7 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
           {/* Toggle side panel button */}
           <button
             onClick={() => setShowSidePanel(p => !p)}
-            style={{ position: 'fixed', right: showSidePanel ? 330 : 8, top: '50%', transform: 'translateY(-50%)', background: '#0d1117', border: '1px solid #1e2a3a', borderRadius: 8, color: '#22d3ee', cursor: 'pointer', padding: '8px 6px', zIndex: 31, fontSize: 14, transition: 'right 0.3s' }}
+            style={{ position: 'fixed', right: showSidePanel ? 330 : 8, top: '50%', transform: 'translateY(-50%)', background: '#121828', border: '1px solid #273148', borderRadius: 8, color: '#35c4e6', cursor: 'pointer', padding: '8px 6px', zIndex: 31, fontSize: 14, transition: 'right 0.3s' }}
           >
             {showSidePanel ? '→' : '←'}
           </button>
