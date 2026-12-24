@@ -33,13 +33,14 @@ function AnimNum({ val, color }) {
 // ─── SVG Radar / Spider Chart ────────────────────────────────────────────────
 function RadarChart({ scores, size = 200 }) {
   const cx = size / 2, cy = size / 2, r = size * 0.38;
-  const dims = [
+  const allDims = [
     { key:'communicationScore',   label:'Comms',     color:'#4285f4' },
     { key:'problemSolvingScore',  label:'Problem\nSolving', color:'#a78bfa' },
     { key:'technicalDepthScore',  label:'Technical', color:'#ec4899' },
     { key:'aiCollaborationScore', label:'AI Collab', color:'#35c4e6' },
     { key:'behavioralScore',      label:'Behavior',  color:'#f2c14e' },
   ];
+  const dims = allDims.filter(d => scores[d.key] != null); // only what was really scored
   const n = dims.length;
   const angleStep = (Math.PI * 2) / n;
   const angle = (i) => -Math.PI / 2 + i * angleStep;
@@ -170,32 +171,25 @@ function ActionBar({ report, sessionId }) {
   );
 }
 
-// ─── Confidence Meter ─────────────────────────────────────────────────────────
-function ConfidenceMeter({ report }) {
-  const scores = [
-    report.communicationScore, report.problemSolvingScore,
-    report.behavioralScore, report.technicalDepthScore, report.aiCollaborationScore,
+// ─── What the report is based on ──────────────────────────────────────────────
+// Shows how much the candidate really said and submitted. No made up confidence number.
+function EvidenceMeter({ report }) {
+  const b = report.basedOn;
+  if (!b) return null;
+  const complete = b.talk ? b.questionsAnswered >= b.questionsTotal : b.submissions > 0;
+  const level = b.words + b.submissions * 100 >= 300 && complete ? 'Good' : b.words + b.submissions * 100 >= 100 ? 'Some' : 'Little';
+  const color = level === 'Good' ? '#3ddc97' : level === 'Some' ? '#f2c14e' : '#ff6b6b';
+  const facts = [
+    b.talk && `${b.questionsAnswered} of ${b.questionsTotal} question${b.questionsTotal === 1 ? '' : 's'} answered`,
+    !b.talk && `${b.submissions} code submission${b.submissions === 1 ? '' : 's'}`,
+    `${b.words} words said`,
   ].filter(Boolean);
-  const variance = scores.length > 1
-    ? Math.sqrt(scores.reduce((s, v) => s + Math.pow(v - (scores.reduce((a,b)=>a+b,0)/scores.length), 2), 0) / scores.length)
-    : 0;
-  const confidence = Math.max(30, Math.min(99, Math.round(95 - variance * 0.6)));
-  const color = confidence >= 80 ? '#3ddc97' : confidence >= 60 ? '#f2c14e' : '#ff6b6b';
 
   return (
-    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid #273148', borderRadius: 10, padding: '10px 14px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-      <div style={{ width: 42, height: 42, borderRadius: '50%', background: color + '18', border: `2px solid ${color}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <span style={{ fontSize: 11, fontWeight: 900, color }}>{confidence}%</span>
-      </div>
-      <div>
-        <div style={{ fontSize: 11, fontWeight: 700, color: '#a3acc2', marginBottom: 2 }}>AI Confidence Level</div>
-        <div style={{ fontSize: 10, color: '#a3acc2', lineHeight: 1.4 }}>
-          {confidence >= 80
-            ? 'High confidence — consistent performance across all dimensions'
-            : confidence >= 60
-            ? 'Moderate confidence — some variance across dimensions'
-            : 'Lower confidence — inconsistent signals, recommend human review'}
-        </div>
+    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid #273148', borderRadius: 10, padding: '10px 14px', marginBottom: 16 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color, marginBottom: 2 }}>{level} evidence</div>
+      <div style={{ fontSize: 12, color: '#a3acc2', lineHeight: 1.5 }}>
+        This report is based on {facts.join(' and ')}.{level === 'Good' ? '' : ' With more answers it would be more reliable.'}
       </div>
     </div>
   );
@@ -204,10 +198,11 @@ function ConfidenceMeter({ report }) {
 // ─── Red Flags ────────────────────────────────────────────────────────────────
 function RedFlagPanel({ report }) {
   const flags = [];
-  if (report.communicationScore   < 50) flags.push('Communication below acceptable threshold');
-  if (report.technicalDepthScore  < 50) flags.push('Technical depth insufficient for role');
-  if (report.problemSolvingScore  < 45) flags.push('Problem solving score critically low');
-  if (report.aiCollaborationScore < 40) flags.push('Limited AI collaboration awareness');
+  const below = (key, limit) => report[key] != null && report[key] < limit; // a missing score is not a bad score
+  if (below('communicationScore', 50)) flags.push('Communication below acceptable threshold');
+  if (below('technicalDepthScore', 50)) flags.push('Technical depth insufficient for role');
+  if (below('problemSolvingScore', 45)) flags.push('Problem solving score critically low');
+  if (below('aiCollaborationScore', 40)) flags.push('Limited AI collaboration awareness');
   if (flags.length === 0) return null;
 
   return (
@@ -334,7 +329,7 @@ export function HiringReportPanel({ report, company, interviewType, sessionId })
         {/* ── OVERVIEW TAB ── */}
         {tab === 'overview' && (
           <>
-            <ConfidenceMeter report={report} />
+            <EvidenceMeter report={report} />
             <RedFlagPanel report={report} />
 
             {/* Executive summary */}
@@ -348,7 +343,7 @@ export function HiringReportPanel({ report, company, interviewType, sessionId })
             {/* Radar + score bars side by side */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 18 }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <RadarChart scores={report} size={180} />
+                {scoreDims.filter(d => report[d.key] != null).length >= 3 && <RadarChart scores={report} size={180} />}
                 <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     <div style={{ width: 20, height: 2, background: '#4285f4' }} />
@@ -356,12 +351,12 @@ export function HiringReportPanel({ report, company, interviewType, sessionId })
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     <div style={{ width: 20, height: 1, background: 'rgba(255,255,255,0.3)', borderTop: '1px dashed rgba(255,255,255,0.3)' }} />
-                    <span style={{ fontSize: 8, color: '#a3acc2' }}>Avg pool</span>
+                    <span style={{ fontSize: 8, color: '#a3acc2' }}>Target</span>
                   </div>
                 </div>
               </div>
               <div style={{ paddingTop: 8 }}>
-                <div style={{ fontSize: 9, color: '#a3acc2', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.1em', marginBottom: 10 }}>vs. Average Candidate</div>
+                <div style={{ fontSize: 9, color: '#a3acc2', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.1em', marginBottom: 10 }}>Compared with the target score</div>
                 {scoreDims.map(d => report[d.key] != null && (
                   <ScoreBar key={d.key} label={d.label} value={report[d.key]} color={d.color} />
                 ))}
@@ -389,7 +384,7 @@ export function HiringReportPanel({ report, company, interviewType, sessionId })
                   </div>
                   <div style={{ fontSize: 8, color: '#a3acc2', textTransform: 'uppercase', letterSpacing: '.06em', lineHeight: 1.3 }}>{d.label}</div>
                   <div style={{ marginTop: 6, fontSize: 8, color: report[d.key] >= BENCHMARKS[d.key] ? '#3ddc97' : '#ff6b6b', fontWeight: 700 }}>
-                    {report[d.key] >= BENCHMARKS[d.key] ? '↑' : '↓'} avg {BENCHMARKS[d.key]}
+                    {report[d.key] >= BENCHMARKS[d.key] ? '↑' : '↓'} target {BENCHMARKS[d.key]}
                   </div>
                 </div>
               ))}
@@ -400,7 +395,7 @@ export function HiringReportPanel({ report, company, interviewType, sessionId })
               ))}
             </div>
             <div style={{ background: '#121828', borderRadius: 8, padding: '10px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 11, color: '#a3acc2' }}>Overall score vs benchmark</span>
+              <span style={{ fontSize: 11, color: '#a3acc2' }}>Overall score and target</span>
               <div style={{ display: 'flex', gap: 16 }}>
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: 18, fontWeight: 900, color: recColor }}>{report.overallScore}</div>
@@ -408,7 +403,7 @@ export function HiringReportPanel({ report, company, interviewType, sessionId })
                 </div>
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: 18, fontWeight: 900, color: '#a3acc2' }}>68</div>
-                  <div style={{ fontSize: 8, color: '#a3acc2' }}>Avg pool</div>
+                  <div style={{ fontSize: 8, color: '#a3acc2' }}>Target</div>
                 </div>
               </div>
             </div>
