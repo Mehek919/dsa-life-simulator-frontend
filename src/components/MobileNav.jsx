@@ -3,14 +3,12 @@ import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion }                   from 'framer-motion';
 import { FEEDBACK_URL, isCodingScreen } from '../FeedbackButton';
-
 const NAV_ITEMS = [
   { path: '/world',       icon: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14', label: 'World'   },
   { path: '/arena',       icon: 'M4 4l12 12M20 4 8 16M14 18l4-4M6 14l4 4M17 17l3 3M7 17l-3 3', label: 'Arena'   },
   { path: '/leaderboard', icon: 'M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v5M8 20h8', label: 'Ranks'   },
   { path: '/profile',     icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0', label: 'Profile' },
 ];
-
 export default function MobileNav() {
   const navigate     = useNavigate();
   const { pathname } = useLocation();
