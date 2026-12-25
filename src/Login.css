@@ -125,3 +125,6 @@ html { scroll-behavior: smooth; }
 .lg-legal > p { margin-top: 14px; }
 .lg-legal ul { margin: 0; padding-left: 20px; list-style: disc; } .lg-legal li { margin: 6px 0; }
 .lg-legal a { color: var(--lg-accent); text-decoration: underline; }
+.lg-contact { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 18px; }
+.lg-legal .lg-contact > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #273148; border-radius: 10px; background: #121828; color: #eef1f8; font: 700 14px/1 var(--lg-body); text-decoration: none; cursor: pointer; }
+.lg-legal .lg-contact > *:hover { border-color: var(--lg-accent); }
