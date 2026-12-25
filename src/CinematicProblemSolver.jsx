@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { BackButton } from './components/MobileNav';
-import { CountUp, celebrate } from './components/GameFeel';
+import { CountUp, celebrate, calmMotion } from './components/GameFeel';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import axios from 'axios';
 import API_BASE from './config';
-import CodeEditor, { useIsPhone } from './CodeEditor';
+import CodeEditor, { useIsPhone, Villain, villainOf } from './CodeEditor';
 // ─────────────────────────────────────────────────────────────────────────────
 // ATTEMPT REWARD TABLE
 // attempt 1 → full XP/credits, no hints, no solution
@@ -251,9 +251,57 @@ function XPDecayBar({ attemptNumber, baseXP, baseCredits }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// PICK YOUR WEAPON: the player guesses the idea before seeing the memory hook.
+// Right answers come from the mission's tags. A right guess starts the fight with a free hit.
+// ─────────────────────────────────────────────────────────────────────────────
+const WEAPONS = {
+  'Hash Table': 'Hash Map', 'Binary Search': 'Binary Search', 'Two Pointers': 'Two Pointers', 'Sliding Window': 'Sliding Window',
+  Stack: 'Stack', Heap: 'Heap', BFS: 'BFS', DFS: 'DFS', 'Dynamic Programming': 'Dynamic Programming', Greedy: 'Greedy',
+  Backtracking: 'Backtracking', 'Union Find': 'Union Find', Trie: 'Trie', 'Topological Sort': 'Topological Sort', Sorting: 'Sorting', 'Bit Manipulation': 'Bit Manipulation',
+};
+function weaponsFor(problem) {
+  const fits = (problem.tags || []).filter(t => WEAPONS[t]);
+  if (!fits.length) return null;
+  const order = (t) => [...`${problem.id}${t}`].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const others = Object.keys(WEAPONS).filter(t => !fits.includes(t)).sort((a, b) => order(a) - order(b)).slice(0, 3);
+  return { answer: fits[0], options: [fits[0], ...others].sort((a, b) => order(a) - order(b)) };
+}
+
+function WeaponPick({ problem, picked, onPick }) {
+  const pick = weaponsFor(problem);
+  const right = picked === pick.answer;
+  return (
+    <div style={{ background: '#121828', border: '1px solid #f2c14e44', borderRadius: 12, padding: '14px 18px', marginBottom: 20 }}>
+      <div style={{ color: '#f2c14e', fontSize: 14, fontWeight: 800, marginBottom: 10 }}>⚔ Pick your weapon. Which one would you try first?</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {pick.options.map(o => {
+          const good = picked && o === pick.answer, bad = picked === o && !good;
+          return (
+            <button key={o} type="button" disabled={!!picked} onClick={() => onPick(o, o === pick.answer)}
+              style={{ minHeight: 44, padding: '0 16px', borderRadius: 10, cursor: picked ? 'default' : 'pointer', fontSize: 14, fontWeight: 700, fontFamily: 'inherit',
+                background: good ? '#3ddc9722' : bad ? '#ff6b6b22' : '#1b2338', border: `1px solid ${good ? '#3ddc97' : bad ? '#ff6b6b' : '#33405e'}`, color: good ? '#3ddc97' : bad ? '#ffa3a3' : '#eef1f8', opacity: picked && !good && !bad ? 0.5 : 1 }}>
+              {good ? '✓ ' : bad ? '✕ ' : ''}{WEAPONS[o]}
+            </button>
+          );
+        })}
+      </div>
+      {picked && (
+        <div role="status" style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6, color: '#c9d1e2' }}>
+          <strong style={{ color: right ? '#3ddc97' : '#f2c14e' }}>{right ? 'Good eye! You start with a free hit.' : `This mission is built around ${WEAPONS[pick.answer]}.`}</strong>
+          {problem.memoryHook && <div style={{ color: '#c8a8f7', marginTop: 4 }}>{problem.memoryHook}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // CINEMATIC SCENE (intro)
 // ─────────────────────────────────────────────────────────────────────────────
 function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBack }) {
+  const [weapon, setWeapon] = useState({ picked: '', right: false });
+  const hasPick = !!weaponsFor(problem);
+  const briefing = problem.missionBriefing || {};
   const companyColor = {
     Google: '#4285f4', Amazon: '#ff9900', Apple: '#a2aaad', Meta: '#0081fb',
     Microsoft: '#00a4ef', Oracle: '#f80000', Salesforce: '#00a1e0',
@@ -313,14 +361,25 @@ function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBac
           style={{ background: '#121828', border: `1px solid ${companyColor}33`, borderRadius: 16, padding: '20px 24px', marginBottom: 20, position: 'relative', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, transparent, ${companyColor}, transparent)` }} />
           <div style={{ color: companyColor, fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Mission Briefing</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
+            <motion.div animate={calmMotion() ? {} : { y: [0, -5, 0], rotate: [0, -3, 3, 0] }} transition={{ duration: 3, repeat: Infinity }}>
+              <Villain name={villainOf(problem)} size={72} mood="smug" />
+            </motion.div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ color: '#a3acc2', fontSize: 12 }}>You are fighting</div>
+              <div style={{ color: 'var(--app-ink)', fontSize: 19, fontWeight: 900, lineHeight: 1.25 }}>{villainOf(problem)}</div>
+              {briefing.objective && <div style={{ color: '#f2c14e', fontSize: 13, lineHeight: 1.45, marginTop: 3 }}>🎯 {briefing.objective}</div>}
+            </div>
+          </div>
           <p style={{ color: 'var(--app-ink)', fontSize: 16, lineHeight: 1.7, margin: 0, maxWidth: '65ch' }}>
             {problem.cinematicStory || problem.description || ''}
           </p>
         </motion.div>
 
-        {/* Memory hook */}
+        {/* Pick your weapon, or the memory hook when the mission has no clear tool */}
+        {hasPick && <WeaponPick problem={problem} picked={weapon.picked} onPick={(picked, right) => setWeapon({ picked, right })} />}
         <AnimatePresence>
-          {(problem.memoryHook || problem.pattern) && (
+          {!hasPick && (problem.memoryHook || problem.pattern) && (
             <motion.div key="hook" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
               style={{ background: '#121828', border: '1px solid #a78bfa33', borderRadius: 12, padding: '14px 18px', marginBottom: 20 }}>
               <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Memory Hook</div>
@@ -331,9 +390,9 @@ function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBac
 
         {/* Reveal button */}
         <motion.button key="reveal" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-              onClick={onReveal}
+              onClick={() => onReveal(weapon.right)}
               style={{ width: '100%', background: 'var(--app-accent)', border: 0, borderRadius: 12, color: 'var(--app-accent-ink)', cursor: 'pointer', fontSize: 16, fontWeight: 700, padding: '14px 0', boxShadow: `0 0 20px ${companyColor}33` }}>
-              {attemptNumber > 1 ? `Attempt #${attemptNumber}: Start Coding` : 'Accept Mission'}
+              {attemptNumber > 1 ? `Attempt #${attemptNumber}: Start the Fight` : 'Start the Fight'}
             </motion.button>
       </motion.div>
     </div>
@@ -349,6 +408,7 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
   const crEarned   = result.credits;
   const stars      = passed ? (attemptNumber === 1 ? 3 : attemptNumber === 2 ? 2 : 1) : 0;
   const nextCfg    = getAttemptConfig(attemptNumber + 1);
+  const closeCall  = !passed && result.total > 1 && result.passed === result.total - 1;
   useEffect(() => { if (passed) celebrate(); }, [passed]);
 
   return (
@@ -361,11 +421,11 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <motion.div animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 1, repeat: passed ? 3 : 0 }}
-            style={{ fontSize: 48, marginBottom: 8 }}>{passed ? '🎉' : '💪'}</motion.div>
+            style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}><Villain name={villainOf(problem)} size={76} mood={passed ? 'ko' : closeCall ? 'shock' : 'smug'} /></motion.div>
           <h2 style={{ color: passed ? '#3ddc97' : '#ff6b6b', fontSize: 20, fontWeight: 900, margin: '0 0 6px' }}>
-            {passed ? 'All Tests Passed!' : 'Not Quite. Keep Going!'}
+            {passed ? `You beat ${villainOf(problem)}!` : closeCall ? 'So close! One test left.' : `${villainOf(problem)} is still standing`}
           </h2>
-          <div style={{ color: '#a3acc2', fontSize: 13 }}>{passed ? `Solved on attempt #${attemptNumber}` : `Attempt #${attemptNumber} failed`}</div>
+          <div style={{ color: '#a3acc2', fontSize: 13 }}>{passed ? `All tests passed on attempt #${attemptNumber}` : 'Your code is still there. Go back and finish the fight.'}</div>
         </div>
 
         {/* Stars */}
@@ -398,6 +458,25 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
                 {saving ? 'Saving...' : 'Retry saving'}
               </button>
             )}
+          </div>
+        )}
+
+        {/* How the fight went */}
+        {passed && result.fight && (
+          <div style={{ marginBottom: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+              {[
+                [`${Math.floor(result.fight.seconds / 60)}:${String(result.fight.seconds % 60).padStart(2, '0')}`, 'Time'],
+                [result.fight.combo, 'Hits in a row'],
+                [result.fight.blocks, 'Attacks blocked'],
+              ].map(([value, label]) => (
+                <div key={label} style={{ background: '#ffffff08', border: '1px solid #ffffff14', borderRadius: 10, padding: '10px 6px', textAlign: 'center' }}>
+                  <div style={{ color: '#f2c14e', fontSize: 20, fontWeight: 900 }}>{value}</div>
+                  <div style={{ color: '#a3acc2', fontSize: 12 }}>{label}</div>
+                </div>
+              ))}
+            </div>
+            {result.fight.newBest && <div style={{ color: '#3ddc97', fontSize: 13, fontWeight: 700, textAlign: 'center', marginTop: 8 }}>New best time on this mission!</div>}
           </div>
         )}
 
@@ -460,7 +539,7 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
         )}
 
         {/* Company HR visibility note */}
-        <div style={{ background: '#ffffff06', border: '1px solid #ffffff0a', borderRadius: 10, padding: '10px 14px', marginBottom: 16 }}>
+        {passed && <div style={{ background: '#ffffff06', border: '1px solid #ffffff0a', borderRadius: 10, padding: '10px 14px', marginBottom: 16 }}>
           <div style={{ color: '#a3acc2', fontSize: 11 }}>
             📊 <strong style={{ color: '#a3acc2' }}>Company Profile Visible:</strong>{' '}
             {attemptNumber === 1 ? '⭐⭐⭐ First-try solve: strong signal for FAANG/Enterprise roles' :
@@ -469,14 +548,14 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
              attemptNumber >= 4  ? 'Solved after viewing solution: learning mode' :
              'Profile updated'}
           </div>
-        </div>
+        </div>}
 
         {/* Buttons */}
         <div style={{ display: 'flex', gap: 10 }}>
           {!passed && (
             <button onClick={onRetry}
               style={{ flex: 1, background: '#273148', border: '1px solid #2a3a4a', borderRadius: 10, color: '#ccc', cursor: 'pointer', fontSize: 14, fontWeight: 600, padding: '12px 0' }}>
-              Try Again (A#{attemptNumber + 1})
+              Hit It Again (A#{attemptNumber + 1})
             </button>
           )}
           <button onClick={onContinue}
@@ -591,7 +670,8 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
   const [attemptNumber, setAttemptNumber] = useState(1);
   const [allAttempts,   setAllAttempts]   = useState([]);
   const phone = useIsPhone();
-  const [showSidePanel, setShowSidePanel] = useState(() => window.innerWidth >= 1200); // smaller screens need the space for the editor
+  const [showSidePanel, setShowSidePanel] = useState(false); // the question is already on the left, so this starts closed
+  const [firstStrike,   setFirstStrike]   = useState(false); // picked the right weapon in the briefing
   const [saving,        setSaving]        = useState(false);
   const lastSubmission = useRef(null); // last payload sent to the backend, kept so a failed save can be retried
 
@@ -681,7 +761,7 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
   }, [problemId, setUserData]);
 
   // ── Submit handler ────────────────────────────────────────────────────────
-  const handleSubmit = useCallback(async (code, langId, testResults) => {
+  const handleSubmit = useCallback(async (code, langId, testResults, fightStats) => {
     const passed    = testResults.filter(r => r.passed).length;
     const total     = testResults.length;
     const allPassed = passed === total && total > 0;
@@ -741,19 +821,33 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
       testResults: testResults.map(r => ({ label: r.label || '', passed: r.passed, time: r.time || null, memory: r.memory || null })),
     };
     lastSubmission.current = { payload, xpAwarded, crAwarded };
+    const fight = allPassed && fightStats?.startedAt ? { seconds: Math.round((Date.now() - fightStats.startedAt) / 1000), blocks: fightStats.blocks, combo: fightStats.combo } : null;
+    if (fight) {
+      try { // the player's best time on this mission, kept on this device
+        const key = `evo-best:${user.uid}:${problemId}`, best = Number(localStorage.getItem(key)) || 0;
+        fight.newBest = best > 0 && fight.seconds < best;
+        if (!best || fight.newBest) localStorage.setItem(key, String(fight.seconds));
+        fight.best = best;
+      } catch (e) { /* private window */ }
+    }
+    // Saved straight away; only the result screen waits, so the final hit can be seen.
+    const showAt = Date.now() + (allPassed && !calmMotion() ? 1500 : 0);
+    const finalHit = () => new Promise(done => setTimeout(done, Math.max(0, showAt - Date.now())));
 
     try {
       const data    = await postSubmission(payload);
       const xp      = data.xpAwarded ?? xpAwarded;
       const credits = data.creditsAwarded ?? crAwarded;
+      await finalHit();
 
-      setResult({ allPassed, passed, total, xp, credits, stars, alreadySolved: !!data.alreadySolved });
+      setResult({ fight, allPassed, passed, total, xp, credits, stars, alreadySolved: !!data.alreadySolved });
       setPhase('result');
 
       return { passed: allPassed, passedCount: passed, total, xp, credits };
     } catch (err) {
       console.error('Submit to backend failed:', err?.response?.status, err?.response?.data || err.message);
-      setResult({ allPassed, passed, total, xp: xpAwarded, credits: crAwarded, stars, saveFailed: true });
+      await finalHit();
+      setResult({ fight, allPassed, passed, total, xp: xpAwarded, credits: crAwarded, stars, saveFailed: true });
       setPhase('result');
       return { passed: allPassed, passedCount: passed, total, xp: 0, credits: 0 };
     }
@@ -780,10 +874,10 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
     }
   }, [postSubmission, saving]);
 
-  // ── Retry the problem (next attempt) ─────────────────────────────────────
+  // ── Next attempt: straight back to the editor, with the player's code still there ──
   const handleRetry = useCallback(() => {
     setAttemptNumber(n => n + 1);
-    setPhase('cinematic');
+    setPhase('editor');
     setResult(null);
   }, []);
 
@@ -822,7 +916,7 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
         <motion.div key="cinematic" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <CinematicScene
             problem={problem}
-            onReveal={() => setPhase('editor')}
+            onReveal={(right) => { setFirstStrike(right); setPhase('editor'); }}
             attemptNumber={attemptNumber}
             attemptConfig={attemptConfig}
             onBack={() => navigate(-1)}
@@ -838,6 +932,9 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
               problem={problem}
               user={user}
               onSubmit={handleSubmit}
+              battle
+              firstStrike={firstStrike}
+              attemptNumber={attemptNumber}
               onHintUsed={() => {}}
               onBack={handleBack}
               onAssist={() => setShowSidePanel(true)}
