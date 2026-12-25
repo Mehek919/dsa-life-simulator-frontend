@@ -7,7 +7,9 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import axios from 'axios';
 import API_BASE from './config';
-import CodeEditor, { useIsPhone, Villain, villainOf } from './CodeEditor';
+import CodeEditor, { useIsPhone } from './CodeEditor';
+import { Person } from './ArrivalScenes';
+import { sameOutput } from './runner';
 // ─────────────────────────────────────────────────────────────────────────────
 // ATTEMPT REWARD TABLE
 // attempt 1 → full XP/credits, no hints, no solution
@@ -251,47 +253,343 @@ function XPDecayBar({ attemptNumber, baseXP, baseCredits }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PICK YOUR WEAPON: the player guesses the idea before seeing the memory hook.
-// Right answers come from the mission's tags. A right guess starts the fight with a free hit.
+// LAURA: she talks with the player about this question from the moment it opens.
+// Her first questions are built from the mission itself, so they appear at once.
+// After that the backend (/problems/:id/talk) reads the player's answers and code.
 // ─────────────────────────────────────────────────────────────────────────────
-const WEAPONS = {
-  'Hash Table': 'Hash Map', 'Binary Search': 'Binary Search', 'Two Pointers': 'Two Pointers', 'Sliding Window': 'Sliding Window',
-  Stack: 'Stack', Heap: 'Heap', BFS: 'BFS', DFS: 'DFS', 'Dynamic Programming': 'Dynamic Programming', Greedy: 'Greedy',
-  Backtracking: 'Backtracking', 'Union Find': 'Union Find', Trie: 'Trie', 'Topological Sort': 'Topological Sort', Sorting: 'Sorting', 'Bit Manipulation': 'Bit Manipulation',
-};
-function weaponsFor(problem) {
-  const fits = (problem.tags || []).filter(t => WEAPONS[t]);
-  if (!fits.length) return null;
-  const order = (t) => [...`${problem.id}${t}`].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
-  const others = Object.keys(WEAPONS).filter(t => !fits.includes(t)).sort((a, b) => order(a) - order(b)).slice(0, 3);
-  return { answer: fits[0], options: [fits[0], ...others].sort((a, b) => order(a) - order(b)) };
+const LAURA = 'Laura Chen';
+const HELLO = [
+  'I drank three coffees for this, so let\'s go.',
+  'Relax. I only bite people who don\'t test their code.',
+  'No pressure. I am only watching everything you type.',
+  'Good to see you. The last one blamed the compiler.',
+];
+const STEPS = [['understand', 'Understand'], ['plan', 'Plan'], ['code', 'Code'], ['test', 'Test']];
+const readPref = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; } };
+const savePref = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* private window */ } };
+const mix = (text) => [...String(text)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+// Question 1: work out a small case by hand. The answer comes from the mission's own tests.
+function caseQuestion(problem) {
+  const flat = (v) => String(v).replace(/\s/g, '');
+  const shown = new Set((problem.examples || []).map(ex => flat(ex.input)));
+  const tests = (problem.testCases || []).filter(t => t?.input != null && t.expected != null && String(t.expected).length <= 40);
+  const off = (t) => Math.abs(String(t.input).length - 36);
+  const pick = tests.filter(t => String(t.input).length <= 64 && !/\d{4}/.test(t.input) && !shown.has(flat(t.input))).sort((a, b) => off(a) - off(b))[0];
+  if (!pick) return null;
+  const answer = String(pick.expected);
+  const options = [answer];
+  const add = (v) => { if (options.length < 3 && v !== '' && !options.some(o => sameOutput(o, v))) options.push(v); };
+  tests.forEach(t => add(String(t.expected)));
+  if (/^-?\d+$/.test(answer)) { add(String(Number(answer) + 1)); add(String(Number(answer) + 2)); }
+  if (/^(true|false)$/i.test(answer)) add(/^true$/i.test(answer) ? 'false' : 'true');
+  if (options.length < 2) return null;
+  options.sort((a, b) => mix(a + pick.input) - mix(b + pick.input));
+  return { step: 'understand', text: 'First, be the computer. What should your code return here?', code: String(pick.input), options, answer, right: 'Correct! You understood the question. Many people skip that part and regret it.', wrong: `Not this time. It is \`${answer}\`. Read the question once more and find out why. I'll wait.` };
 }
 
-function WeaponPick({ problem, picked, onPick }) {
-  const pick = weaponsFor(problem);
-  const right = picked === pick.answer;
+// Question 2: read the limits, like in a real interview. Skipped when the answer is not clear cut.
+function speedQuestion(problem) {
+  const limit = (problem.constraints || []).map(c => String(c).match(/\.length\s*<=\s*(?:(\d+)\s*\*\s*)?(?:10\^(\d+)|(\d+))\b(?!\s*\*)/)).find(Boolean);
+  if (!limit || problem.tags?.includes('Design')) return null;
+  const n = Number(limit[1] || 1) * (limit[2] ? 10 ** Number(limit[2]) : Number(limit[3]));
+  const slow = n >= 100000;
+  if (!slow && (n > 3000 || n < 100)) return null;
+  const all = n * n;
+  const steps = all >= 1e9 ? `${Math.round(all / 1e9)} billion` : all >= 1e6 ? `${Math.round(all / 1e6)} million` : all.toLocaleString('en-US');
+  return {
+    text: `The input can have ${n.toLocaleString('en-US')} items. Is comparing every item with every other item fast enough?`,
+    options: ['Yes, fast enough', 'No, too slow'], answer: slow ? 'No, too slow' : 'Yes, fast enough',
+    right: slow ? `Exactly. That is about ${steps} steps. Your users would leave, and so would I.` : `Right. About ${steps} steps is nothing for a computer.`,
+    wrong: slow ? `That is about ${steps} steps. Bring a book. We need a faster idea.` : `It is fine here. About ${steps} steps is nothing for a computer.`,
+  };
+}
+const PLAN = 'Now tell me your idea in one or two sentences, before you code. Talk or type, both are fine. How would you solve it?';
+
+// What Laura says when the AI cannot be reached. She never pretends to have judged an answer.
+function offline(event, details) {
+  if (event === 'crashed') return `It crashed. ${details ? `The last line says: \`${details.trim().split('\n').pop().slice(0, 140)}\`. ` : ''}Which line of yours does that point to?`;
+  if (event === 'tested') return `${details.replace('The player submitted. ', '')} Do that one by hand, line by line. Where does your code do something you did not expect?`;
+  if (event === 'passed') return 'Every test passed. I am almost proud. Before you submit: what would happen with an input one million times bigger?';
+  if (event === 'ran') return 'It runs! That does not mean it is right. Which input could still break it?';
+  if (event === 'idle') return 'You are quiet. Thinking or napping? Tell me the very next small step, even if it feels too easy.';
+  return 'I can\'t judge that right now, my connection is slow. Try the idea in code and press Test. The tests are stricter than me anyway.';
+}
+
+function useLaura({ problem, user, active, codeRef, attemptNumber }) {
+  const [msgs, setMsgs]   = useState([]);
+  const [busy, setBusy]   = useState(false);
+  const [done, setDone]   = useState({}); // finished steps
+  const [voice, setVoice] = useState(() => readPref('evo-laura-voice', 'on') !== 'off');
+  const [speaking, setSpeaking] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState('');
+  const all = useRef([]);       // the same messages, readable at once
+  const queue = useRef([]);     // prepared questions that are still to come
+  const turn = useRef(0);       // a newer event makes an older answer out of date
+  const lastSign = useRef(Date.now());
+  const quietAsks = useRef(0);
+  const ranOnce = useRef(false);
+  const mic = useRef(null);
+  const live = useRef(false);
+  const voiceOn = useRef(voice);
+  voiceOn.current = voice;
+  live.current = active;
+
+  const quiet = useCallback(() => { window.speechSynthesis?.cancel(); setSpeaking(false); }, []);
+  const speak = useCallback((text) => {
+    const synth = window.speechSynthesis;
+    if (!synth || !window.SpeechSynthesisUtterance || !voiceOn.current || !live.current) return;
+    const u = new window.SpeechSynthesisUtterance(text.replace(/`/g, ''));
+    const english = synth.getVoices().filter(v => /^en/i.test(v.lang));
+    const her = english.find(v => /female|samantha|aria|jenny|zira|sonia|karen|google us english/i.test(v.name)) || english[0];
+    if (her) u.voice = her;
+    u.lang = her?.lang || 'en-US'; u.rate = 1.02;
+    u.onstart = () => setSpeaking(true); u.onend = () => setSpeaking(false); u.onerror = () => setSpeaking(false);
+    synth.speak(u);
+  }, []);
+  const add = useCallback((m) => {
+    all.current = [...all.current, { id: `${Date.now()}-${all.current.length}`, ...m }];
+    setMsgs(all.current);
+    lastSign.current = Date.now();
+    if (m.role === 'laura') speak(m.say || m.text);
+  }, [speak]);
+  const mark = useCallback((step) => setDone(d => (d[step] ? d : { ...d, [step]: true })), []);
+
+  const next = useCallback(() => {
+    const q = queue.current.shift();
+    if (q) add({ role: 'laura', ...q });
+  }, [add]);
+
+  // Ask the backend for Laura's next line. event says what just happened.
+  const ask = useCallback(async (event, details = '') => {
+    const mine = turn.current + 1;
+    turn.current = mine;
+    setBusy(true);
+    let reply;
+    try {
+      const token = await user?.getIdToken?.();
+      const res = await axios.post(`${API_BASE}/problems/${encodeURIComponent(problem.id)}/talk`, {
+        event, details, attemptNumber,
+        code: codeRef.current?.code || '', language: codeRef.current?.language || '',
+        history: all.current.slice(-12).map(m => ({ role: m.role, text: m.code ? `${m.text} ${m.code}` : m.text })),
+      }, { headers: { Authorization: `Bearer ${token}` }, timeout: 25000 });
+      reply = res.data?.say ? { text: res.data.say, options: res.data.options } : null;
+    } catch (err) {
+      reply = err?.response?.status === 429 ? { text: err.response.data?.error || offline(event, details) } : null;
+    }
+    if (turn.current !== mine) return;
+    setBusy(false);
+    add({ role: 'laura', ...(reply || { text: offline(event, details) }) });
+  }, [add, attemptNumber, codeRef, problem?.id, user]);
+
+  // The question is on the screen: Laura starts
+  const started = useRef(false);
+  useEffect(() => {
+    if (!active || started.current || !problem) return;
+    started.current = true;
+    const name = String(user?.displayName || '').split(' ')[0];
+    queue.current = [caseQuestion(problem), speedQuestion(problem), { text: PLAN, step: 'plan' }].filter(Boolean);
+    add({ role: 'laura', text: `Hi${name ? ` ${name}` : ''}, I'm Laura. ${HELLO[mix(problem.id + new Date().getDate()) % HELLO.length]}` });
+    next();
+  }, [active, problem, user, add, next]);
+  useEffect(() => { if (!active) { quiet(); mic.current?.stop(); } }, [active, quiet]);
+  useEffect(() => () => { window.speechSynthesis?.cancel(); mic.current?.abort?.(); }, []);
+
+  const last = msgs[msgs.length - 1];
+  const send = useCallback((text) => {
+    const said = String(text || '').trim().slice(0, 700);
+    if (!said) return;
+    quiet();
+    quietAsks.current = 0;
+    const open = [...all.current].reverse().find(m => m.role === 'laura');
+    add({ role: 'player', text: said });
+    // A prepared question has a known answer, so she reacts at once
+    if (open?.answer && open.options.some(o => o.toLowerCase() === said.toLowerCase())) {
+      const right = open.answer.toLowerCase() === said.toLowerCase();
+      add({ role: 'laura', good: right, text: right ? open.right : open.wrong });
+      if (open.step) mark(open.step);
+      next();
+      return;
+    }
+    if (open?.step === 'plan') mark('plan');
+    ask('message');
+  }, [add, ask, mark, next, quiet]);
+
+  // What happens in the editor: a run, a crash, tests
+  const onEvent = useCallback((type, details) => {
+    lastSign.current = Date.now();
+    quietAsks.current = 0;
+    if (type === 'ran') { mark('code'); if (ranOnce.current) return; ranOnce.current = true; }
+    if (type === 'passed') { mark('code'); mark('test'); }
+    queue.current = []; // the player is past the warm up questions
+    quiet();
+    ask(type, details);
+  }, [ask, mark, quiet]);
+
+  // Quiet for a while: she looks at the code and helps with the next small step, at most twice in a row
+  useEffect(() => {
+    if (!active) return undefined;
+    let seen = codeRef.current?.code;
+    const id = setInterval(() => {
+      if (codeRef.current?.code !== seen) { seen = codeRef.current?.code; lastSign.current = Date.now(); quietAsks.current = 0; }
+      if (document.hidden || busy || listening || speaking || quietAsks.current >= 2) return;
+      if (Date.now() - lastSign.current > 80000) { quietAsks.current += 1; lastSign.current = Date.now(); ask('idle'); }
+    }, 2000);
+    return () => clearInterval(id);
+  }, [active, busy, listening, speaking, ask, codeRef]);
+
+  const canListen = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const [micNote, setMicNote] = useState('');
+  const listen = useCallback(() => {
+    if (mic.current) { mic.current.stop(); return; }
+    quiet(); setMicNote('');
+    const r = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    let text = '';
+    r.lang = 'en-US'; r.interimResults = true; r.continuous = false;
+    r.onresult = (e) => { text = Array.from(e.results).map(x => x[0].transcript).join(''); setHeard(text); };
+    r.onerror = (e) => { if (e.error === 'not-allowed') setMicNote('Allow the microphone in your browser, or type your answer.'); else if (e.error === 'no-speech') setMicNote('I heard nothing. Try again a little louder.'); };
+    r.onend = () => { mic.current = null; setListening(false); setHeard(''); if (live.current && text.trim()) send(text); };
+    mic.current = r;
+    try { r.start(); setListening(true); } catch (e) { mic.current = null; }
+  }, [quiet, send]);
+  const toggleVoice = () => { const on = !voice; savePref('evo-laura-voice', on ? 'on' : 'off'); setVoice(on); if (!on) quiet(); };
+
+  return { msgs, last, busy, done, voice, toggleVoice, speaking, listening, heard, canListen, listen, micNote, send, onEvent };
+}
+
+// Text with `code` parts
+const Rich = ({ text }) => String(text).split('`').map((part, i) => (i % 2
+  ? <code key={i} style={{ background: '#0b0f1a', borderRadius: 5, padding: '1px 5px', color: '#c3e88d', fontFamily: 'var(--font-mono)', fontSize: '0.93em', overflowWrap: 'anywhere' }}>{part}</code>
+  : <React.Fragment key={i}>{part}</React.Fragment>));
+
+function LauraFace({ size, speaking }) {
   return (
-    <div style={{ background: '#121828', border: '1px solid #f2c14e44', borderRadius: 12, padding: '14px 18px', marginBottom: 20 }}>
-      <div style={{ color: '#f2c14e', fontSize: 14, fontWeight: 800, marginBottom: 10 }}>⚔ Pick your weapon. Which one would you try first?</div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {pick.options.map(o => {
-          const good = picked && o === pick.answer, bad = picked === o && !good;
+    <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0, borderRadius: '50%' }}>
+      {speaking && !calmMotion() && <motion.span aria-hidden="true" animate={{ scale: [1, 1.22], opacity: [0.7, 0] }} transition={{ duration: 1.1, repeat: Infinity }} style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#b18cff' }} />}
+      <span style={{ position: 'relative', display: 'inline-flex', borderRadius: '50%', boxShadow: speaking ? '0 0 0 3px #b18cff' : '0 0 0 2px #b18cff66' }}><Person name={LAURA} color="#b18cff" size={size} /></span>
+    </span>
+  );
+}
+
+// Everyday places where each idea is at work. The first one that fits the mission's tags is shown.
+const REAL_LIFE = [
+  ['Trie', 'the word suggestions on your phone keyboard'],
+  ['Union Find', 'finding which computers or friends belong to one connected group'],
+  ['Shortest Path', 'the route your maps app picks'],
+  ['Topological Sort', 'installing apps in the right order when one needs another'],
+  ['Sliding Window', 'spotting too many login attempts in the last minute'],
+  ['Backtracking', 'solving a sudoku or planning a timetable without clashes'],
+  ['Binary Search', 'finding the exact update that broke an app, out of thousands'],
+  ['Heap', 'hospital queues, where the most urgent patient goes first'],
+  ['BFS', 'suggesting friends of friends, or finding the nearest exit'],
+  ['Stack', 'the undo button and the back button in your browser'],
+  ['Linked List', 'the next and previous song in a playlist'],
+  ['Queue', 'printing documents in the order people sent them'],
+  ['Prefix Sum', 'showing the total steps between any two days in a fitness app'],
+  ['Bit Manipulation', 'storing many on and off settings in one tiny number'],
+  ['Two Pointers', 'comparing two sorted lists, such as your bank records and a shop\'s records'],
+  ['Dynamic Programming', 'spell check, which finds the closest word to your typo'],
+  ['Hash Table', 'finding your account in a moment among millions when you log in'],
+  ['DFS', 'searching every folder inside a folder on your computer'],
+  ['Graph', 'maps, social networks and flight connections'],
+  ['Tree', 'the folders on your computer and the parts of every web page'],
+  ['Greedy', 'fitting the most meetings into one room in a day'],
+  ['Sorting', 'sorting a shop page by price or rating'],
+  ['Matrix', 'editing photos, because every picture is a grid of numbers'],
+  ['String', 'searching for a word inside your messages'],
+  ['Math', 'the calculations behind payments, games and maps'],
+  ['Array', 'any app that shows a list, such as orders, songs or messages'],
+];
+const realLife = (problem) => REAL_LIFE.find(([tag]) => problem.tags?.includes(tag))?.[1];
+
+// Why this question is worth the player's time
+function WhyCard({ problem }) {
+  const everyday = realLife(problem);
+  const rows = [['🎓', 'You will learn', problem.pattern], ['🌍', 'In real life', everyday && `This idea is behind ${everyday}.`], ['💡', 'Why it matters', problem.whyItMatters]].filter(r => r[2]);
+  if (!rows.length) return null;
+  return (
+    <div style={{ background: '#1a1a33', border: '1px solid #b18cff44', borderRadius: 12, padding: '10px 12px', display: 'grid', gap: 8 }}>
+      {rows.map(([icon, label, text]) => (
+        <div key={label} style={{ display: 'flex', gap: 8, fontSize: 14, lineHeight: 1.45 }}>
+          <span aria-hidden="true">{icon}</span>
+          <span style={{ color: '#e4e9f5' }}><strong style={{ color: '#c9b3ff' }}>{label}:</strong> {text}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LauraChat({ laura, problem, phone }) {
+  const [draft, setDraft] = useState('');
+  const box = useRef(null);
+  const { msgs, last, busy, done, listening, heard } = laura;
+  useEffect(() => { const el = box.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: calmMotion() ? 'auto' : 'smooth' }); }, [msgs.length, busy, heard]);
+  const submit = (e) => { e?.preventDefault(); laura.send(draft); setDraft(''); };
+  const btn = { minWidth: 44, minHeight: 44, borderRadius: 10, border: 0, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, fontSize: 14, padding: '0 12px' };
+
+  return (
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <ol aria-label="Your steps" style={{ listStyle: 'none', margin: 0, padding: '10px 14px', display: 'flex', gap: 6, borderBottom: '1px solid #273148' }}>
+        {STEPS.map(([id, label], i) => {
+          const now = !done[id] && STEPS.slice(0, i).every(s => done[s[0]]);
           return (
-            <button key={o} type="button" disabled={!!picked} onClick={() => onPick(o, o === pick.answer)}
-              style={{ minHeight: 44, padding: '0 16px', borderRadius: 10, cursor: picked ? 'default' : 'pointer', fontSize: 14, fontWeight: 700, fontFamily: 'inherit',
-                background: good ? '#3ddc9722' : bad ? '#ff6b6b22' : '#1b2338', border: `1px solid ${good ? '#3ddc97' : bad ? '#ff6b6b' : '#33405e'}`, color: good ? '#3ddc97' : bad ? '#ffa3a3' : '#eef1f8', opacity: picked && !good && !bad ? 0.5 : 1 }}>
-              {good ? '✓ ' : bad ? '✕ ' : ''}{WEAPONS[o]}
-            </button>
+            <li key={id} style={{ flex: 1, textAlign: 'center', fontSize: 11.5, fontWeight: 700, color: done[id] ? '#3ddc97' : now ? '#fff' : '#a3acc2' }}>
+              <motion.div animate={{ background: done[id] ? '#3ddc97' : now ? '#b18cff' : '#273148' }} style={{ height: 5, borderRadius: 5, marginBottom: 4 }} />
+              {done[id] ? '✓ ' : ''}{label}
+            </li>
           );
         })}
+      </ol>
+
+      <div ref={box} role="log" aria-label="Conversation with Laura" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <WhyCard problem={problem} />
+        {msgs.map(m => (
+          <motion.div key={m.id} initial={calmMotion() ? false : { opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+            style={{ alignSelf: m.role === 'laura' ? 'flex-start' : 'flex-end', maxWidth: '92%', background: m.role === 'laura' ? '#1f2740' : '#35c4e6', color: m.role === 'laura' ? '#eef1f8' : '#06212a', border: `1px solid ${m.good === true ? '#3ddc97' : m.good === false ? '#f2c14e' : 'transparent'}`, borderRadius: m.role === 'laura' ? '4px 14px 14px 14px' : '14px 4px 14px 14px', padding: '9px 12px', fontSize: 14.5, lineHeight: 1.5, fontWeight: m.role === 'laura' ? 400 : 600, overflowWrap: 'anywhere' }}>
+            {m.role === 'laura' ? <Rich text={m.text} /> : m.text}
+            {m.code && <pre style={{ margin: '8px 0 0', background: '#0b0f1a', borderRadius: 8, padding: '8px 10px', color: '#c3e88d', fontSize: 13, fontFamily: 'var(--font-mono)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.code}</pre>}
+          </motion.div>
+        ))}
+        {busy && <div role="status" style={{ alignSelf: 'flex-start', color: '#c9b3ff', fontSize: 13.5 }}>Laura is thinking...</div>}
+        {listening && <div role="status" style={{ alignSelf: 'flex-end', maxWidth: '92%', border: '1px dashed #35c4e6', borderRadius: 14, padding: '9px 12px', color: '#9fe3f0', fontSize: 14.5 }}>{heard || 'Listening...'}</div>}
+        {!busy && !listening && last?.role === 'laura' && last.options?.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {last.options.map(o => (
+              <button key={o} type="button" onClick={() => laura.send(o)}
+                style={{ ...btn, background: '#b18cff22', border: '1px solid #b18cff', color: '#e4d9ff', fontFamily: last.code ? 'var(--font-mono)' : 'inherit', textAlign: 'left', overflowWrap: 'anywhere' }}>{o}</button>
+            ))}
+          </div>
+        )}
       </div>
-      {picked && (
-        <div role="status" style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6, color: '#c9d1e2' }}>
-          <strong style={{ color: right ? '#3ddc97' : '#f2c14e' }}>{right ? 'Good eye! You start with a free hit.' : `This mission is built around ${WEAPONS[pick.answer]}.`}</strong>
-          {problem.memoryHook && <div style={{ color: '#c8a8f7', marginTop: 4 }}>{problem.memoryHook}</div>}
+
+      <form onSubmit={submit} style={{ borderTop: '1px solid #273148', padding: phone ? '10px 12px calc(10px + env(safe-area-inset-bottom, 0px))' : '10px 12px' }}>
+        {laura.micNote && <div role="status" style={{ color: '#f2c14e', fontSize: 13, marginBottom: 8 }}>{laura.micNote}</div>}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+          {laura.canListen && (
+            <button type="button" onClick={laura.listen} aria-pressed={listening} aria-label={listening ? 'Stop and send' : 'Answer with your voice'} title={listening ? 'Stop and send' : 'Answer with your voice'}
+              style={{ ...btn, background: listening ? '#e11d48' : '#b18cff', color: listening ? '#fff' : '#160b2e', fontSize: 18, padding: 0 }}>{listening ? '■' : '🎤'}</button>
+          )}
+          <textarea value={draft} onChange={e => setDraft(e.target.value)} aria-label="Your answer to Laura" placeholder={laura.canListen ? 'Talk or type...' : 'Type your answer...'} rows={Math.min(4, 1 + Math.floor(draft.length / 34))}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e); }}
+            style={{ flex: 1, minWidth: 0, minHeight: 44, boxSizing: 'border-box', resize: 'none', background: '#0b0f1a', border: '1px solid #33405e', borderRadius: 10, color: '#eef1f8', fontSize: phone ? 16 : 14, lineHeight: 1.4, fontFamily: 'inherit', padding: '11px 12px' }} />
+          <button type="submit" disabled={!draft.trim()} style={{ ...btn, background: draft.trim() ? '#35c4e6' : '#273148', color: draft.trim() ? '#06212a' : '#a3acc2', cursor: draft.trim() ? 'pointer' : 'default' }}>Send</button>
         </div>
-      )}
+      </form>
     </div>
+  );
+}
+
+// Phone, or panel closed: her latest words stay on screen, one tap opens the conversation
+function LauraStrip({ laura, onOpen }) {
+  const said = [...laura.msgs].reverse().find(m => m.role === 'laura');
+  return (
+    <button type="button" onClick={onOpen}
+      style={{ width: '100%', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', background: '#1a1a33', border: 0, borderBottom: '1px solid #b18cff55', color: '#eef1f8', padding: '8px 12px', cursor: 'pointer', fontFamily: 'inherit' }}>
+      <LauraFace size={40} speaking={laura.speaking} />
+      <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{laura.busy ? 'Laura is thinking...' : (said?.text || '').replace(/`/g, '')}</span>
+      <span style={{ flexShrink: 0, background: '#b18cff', color: '#160b2e', borderRadius: 20, padding: '7px 14px', fontSize: 13, fontWeight: 800 }}>Answer</span>
+    </button>
   );
 }
 
@@ -299,9 +597,6 @@ function WeaponPick({ problem, picked, onPick }) {
 // CINEMATIC SCENE (intro)
 // ─────────────────────────────────────────────────────────────────────────────
 function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBack }) {
-  const [weapon, setWeapon] = useState({ picked: '', right: false });
-  const hasPick = !!weaponsFor(problem);
-  const briefing = problem.missionBriefing || {};
   const companyColor = {
     Google: '#4285f4', Amazon: '#ff9900', Apple: '#a2aaad', Meta: '#0081fb',
     Microsoft: '#00a4ef', Oracle: '#f80000', Salesforce: '#00a1e0',
@@ -361,38 +656,23 @@ function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBac
           style={{ background: '#121828', border: `1px solid ${companyColor}33`, borderRadius: 16, padding: '20px 24px', marginBottom: 20, position: 'relative', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, transparent, ${companyColor}, transparent)` }} />
           <div style={{ color: companyColor, fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Mission Briefing</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
-            <motion.div animate={calmMotion() ? {} : { y: [0, -5, 0], rotate: [0, -3, 3, 0] }} transition={{ duration: 3, repeat: Infinity }}>
-              <Villain name={villainOf(problem)} size={72} mood="smug" />
-            </motion.div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ color: '#a3acc2', fontSize: 12 }}>You are fighting</div>
-              <div style={{ color: 'var(--app-ink)', fontSize: 19, fontWeight: 900, lineHeight: 1.25 }}>{villainOf(problem)}</div>
-              {briefing.objective && <div style={{ color: '#f2c14e', fontSize: 13, lineHeight: 1.45, marginTop: 3 }}>🎯 {briefing.objective}</div>}
-            </div>
-          </div>
           <p style={{ color: 'var(--app-ink)', fontSize: 16, lineHeight: 1.7, margin: 0, maxWidth: '65ch' }}>
             {problem.cinematicStory || problem.description || ''}
           </p>
         </motion.div>
 
-        {/* Pick your weapon, or the memory hook when the mission has no clear tool */}
-        {hasPick && <WeaponPick problem={problem} picked={weapon.picked} onPick={(picked, right) => setWeapon({ picked, right })} />}
-        <AnimatePresence>
-          {!hasPick && (problem.memoryHook || problem.pattern) && (
-            <motion.div key="hook" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-              style={{ background: '#121828', border: '1px solid #a78bfa33', borderRadius: 12, padding: '14px 18px', marginBottom: 20 }}>
-              <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Memory Hook</div>
-              <div style={{ color: '#c8a8f7', fontSize: 13, lineHeight: 1.6 }}>{problem.memoryHook || problem.pattern}</div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* What it is good for. The memory hook gives the idea away, so it comes after the solve. */}
+        <div style={{ marginBottom: 14 }}><WhyCard problem={problem} /></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+          <LauraFace size={52} />
+          <span style={{ color: '#c9d1e2', fontSize: 14.5, lineHeight: 1.5 }}><strong style={{ color: '#fff' }}>Laura</strong> will be with you the whole time. She asks questions about your answer and your code. Talk to her or type.</span>
+        </div>
 
         {/* Reveal button */}
         <motion.button key="reveal" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-              onClick={() => onReveal(weapon.right)}
+              onClick={onReveal}
               style={{ width: '100%', background: 'var(--app-accent)', border: 0, borderRadius: 12, color: 'var(--app-accent-ink)', cursor: 'pointer', fontSize: 16, fontWeight: 700, padding: '14px 0', boxShadow: `0 0 20px ${companyColor}33` }}>
-              {attemptNumber > 1 ? `Attempt #${attemptNumber}: Start the Fight` : 'Start the Fight'}
+              {attemptNumber > 1 ? `Attempt #${attemptNumber}: Start with Laura` : 'Start with Laura'}
             </motion.button>
       </motion.div>
     </div>
@@ -408,7 +688,6 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
   const crEarned   = result.credits;
   const stars      = passed ? (attemptNumber === 1 ? 3 : attemptNumber === 2 ? 2 : 1) : 0;
   const nextCfg    = getAttemptConfig(attemptNumber + 1);
-  const closeCall  = !passed && result.total > 1 && result.passed === result.total - 1;
   useEffect(() => { if (passed) celebrate(); }, [passed]);
 
   return (
@@ -421,11 +700,11 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <motion.div animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 1, repeat: passed ? 3 : 0 }}
-            style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}><Villain name={villainOf(problem)} size={76} mood={passed ? 'ko' : closeCall ? 'shock' : 'smug'} /></motion.div>
+            style={{ fontSize: 48, marginBottom: 8 }}>{passed ? '🎉' : '💪'}</motion.div>
           <h2 style={{ color: passed ? '#3ddc97' : '#ff6b6b', fontSize: 20, fontWeight: 900, margin: '0 0 6px' }}>
-            {passed ? `You beat ${villainOf(problem)}!` : closeCall ? 'So close! One test left.' : `${villainOf(problem)} is still standing`}
+            {passed ? 'All Tests Passed!' : result.total > 1 && result.passed === result.total - 1 ? 'So Close! One Test Left.' : 'Not Quite. Keep Going!'}
           </h2>
-          <div style={{ color: '#a3acc2', fontSize: 13 }}>{passed ? `All tests passed on attempt #${attemptNumber}` : 'Your code is still there. Go back and finish the fight.'}</div>
+          <div style={{ color: '#a3acc2', fontSize: 13 }}>{passed ? `Solved on attempt #${attemptNumber}` : 'Your code is still there. Laura is waiting for you.'}</div>
         </div>
 
         {/* Stars */}
@@ -458,25 +737,6 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
                 {saving ? 'Saving...' : 'Retry saving'}
               </button>
             )}
-          </div>
-        )}
-
-        {/* How the fight went */}
-        {passed && result.fight && (
-          <div style={{ marginBottom: 14 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-              {[
-                [`${Math.floor(result.fight.seconds / 60)}:${String(result.fight.seconds % 60).padStart(2, '0')}`, 'Time'],
-                [result.fight.combo, 'Hits in a row'],
-                [result.fight.blocks, 'Attacks blocked'],
-              ].map(([value, label]) => (
-                <div key={label} style={{ background: '#ffffff08', border: '1px solid #ffffff14', borderRadius: 10, padding: '10px 6px', textAlign: 'center' }}>
-                  <div style={{ color: '#f2c14e', fontSize: 20, fontWeight: 900 }}>{value}</div>
-                  <div style={{ color: '#a3acc2', fontSize: 12 }}>{label}</div>
-                </div>
-              ))}
-            </div>
-            {result.fight.newBest && <div style={{ color: '#3ddc97', fontSize: 13, fontWeight: 700, textAlign: 'center', marginTop: 8 }}>New best time on this mission!</div>}
           </div>
         )}
 
@@ -534,7 +794,8 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
           <div style={{ background: '#a78bfa11', border: '1px solid #a78bfa33', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
             <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Pattern Learned</div>
             <div style={{ color: '#c8a8f7', fontSize: 13 }}>{problem.pattern}</div>
-            <div style={{ color: '#a3acc2', fontSize: 12, marginTop: 4 }}>{problem.memoryHook}</div>
+            <div style={{ color: '#c9d1e2', fontSize: 13, lineHeight: 1.5, marginTop: 4 }}>{problem.memoryHook}</div>
+            {realLife(problem) && <div style={{ color: '#c9d1e2', fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>🌍 <strong>You now know the idea behind</strong> {realLife(problem)}.</div>}
           </div>
         )}
 
@@ -555,7 +816,7 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
           {!passed && (
             <button onClick={onRetry}
               style={{ flex: 1, background: '#273148', border: '1px solid #2a3a4a', borderRadius: 10, color: '#ccc', cursor: 'pointer', fontSize: 14, fontWeight: 600, padding: '12px 0' }}>
-              Hit It Again (A#{attemptNumber + 1})
+              Try Again (A#{attemptNumber + 1})
             </button>
           )}
           <button onClick={onContinue}
@@ -569,63 +830,45 @@ function ResultScreen({ problem, result, onContinue, onRetry, onRetrySave, savin
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SIDE PANEL — hints + solution (rendered alongside editor)
+// SIDE PANEL: Laura, hints and solution (next to the editor)
 // ─────────────────────────────────────────────────────────────────────────────
-function SideAssistPanel({ problem, attemptNumber, attemptConfig, onClose }) {
+const PANEL = 'clamp(300px, 27vw, 400px)';
+function SideAssistPanel({ problem, attemptNumber, attemptConfig, laura, onClose }) {
   const phone = useIsPhone();
-  const [tab, setTab] = useState(phone ? 'hints' : 'problem'); // a phone opens this with its Hints button
-  const tabs = ['problem', 'hints', ...(attemptConfig.solutionUnlocked ? ['solution'] : [])];
+  const [tab, setTab] = useState('laura');
+  const tabs = ['laura', 'hints', ...(attemptConfig.solutionUnlocked ? ['solution'] : [])];
 
   return (
     <motion.div initial={{ x: 320, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 320, opacity: 0 }}
       transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: phone ? '100%' : 320, background: '#121828', borderLeft: '1px solid #273148', zIndex: 30, display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-ui)' }}>
+      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: phone ? '100%' : PANEL, background: '#121828', borderLeft: '1px solid #273148', zIndex: 30, display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-ui)' }}>
 
       {/* Header */}
-      <div style={{ padding: '12px 14px', borderBottom: '1px solid #273148', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <div style={{ color: '#ccc', fontSize: 13, fontWeight: 700 }}>{problem.title}</div>
-          <div style={{ color: getAttemptConfig(attemptNumber).color, fontSize: 11, marginTop: 2 }}>
-            Attempt #{attemptNumber} · {getAttemptConfig(attemptNumber).badge}
-          </div>
+      <div style={{ padding: '10px 14px', borderBottom: '1px solid #273148', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <LauraFace size={46} speaking={laura.speaking} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ color: '#fff', fontSize: 15, fontWeight: 800 }}>{LAURA}</div>
+          <div style={{ color: '#c9b3ff', fontSize: 12.5 }}>{laura.listening ? 'Listening to you' : laura.busy ? 'Thinking' : laura.speaking ? 'Talking' : 'Fictional interviewer'}</div>
         </div>
-        <button onClick={onClose} aria-label="Close the panel" style={{ background: 'none', border: 'none', color: '#a3acc2', cursor: 'pointer', fontSize: 18, minWidth: 44, minHeight: 44, flexShrink: 0 }}>✕</button>
+        <button type="button" onClick={laura.toggleVoice} aria-label={laura.voice ? 'Turn her voice off' : 'Turn her voice on'} title={laura.voice ? 'Voice on' : 'Voice off'}
+          style={{ background: 'none', border: '1px solid #33405e', borderRadius: 10, color: '#eef1f8', cursor: 'pointer', fontSize: 16, minWidth: 44, minHeight: 44 }}>{laura.voice ? '🔊' : '🔇'}</button>
+        <button type="button" onClick={onClose} aria-label="Close the panel" style={{ background: 'none', border: 'none', color: '#a3acc2', cursor: 'pointer', fontSize: 18, minWidth: 36, minHeight: 44, flexShrink: 0 }}>✕</button>
       </div>
 
       {/* Tabs */}
       <div style={{ display: 'flex', borderBottom: '1px solid #273148' }}>
         {tabs.map(t => (
           <button key={t} onClick={() => setTab(t)}
-            style={{ flex: 1, background: 'none', border: 'none', borderBottom: tab === t ? '2px solid #35c4e6' : '2px solid transparent', color: tab === t ? '#35c4e6' : '#a3acc2', cursor: 'pointer', fontSize: 12, fontWeight: 700, padding: '8px 4px', textTransform: 'capitalize' }}>
-            {t === 'problem' ? 'Problem' : t === 'hints' ? `Hints` : 'Solution'}
+            style={{ flex: 1, background: 'none', border: 'none', borderBottom: tab === t ? '2px solid #35c4e6' : '2px solid transparent', color: tab === t ? '#35c4e6' : '#a3acc2', cursor: 'pointer', fontSize: 13, fontWeight: 700, padding: phone ? '13px 4px' : '9px 4px' }}>
+            {t === 'laura' ? 'Laura' : t === 'hints' ? 'Hints' : 'Solution'}
           </button>
         ))}
       </div>
 
-      {/* Content */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {tab === 'problem' && (
-          <>
-            <XPDecayBar attemptNumber={attemptNumber} baseXP={problem.xpReward || 100} baseCredits={problem.creditReward || 20} />
-            <div style={{ background: '#ffffff06', border: '1px solid #ffffff0a', borderRadius: 10, padding: '12px' }}>
-              <div style={{ color: '#ccc', fontSize: 13, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{problem.description}</div>
-            </div>
-            {problem.examples?.map((ex, i) => (
-              <div key={i} style={{ background: '#ffffff06', border: '1px solid #ffffff0a', borderRadius: 8, padding: '10px 12px' }}>
-                <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>Example {i + 1}</div>
-                <div style={{ color: '#a8d8a8', fontSize: 12 }}>Input: {ex.input}</div>
-                <div style={{ color: '#f0c060', fontSize: 12 }}>Output: {ex.output}</div>
-              </div>
-            ))}
-            {problem.constraints && (
-              <div style={{ background: '#ffffff06', border: '1px solid #ffffff0a', borderRadius: 8, padding: '10px 12px' }}>
-                <div style={{ color: '#a3acc2', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>Constraints</div>
-                {problem.constraints.map((c, i) => <div key={i} style={{ color: '#a3acc2', fontSize: 12 }}>• {c}</div>)}
-              </div>
-            )}
-          </>
-        )}
+      {tab === 'laura' && <LauraChat laura={laura} problem={problem} phone={phone} />}
 
+      {/* Content */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px', display: tab === 'laura' ? 'none' : 'flex', flexDirection: 'column', gap: 10 }}>
         {tab === 'hints' && (
           attemptConfig.hintsUnlocked === 0 ? (
             <div style={{ color: '#a3acc2', fontSize: 13, lineHeight: 1.6 }}>
@@ -670,12 +913,14 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
   const [attemptNumber, setAttemptNumber] = useState(1);
   const [allAttempts,   setAllAttempts]   = useState([]);
   const phone = useIsPhone();
-  const [showSidePanel, setShowSidePanel] = useState(false); // the question is already on the left, so this starts closed
-  const [firstStrike,   setFirstStrike]   = useState(false); // picked the right weapon in the briefing
+  const [showSidePanel, setShowSidePanel] = useState(() => window.innerWidth >= 1000); // smaller screens need the space for the editor
   const [saving,        setSaving]        = useState(false);
+  const lastFail = useRef(''); // the test that broke the last submit, so Laura can talk about it
   const lastSubmission = useRef(null); // last payload sent to the backend, kept so a failed save can be retried
 
   const attemptConfig = getAttemptConfig(attemptNumber);
+  const codeRef = useRef(null); // the player's current code, so Laura can talk about it
+  const laura = useLaura({ problem, user, active: phase === 'editor', codeRef, attemptNumber });
 
   // ── Load problem + previous attempt count ────────────────────────────────
   useEffect(() => {
@@ -761,10 +1006,12 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
   }, [problemId, setUserData]);
 
   // ── Submit handler ────────────────────────────────────────────────────────
-  const handleSubmit = useCallback(async (code, langId, testResults, fightStats) => {
+  const handleSubmit = useCallback(async (code, langId, testResults) => {
     const passed    = testResults.filter(r => r.passed).length;
     const total     = testResults.length;
     const allPassed = passed === total && total > 0;
+    const bad = testResults.findIndex(r => !r.passed);
+    lastFail.current = bad < 0 ? '' : `The player submitted. ${passed} of ${total} tests passed. Test ${bad + 1} failed: for ${String(testResults[bad].input).slice(0, 160)} we expect ${String(testResults[bad].expected).slice(0, 100)}, but your code gave ${String(testResults[bad].output || 'an error').slice(0, 100)}.`;
     const cfg       = getAttemptConfig(attemptNumber);
 
     const baseXP      = problem?.xpReward     || 100;
@@ -821,33 +1068,19 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
       testResults: testResults.map(r => ({ label: r.label || '', passed: r.passed, time: r.time || null, memory: r.memory || null })),
     };
     lastSubmission.current = { payload, xpAwarded, crAwarded };
-    const fight = allPassed && fightStats?.startedAt ? { seconds: Math.round((Date.now() - fightStats.startedAt) / 1000), blocks: fightStats.blocks, combo: fightStats.combo } : null;
-    if (fight) {
-      try { // the player's best time on this mission, kept on this device
-        const key = `evo-best:${user.uid}:${problemId}`, best = Number(localStorage.getItem(key)) || 0;
-        fight.newBest = best > 0 && fight.seconds < best;
-        if (!best || fight.newBest) localStorage.setItem(key, String(fight.seconds));
-        fight.best = best;
-      } catch (e) { /* private window */ }
-    }
-    // Saved straight away; only the result screen waits, so the final hit can be seen.
-    const showAt = Date.now() + (allPassed && !calmMotion() ? 1500 : 0);
-    const finalHit = () => new Promise(done => setTimeout(done, Math.max(0, showAt - Date.now())));
 
     try {
       const data    = await postSubmission(payload);
       const xp      = data.xpAwarded ?? xpAwarded;
       const credits = data.creditsAwarded ?? crAwarded;
-      await finalHit();
 
-      setResult({ fight, allPassed, passed, total, xp, credits, stars, alreadySolved: !!data.alreadySolved });
+      setResult({ allPassed, passed, total, xp, credits, stars, alreadySolved: !!data.alreadySolved });
       setPhase('result');
 
       return { passed: allPassed, passedCount: passed, total, xp, credits };
     } catch (err) {
       console.error('Submit to backend failed:', err?.response?.status, err?.response?.data || err.message);
-      await finalHit();
-      setResult({ fight, allPassed, passed, total, xp: xpAwarded, credits: crAwarded, stars, saveFailed: true });
+      setResult({ allPassed, passed, total, xp: xpAwarded, credits: crAwarded, stars, saveFailed: true });
       setPhase('result');
       return { passed: allPassed, passedCount: passed, total, xp: 0, credits: 0 };
     }
@@ -879,7 +1112,9 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
     setAttemptNumber(n => n + 1);
     setPhase('editor');
     setResult(null);
-  }, []);
+    if (lastFail.current) laura.onEvent('tested', lastFail.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [laura.onEvent]);
 
   // ── Back button (asks first while coding, since the code would be lost) ──
   const handleBack = useCallback(() => {
@@ -916,7 +1151,7 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
         <motion.div key="cinematic" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <CinematicScene
             problem={problem}
-            onReveal={(right) => { setFirstStrike(right); setPhase('editor'); }}
+            onReveal={() => setPhase('editor')}
             attemptNumber={attemptNumber}
             attemptConfig={attemptConfig}
             onBack={() => navigate(-1)}
@@ -927,14 +1162,16 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
       {/* ── Phase 2 + 3: Code editor (the result screen overlays the same editor) ── */}
       {(phase === 'editor' || phase === 'result') && (
         <motion.div key="editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ height: phone ? '100dvh' : '100vh', position: 'relative' }}>
-          <div style={{ marginRight: showSidePanel && !phone ? 320 : 0, height: '100%', transition: 'margin-right 0.3s' }}>
+          <div style={{ marginRight: showSidePanel && !phone ? PANEL : 0, height: '100%', transition: 'margin-right 0.3s' }}>
             <CodeEditor
               problem={problem}
               user={user}
               onSubmit={handleSubmit}
-              battle
-              firstStrike={firstStrike}
               attemptNumber={attemptNumber}
+              codeRef={codeRef}
+              onEvent={laura.onEvent}
+              coach={phone || !showSidePanel ? <LauraStrip laura={laura} onOpen={() => setShowSidePanel(true)} /> : null}
+              assistLabel="Laura"
               onHintUsed={() => {}}
               onBack={handleBack}
               onAssist={() => setShowSidePanel(true)}
@@ -946,8 +1183,8 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
           {/* Toggle side panel button */}
           {!phone && <button
             onClick={() => setShowSidePanel(p => !p)}
-            aria-label={showSidePanel ? 'Hide the mission panel' : 'Show the mission panel'}
-            style={{ position: 'fixed', right: showSidePanel ? 330 : 8, top: '50%', transform: 'translateY(-50%)', background: '#121828', border: '1px solid #273148', borderRadius: 8, color: '#35c4e6', cursor: 'pointer', padding: '8px 6px', zIndex: 31, fontSize: 14, transition: 'right 0.3s' }}
+            aria-label={showSidePanel ? 'Hide Laura' : 'Show Laura'}
+            style={{ position: 'fixed', right: showSidePanel ? `calc(${PANEL} + 8px)` : 8, top: '50%', transform: 'translateY(-50%)', background: '#121828', border: '1px solid #273148', borderRadius: 8, color: '#35c4e6', cursor: 'pointer', padding: '8px 6px', zIndex: 31, fontSize: 14, transition: 'right 0.3s' }}
           >
             {showSidePanel ? '→' : '←'}
           </button>}
@@ -960,6 +1197,7 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
                 problem={problem}
                 attemptNumber={attemptNumber}
                 attemptConfig={attemptConfig}
+                laura={laura}
                 onClose={() => setShowSidePanel(false)}
               />
             )}
