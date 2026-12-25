@@ -341,7 +341,18 @@ const LEGAL = {
 export function Legal({ page }) {
   const doc = LEGAL[page];
   const other = page === 'terms' ? 'privacy' : 'terms';
+  const [copied, setCopied] = useState(false);
   useEffect(() => { window.scrollTo(0, 0); }, [page]);
+  // A mailto link does nothing on a computer without a mail app, so there are other ways too.
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(CONTACT);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {
+      window.prompt('Copy this address:', CONTACT); // the browser blocked copying
+    }
+  };
   return (
     <div className="lg-page">
       <main className="lg-legal">
@@ -357,7 +368,13 @@ export function Legal({ page }) {
         ))}
         <section>
           <h2>Contact</h2>
-          <p>Questions? Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. See also our <Link to={`/${other}`}>{LEGAL[other].title}</Link>.</p>
+          <p>Questions? Write to <b>{CONTACT}</b></p>
+          <div className="lg-contact">
+            <button type="button" onClick={copyEmail}>{copied ? 'Copied' : 'Copy address'}</button>
+            <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACT)}`} target="_blank" rel="noopener noreferrer">Open in Gmail</a>
+            <a href={`mailto:${CONTACT}`}>Open mail app</a>
+          </div>
+          <p>See also our <Link to={`/${other}`}>{LEGAL[other].title}</Link>.</p>
         </section>
       </main>
     </div>
