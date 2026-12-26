@@ -34,6 +34,12 @@ const FRIENDLY = {
   'auth/too-many-requests': 'Too many attempts. Wait a minute and try again.',
 };
 
+// Google refuses to sign people in inside the small browsers built into Instagram, Facebook, LinkedIn and
+// similar apps (Error 403: disallowed_useragent). Visitors from Reels arrive in one of those.
+const UA = typeof navigator === 'undefined' ? '' : navigator.userAgent || '';
+const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|LinkedInApp|TikTok|musical_ly|BytedanceWebview|Snapchat|; wv\)/i.test(UA);
+const ANDROID = /Android/i.test(UA);
+
 function Login({ onLogin }) {
   const stageRef = useRef(null);
   const pendingCred = useRef(null);   // credential waiting to be linked after an account-exists error
@@ -131,6 +137,19 @@ function Login({ onLogin }) {
     finally { setBusy(null); }
   };
 
+  // Android can jump straight to the real browser. iPhones don't allow that, so we copy the link instead.
+  const leaveApp = async () => {
+    setError(''); setNotice('');
+    if (ANDROID) {
+      window.location.href = `intent://${window.location.host}${window.location.pathname}${window.location.search}#Intent;scheme=https;action=android.intent.action.VIEW;end`;
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(window.location.origin);
+      setNotice('Link copied. Open Safari or Chrome and paste it.');
+    } catch (e) { setNotice('Open Safari or Chrome and go to ' + window.location.host); }
+  };
+
   const ssoLabel = (key, label) => (busy === key ? 'Opening ' + label + '…' : 'Continue with ' + label);
   const signinRef = useRef(null);
   const toSignin = () => {
@@ -175,6 +194,12 @@ function Login({ onLogin }) {
             <h2 id="lg-signin-title">Start practicing for free</h2>
             <p className="lg-signin-sub">New here or coming back, the same buttons sign you in.</p>
 
+            {IN_APP ? (<>
+              <p className="lg-signin-sub">
+                Google sign-in doesn't work inside this app's browser. {ANDROID ? 'Open the page in your normal browser, or get a sign-in link by email.' : 'Tap the menu (•••) and choose "Open in browser", or get a sign-in link by email.'}
+              </p>
+              <button className="lg-sso" onClick={leaveApp}>{ANDROID ? 'Open in my browser' : 'Copy the link'}</button>
+            </>) : (<>
             <button className="lg-sso" onClick={() => signInWith('google')} disabled={!!busy}>
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
                 <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.87 2.68-6.62z" />
@@ -202,6 +227,7 @@ function Login({ onLogin }) {
                 {busy === 'microsoft' ? 'Opening…' : 'Microsoft'}
               </button>
             </div>
+            </>)}
 
             <div className="lg-or">or</div>
 
