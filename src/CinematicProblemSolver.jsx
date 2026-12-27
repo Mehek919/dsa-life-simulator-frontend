@@ -615,7 +615,7 @@ const STAGE_CSS = `
 .ms-over.big .ms-hud{left:24px;top:22px;font-size:24px}.ms-over.big .ms-cap{bottom:34px;font-size:19px;padding:11px 22px}
 .ms-btns{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}.ms.full .ms-cap{max-width:92%;width:max-content}.ms.full .ms-btns{bottom:auto;top:18px;right:20px}
 .ms-btns button{min-width:44px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #ffffff2e;background:#0b0f1acc;color:#eef1f8;font:700 14px var(--font-ui);cursor:pointer}
-.ms-btns button:focus-visible{outline:2px solid #35c4e6;outline-offset:2px}
+.ms-over:not(.big) .ms-say{font-size:12px;padding:5px 9px;border-radius:11px;max-width:170px}.ms-over:not(.big) .ms-cap{font-size:12px;padding:4px 10px;bottom:6px;width:max-content;max-width:calc(100% - 100px)}.ms:not(.full) .ms-btns{right:2px;bottom:2px}.ms:not(.full) .ms-btns button{padding:0;border:0;background:none;filter:drop-shadow(0 1px 3px #000a)}.ms-btns button:focus-visible{outline:2px solid #35c4e6;outline-offset:2px}
 @keyframes msIn{from{opacity:0}}@keyframes msPop{from{scale:.5;opacity:0}}
 @media (prefers-reduced-motion:reduce){.ms.full,.ms-say.on{animation:none}}
 `;
