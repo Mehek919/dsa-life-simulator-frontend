@@ -594,6 +594,80 @@ function LauraStrip({ laura, onOpen }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// THE STAGE: a 3D scene that acts out every run and test (MissionScene.js).
+// Small above the question while coding, the whole screen when the player submits.
+// ─────────────────────────────────────────────────────────────────────────────
+const STAGE_CSS = `
+.ms{position:relative;width:100%;height:100%;overflow:hidden;background:#141a33;border-bottom:1px solid #273148;box-sizing:border-box}
+.ms.full{position:fixed;inset:0;z-index:45;height:auto;border:0;animation:msIn .35s ease-out}
+.ms-host,.ms-over{position:absolute;inset:0}
+.ms-over{pointer-events:none;overflow:hidden;font-family:var(--font-ui)}
+.ms-canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.ms-say{position:absolute;left:0;top:0;width:max-content;max-width:min(210px,56%);padding:7px 11px;border-radius:13px;background:#fff;color:#121826;font-size:13px;font-weight:700;line-height:1.3;opacity:0;box-shadow:0 5px 16px rgba(0,0,0,.35)}
+.ms-say.on{opacity:1;animation:msPop .28s cubic-bezier(.2,1.6,.4,1)}
+.ms-say.machine{background:#10142a;color:#8fe3ff;border:1px solid #8fe3ff66}
+.ms-say.duck{background:#ffe27a}
+.ms-hud{position:absolute;left:12px;top:10px;color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 6px #000a}
+.ms-hud.hot{color:#ffd36a}
+.ms-cap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:calc(100% - 124px);box-sizing:border-box;padding:6px 14px;border-radius:12px;font-size:13px;font-weight:700;line-height:1.35;text-align:center;overflow-wrap:anywhere;opacity:0;transition:opacity .2s}
+.ms-cap.on{opacity:1}.ms-cap.ok{background:#0f5a3d;color:#d3ffea}.ms-cap.bad{background:#7a2236;color:#ffe3e8}
+.ms-over.big .ms-say{font-size:19px;max-width:min(340px,70%);padding:12px 17px;border-radius:18px}
+.ms-over.big .ms-hud{left:24px;top:22px;font-size:24px}.ms-over.big .ms-cap{bottom:34px;font-size:19px;padding:11px 22px}
+.ms-btns{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}.ms.full .ms-cap{max-width:92%;width:max-content}.ms.full .ms-btns{bottom:auto;top:18px;right:20px}
+.ms-btns button{min-width:44px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #ffffff2e;background:#0b0f1acc;color:#eef1f8;font:700 14px var(--font-ui);cursor:pointer}
+.ms-btns button:focus-visible{outline:2px solid #35c4e6;outline-offset:2px}
+@keyframes msIn{from{opacity:0}}@keyframes msPop{from{scale:.5;opacity:0}}
+@media (prefers-reduced-motion:reduce){.ms.full,.ms-say.on{animation:none}}
+`;
+const getStageColor = (problem) => ['#35c4e6', '#a78bfa', '#ff8fb1', '#ff9f5a', '#5ad19a', '#6aa8ff'][mix(problem?.id || '') % 6];
+// What kind of result this is, so the stage can show the right kind of trouble
+function orderKind(r) {
+  if (r.passed) return 'pass';
+  if (r.error) return 'offline';
+  if (/time limit/i.test(r.statusDesc || '')) return 'slow';
+  if (r.stderr || /error/i.test(r.statusDesc || '')) return 'crash';
+  const got = String(r.output ?? '').trim(), want = String(r.expected ?? '').trim();
+  if (!got || got === 'null') return 'empty';
+  return /^-?\d+$/.test(got) && /^-?\d+$/.test(want) && Math.abs(Number(got) - Number(want)) === 1 ? 'close' : 'wrong';
+}
+
+function MissionStage({ scene, user, userData, accent, speaking, full, onSkip }) {
+  const host = useRef(null);
+  const [works, setWorks] = useState(true);
+  const [sound, setSound] = useState(() => readPref('evo-stage-sound', 'on') !== 'off');
+  const first = useRef({ uid: user?.uid, userData, accent, sound });
+  useEffect(() => {
+    let dead = false;
+    import('./MissionScene').then((m) => {
+      if (dead || !host.current) return;
+      scene.current = m.default(host.current, first.current);
+      if (!scene.current) setWorks(false);
+    }).catch(() => { if (!dead) setWorks(false); }); // no 3D on this device: the mission works as before
+    return () => { dead = true; scene.current?.destroy(); scene.current = null; };
+  }, [scene]);
+  useEffect(() => { scene.current?.talk(speaking); }, [scene, speaking]);
+  useEffect(() => { scene.current?.big(full); }, [scene, full]);
+  useEffect(() => {
+    if (!full) return undefined;
+    const key = (e) => { if (e.key === 'Escape') onSkip(); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [full, onSkip]);
+  const flip = () => { const on = !sound; savePref('evo-stage-sound', on ? 'on' : 'off'); setSound(on); scene.current?.sound(on); };
+  if (!works) return null;
+  return (
+    <div className={`ms${full ? ' full' : ''}`}>
+      <style>{STAGE_CSS}</style>
+      <div ref={host} className="ms-host" role="img" aria-label="A cartoon machine powered by your code. It acts out the test results, which are also listed below the editor." />
+      <div className="ms-btns">
+        <button type="button" onClick={flip} aria-label={sound ? 'Turn the machine sounds off' : 'Turn the machine sounds on'} title={sound ? 'Sounds on' : 'Sounds off'}>{sound ? '🔔' : '🔕'}</button>
+        {full && <button type="button" onClick={onSkip} autoFocus>Skip</button>}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // CINEMATIC SCENE (intro)
 // ─────────────────────────────────────────────────────────────────────────────
 function CinematicScene({ problem, onReveal, attemptNumber, attemptConfig, onBack }) {
@@ -920,6 +994,26 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
 
   const attemptConfig = getAttemptConfig(attemptNumber);
   const codeRef = useRef(null); // the player's current code, so Laura can talk about it
+  // ── The 3D stage ──
+  const scene = useRef(null);
+  const [showtime, setShowtime] = useState(false); // the stage fills the screen after a submit
+  const skipShow = useCallback(() => { scene.current?.skip(); setShowtime(false); }, []);
+  const onPlay = useCallback((type, data = {}) => {
+    const s = scene.current;
+    if (!s) return undefined;
+    if (type === 'type') s.type();
+    if (type === 'run') s.busy();
+    if (type === 'ran' || type === 'crashed') s.ran(type === 'ran');
+    if (type === 'stopped') s.idle();
+    if (type === 'start') { s.start(data.total); if (data.submit) setShowtime(true); }
+    if (type === 'test') s.test({ kind: orderKind(data.r), index: data.index, want: data.r.expected, got: data.r.output });
+    if (type === 'end') {
+      // Never hold the result back for long, for example when the tab is in the background
+      const show = Promise.race([s.end(data), new Promise(r => setTimeout(r, 15000))]);
+      return data.submit ? show.then(() => setShowtime(false)) : show;
+    }
+    return undefined;
+  }, []);
   const laura = useLaura({ problem, user, active: phase === 'editor', codeRef, attemptNumber });
 
   // ── Load problem + previous attempt count ────────────────────────────────
@@ -1170,6 +1264,8 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
               attemptNumber={attemptNumber}
               codeRef={codeRef}
               onEvent={laura.onEvent}
+              onPlay={onPlay}
+              stage={<MissionStage scene={scene} user={user} userData={userData} accent={getStageColor(problem)} speaking={laura.speaking} full={showtime} onSkip={skipShow} />}
               coach={phone || !showSidePanel ? <LauraStrip laura={laura} onOpen={() => setShowSidePanel(true)} /> : null}
               assistLabel="Laura"
               onHintUsed={() => {}}
@@ -1204,7 +1300,7 @@ export default function CinematicProblemSolver({ user, userData, setUserData }) 
           </AnimatePresence>
 
           {/* Result overlay */}
-          {phase === 'result' && result && (
+          {phase === 'result' && result && !showtime && (
             <ResultScreen
               problem={problem}
               result={result}
