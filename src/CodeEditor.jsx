@@ -421,7 +421,8 @@ async function runOnce(code, langConfig, sig, rawInput) {
   return { ...data, userOut, returned, driven: true };
 }
 
-async function runTestCases(code, langConfig, sig, testCases) {
+// onEach hears about every test as soon as it is finished, so the mission stage can act it out live.
+async function runTestCases(code, langConfig, sig, testCases, onEach) {
   const results = [];
   for (const tc of testCases) {
     const start = Date.now();
@@ -447,6 +448,7 @@ async function runTestCases(code, langConfig, sig, testCases) {
       results.push({ ...tc, output: '', stderr: '', elapsed: Date.now() - start,
         passed: false, error: err.message });
     }
+    onEach?.(results[results.length - 1], results.length - 1);
   }
   return results;
 }
@@ -755,6 +757,8 @@ export default function CodeEditor({
   onEvent,          // missions: hears about runs, crashes and tests, so Laura can ask about them
   coach = null,     // missions: Laura's latest words, shown above the question
   assistLabel = 'Hints', // phone: the name on the onAssist button
+  stage = null,     // missions: the 3D stage, shown above the question
+  onPlay,           // missions: tells the stage what happens. onPlay('end') may return a promise to wait for
 }) {
   // Function signature read from the problem's examples/test cases (or problem.signature).
   const sig = useMemo(() => getSignature(problem), [problem]);
@@ -830,6 +834,7 @@ export default function CodeEditor({
 
   // ── Run code ─────────────────────────────────────────────────────────────
   const handleRun = async () => {
+    onPlay?.('run');
     setRunning(true);
     setView('results'); setActiveOut('output');
     setResult(null);
@@ -849,8 +854,10 @@ export default function CodeEditor({
         memory:     data.memory,
       });
       setActiveOut('output');
+      onPlay?.(data.success ? 'ran' : 'crashed');
       onEvent?.(data.success ? 'ran' : 'crashed', data.success ? '' : (data.stderr || data.statusDesc || '').slice(-600));
     } catch (err) {
+      onPlay?.('stopped');
       setResult({ success: false, stdout: '', stderr: err.message, elapsed: Date.now() - start });
       setActiveOut('output');
     } finally {
@@ -867,8 +874,10 @@ export default function CodeEditor({
     setRunning(true);
     setTestResults(null);
     setView('results'); setActiveOut('tests');
+    onPlay?.('start', { total: testCases.length });
     try {
-      const results = await runTestCases(code, langConfig, sig, testCases);
+      const results = await runTestCases(code, langConfig, sig, testCases, (r, index) => onPlay?.('test', { r, index }));
+      onPlay?.('end', { passed: results.filter(r => r.passed).length });
       setTestResults(results);
       const passed = results.filter(r => r.passed).length;
       const bad = results.findIndex(r => !r.passed);
@@ -903,10 +912,12 @@ export default function CodeEditor({
     const submittedId = problem?.id;
     setSubmitting(true);
     setView('results'); setActiveOut('tests');
+    if (testCases.length) onPlay?.('start', { total: testCases.length, submit: true });
     try {
       const results = testCases.length
-        ? await runTestCases(code, langConfig, sig, testCases)
+        ? await runTestCases(code, langConfig, sig, testCases, (r, index) => onPlay?.('test', { r, index }))
         : [];
+      const show = onPlay?.('end', { passed: results.filter(r => r.passed).length, submit: true }); // the ending plays while the result is saved
 
       // The code runner itself was unreachable: say so, and don't use up an attempt.
       if ((mockInterview || attemptNumber) && results.length && results.every(r => r.error && !r.error.startsWith('Could not read'))) {
@@ -919,6 +930,7 @@ export default function CodeEditor({
       }
 
       const res = await onSubmit(code, langId, results);
+      await show;
       const passed = !!res?.passed;
       const nextAttemptsUsed = attemptsUsed + 1;
 
@@ -1047,6 +1059,7 @@ export default function CodeEditor({
       )}
 
       {phone && coach}
+      {phone && stage && <div style={{ flexShrink: 0, height: 190, display: view === 'code' ? 'none' : 'block' }}>{stage}</div>}
 
       {/* ── Left panel: Problem ── */}
       <div style={{
@@ -1059,6 +1072,7 @@ export default function CodeEditor({
         borderRight:   '1px solid #273148',
         overflow:      'hidden',
       }}>
+        {!phone && stage && <div style={{ flexShrink: 0, height: 'clamp(190px, 30vh, 300px)' }}>{stage}</div>}
         {!phone && coach}
 
         {/* Problem header */}
@@ -1358,7 +1372,7 @@ export default function CodeEditor({
         <div style={{ ...(phone ? { flex: 1, minHeight: 0 } : { height: `${splitV}%` }), display: shown('code') ? 'flex' : 'none', flexDirection: 'column', overflow: 'hidden' }}>
           <CodeEditorPane
             code={code}
-            onChange={setCode}
+            onChange={(v) => { setCode(v); onPlay?.('type'); }}
             language={langId}
           />
 
