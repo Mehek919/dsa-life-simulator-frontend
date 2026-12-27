@@ -136,6 +136,16 @@ function Icon({ name, size = 20 }) {
   );
 }
 
+// ─── Brand: logo and name. In the top bar on computers, in a badge below it on phones ───
+function Brand({ className = '' }) {
+  return (
+    <div className={`ew-brand ${className}`}>
+      <img src="/favicon-96x96.png" alt="" width="36" height="36" />
+      <b>DSA Life Simulator</b>
+    </div>
+  );
+}
+
 // ─── Player portrait: 3D bust of the user's own avatar, letter as fallback ────
 function Portrait({ uid, userData, initial, level }) {
   const ref = useRef(null);
@@ -509,6 +519,7 @@ export default function World({ user, userData, onLogout }) {
         <div className="w3-stage" ref={stageRef} aria-label="DSA Life Simulator city. Click the ground to walk, drag to look around." />
         {!sceneReady && (
           <div className="w3-loading" role="status">
+            <img className="w3-loading-mark" src="/favicon-96x96.png" alt="" width="84" height="84" />
             <div className="w3-loading-logo">DSA Life Simulator</div>
             <div className="w3-loading-bar"><i /></div>
             <small>Building your city…</small>
@@ -517,6 +528,7 @@ export default function World({ user, userData, onLogout }) {
         {/* ── HUD ── */}
       <header className="ew-bar">
         <div className="ew-bar-in">
+          <Brand className="in-bar" />
           <Portrait uid={uid} userData={userData} initial={(name[0] || 'D').toUpperCase()} level={level} />
           <div className="ew-player">
             <div className="ew-player-row">
@@ -558,6 +570,8 @@ export default function World({ user, userData, onLogout }) {
           </div>
         </div>
       </header>
+
+        <Brand className="below-bar" />
 
         {/* Quests button and drawer */}
         <div className="w3-side">
@@ -647,6 +661,7 @@ export default function World({ user, userData, onLogout }) {
       {/* ── HUD ── */}
       <header className="ew-bar">
         <div className="ew-bar-in">
+          <Brand className="in-bar" />
           <Portrait uid={uid} userData={userData} initial={(name[0] || 'D').toUpperCase()} level={level} />
           <div className="ew-player">
             <div className="ew-player-row">
@@ -690,6 +705,7 @@ export default function World({ user, userData, onLogout }) {
       </header>
 
       <main className="ew-main">
+        <Brand className="below-bar" />
         {/* ── 1. Main quest + daily quests ── */}
         <section className="ew-top">
           <article className={`ew-quest${current?.isBoss ? ' boss' : ''}`} data-tour="continue" style={{ '--c': current?.color || 'var(--accent)' }} aria-labelledby="ew-quest-title">
