@@ -7,7 +7,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import { getAuth } from 'firebase/auth';
 import API_BASE from './config';
-const ADMIN_KEY = process.env.REACT_APP_ADMIN_KEY || '';
 async function authHeaders() {
   const u = getAuth().currentUser;
   if (!u) return {};
