@@ -1,10 +1,9 @@
-
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import API_BASE from './config';
+import { getAuth } from 'firebase/auth';
 
-const ADMIN_KEY = process.env.REACT_APP_ADMIN_KEY || '';
 
 // ── Similarity Ring ────────────────────────────────────────────────────────────
 function SimilarityRing({ pct, color, size = 60 }) {
@@ -118,10 +117,11 @@ export default function PlagiarismReport({ assessmentId, onClose }) {
     setRunning(true);
     setError('');
     try {
+      const token = await getAuth().currentUser?.getIdToken();
       const res = await axios.post(
         `${API_BASE}/plagiarism/check/${assessmentId}`,
         {},
-        { headers: { 'x-admin-key': ADMIN_KEY } }
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
       );
       setReport(res.data);
     } catch (err) {
