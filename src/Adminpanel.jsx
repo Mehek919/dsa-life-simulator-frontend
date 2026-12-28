@@ -2,6 +2,15 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import API_BASE from './config';
+import { getAuth } from 'firebase/auth';
+
+// Every admin request carries the sign-in, so the backend can check who is asking.
+const api = axios.create();
+api.interceptors.request.use(async (config) => {
+  const token = await getAuth().currentUser?.getIdToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
 /**
  * AdminPanel.jsx
@@ -62,7 +71,7 @@ function StatsTab({ userId }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    axios.get(`${API_BASE}/admin/stats`, { params: { userId } })
+    api.get(`${API_BASE}/admin/stats`, { params: { userId } })
       .then(res => setStats(res.data))
       .catch(e => setError(e.response?.data?.error || e.message));
   }, [userId]);
@@ -116,7 +125,7 @@ function CompaniesTab({ userId }) {
 
   const fetchCompanies = useCallback(() => {
     setLoading(true);
-    axios.get(`${API_BASE}/admin/companies`)
+    api.get(`${API_BASE}/admin/companies`)
       .then(res => setCompanies(res.data.companies))
       .catch(e => setError(e.response?.data?.error || e.message))
       .finally(() => setLoading(false));
@@ -185,7 +194,7 @@ function CompanyEditModal({ initial, userId, onClose, onSaved }) {
     setSaving(true);
     setError('');
     try {
-      await axios.put(`${API_BASE}/admin/companies/${key.toLowerCase().trim()}`, {
+      await api.put(`${API_BASE}/admin/companies/${key.toLowerCase().trim()}`, {
         userId, archetype, pressureStyle, promptInstructions, warmthTrend,
       });
       onSaved?.();
@@ -233,7 +242,7 @@ function TemplatesTab({ userId }) {
 
   const fetchTemplates = useCallback(() => {
     setLoading(true);
-    axios.get(`${API_BASE}/admin/interview-templates`)
+    api.get(`${API_BASE}/admin/interview-templates`)
       .then(res => setOverrides(res.data.templates))
       .catch(e => setError(e.response?.data?.error || e.message))
       .finally(() => setLoading(false));
@@ -292,7 +301,7 @@ function TemplateEditModal({ initial, userId, onClose, onSaved }) {
     setSaving(true);
     setError('');
     try {
-      await axios.put(`${API_BASE}/admin/interview-templates/${initial.type}`, { userId, systemPrompt });
+      await api.put(`${API_BASE}/admin/interview-templates/${initial.type}`, { userId, systemPrompt });
       onSaved?.();
     } catch (e) {
       setError(e.response?.data?.error || e.message);
@@ -318,7 +327,7 @@ function BehaviorTab({ userId }) {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    axios.get(`${API_BASE}/admin/ai-behavior`)
+    api.get(`${API_BASE}/admin/ai-behavior`)
       .then(res => setConfig(res.data.config))
       .catch(e => setError(e.response?.data?.error || e.message));
   }, []);
@@ -328,7 +337,7 @@ function BehaviorTab({ userId }) {
     setError('');
     setSaved(false);
     try {
-      await axios.put(`${API_BASE}/admin/ai-behavior`, { userId, ...config });
+      await api.put(`${API_BASE}/admin/ai-behavior`, { userId, ...config });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (e) {
@@ -404,7 +413,7 @@ function PlatformTab({ userId }) {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    axios.get(`${API_BASE}/admin/platform-config`)
+    api.get(`${API_BASE}/admin/platform-config`)
       .then(res => setConfig(res.data.config))
       .catch(e => setError(e.response?.data?.error || e.message));
   }, []);
@@ -414,7 +423,7 @@ function PlatformTab({ userId }) {
     setError('');
     setSaved(false);
     try {
-      await axios.put(`${API_BASE}/admin/platform-config`, { userId, ...config });
+      await api.put(`${API_BASE}/admin/platform-config`, { userId, ...config });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (e) {
