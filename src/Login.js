@@ -310,7 +310,7 @@ function Login({ onLogin }) {
 }
 // ─── Terms and Privacy ────────────────────────────────────────────────────────
 // Shown at /terms and /privacy, also without signing in. Change LEGAL_DATE when the text changes.
-const LEGAL_DATE = '24 December 2026';
+const LEGAL_DATE = '28 December 2026';
 const CONTACT = 'arena@dsalifesimulator.com';
 const LEGAL = {
   terms: {
@@ -351,8 +351,8 @@ const LEGAL = {
       ['Services that work for us', [
         'Google Firebase: sign-in, database, files, usage and speed statistics.',
         'Vercel and Render: hosting for the website and the server.',
-        'Groq: AI interviewer, feedback and reports. It receives your interview answers and code.',
-        'Judge0 through RapidAPI: runs the code that you submit.',
+        'Groq and Cloudflare Workers AI: AI interviewer, feedback and reports. They receive your interview answers and code.',
+        'OnlineCompiler.io: runs the code that you submit.',
         'Sentry: error reports. When an error happens, it can include a replay of the page.',
         'UI Avatars and DiceBear: create a picture from your name if you have none.',
         'These services may process data in other countries.',
