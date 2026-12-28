@@ -13,6 +13,8 @@ import {
   inputHint,
 } from './runner';
 import DSAShortPlayer from './components/shorts/DSAShortPlayer';
+import API_BASE from './config';
+import { auth } from './firebase';
 
 // ── Backend (Render) base URL, used by DSA Shorts ─────────────────────────────
 // Use the SAME value your other components use to call the backend.
@@ -20,11 +22,6 @@ const API_BASE_URL =
   process.env.REACT_APP_API_URL ||
   process.env.REACT_APP_BACKEND_URL ||
   '';
-
-// ── Judge0 config ──────────────────────────────────────────────────────────────
-const JUDGE0_URL  = 'https://judge0-ce.p.rapidapi.com';
-const JUDGE0_KEY  = process.env.REACT_APP_JUDGE0_KEY || '';
-const JUDGE0_HOST = 'judge0-ce.p.rapidapi.com';
 
 // ── Language configs ───────────────────────────────────────────────────────────
 // monaco = language id used by the editor for syntax highlighting
@@ -335,71 +332,29 @@ const JUDGE0_STATUS = {
   14: 'Exec Format Error',
 };
 
-function b64encode(str) {
-  try { return btoa(unescape(encodeURIComponent(str))); } catch { return btoa(str); }
-}
-function b64decode(str) {
-  if (!str) return '';
-  try { return decodeURIComponent(escape(atob(str))); } catch { return atob(str); }
-}
-
+// The backend runs the code (src/routes/runCode.cjs there), so no Judge0 key is ever in the website.
+// `blocked` marks errors that every other test would hit too: signed out, a limit, or the runner is down.
 async function submitToJudge0(code, langConfig, stdin = '') {
-  if (!JUDGE0_KEY) throw new Error('REACT_APP_JUDGE0_KEY not set in .env');
+  const token = await auth.currentUser?.getIdToken();
+  if (!token) throw Object.assign(new Error('Please sign in to run code.'), { blocked: true });
 
-  const submitRes = await fetch(`${JUDGE0_URL}/submissions?base64_encoded=true&wait=false`, {
+  const res = await fetch(`${API_BASE}/run-code`, {
     method:  'POST',
-    headers: {
-      'Content-Type':    'application/json',
-      'X-RapidAPI-Key':  JUDGE0_KEY,
-      'X-RapidAPI-Host': JUDGE0_HOST,
-    },
-    body: JSON.stringify({
-      language_id:    langConfig.judge0Id,
-      source_code:    b64encode(code),
-      stdin:          b64encode(stdin),
-      cpu_time_limit: 10,
-      memory_limit:   256000,
-    }),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body:    JSON.stringify({ languageId: langConfig.judge0Id, source: code, stdin }),
   });
-
-  if (!submitRes.ok) {
-    const err = await submitRes.text();
-    throw new Error(`Judge0 submit error ${submitRes.status}: ${err}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw Object.assign(new Error(data.error || `The code runner did not answer (${res.status}).`), {
+      blocked: [401, 404, 429, 503].includes(res.status),
+    });
   }
 
-  const { token } = await submitRes.json();
-  if (!token) throw new Error('No token returned from Judge0');
-
-  for (let i = 0; i < 15; i++) {
-    await new Promise(r => setTimeout(r, 1000));
-
-    const pollRes = await fetch(
-      `${JUDGE0_URL}/submissions/${token}?base64_encoded=true&fields=status,stdout,stderr,compile_output,time,memory`,
-      {
-        headers: {
-          'X-RapidAPI-Key':  JUDGE0_KEY,
-          'X-RapidAPI-Host': JUDGE0_HOST,
-        },
-      }
-    );
-
-    if (!pollRes.ok) continue;
-    const data = await pollRes.json();
-
-    if (data.status?.id <= 2) continue;
-
-    return {
-      statusId:   data.status?.id,
-      statusDesc: JUDGE0_STATUS[data.status?.id] || data.status?.description,
-      stdout:     b64decode(data.stdout),
-      stderr:     b64decode(data.stderr) || b64decode(data.compile_output),
-      time:       data.time,
-      memory:     data.memory,
-      success:    data.status?.id === 3,
-    };
-  }
-
-  throw new Error('Execution timed out after 15s');
+  return {
+    ...data,
+    statusDesc: JUDGE0_STATUS[data.statusId] || data.statusDesc,
+    success:    data.statusId === 3,
+  };
 }
 
 // Runs the user's code once. For function-mode languages the hidden driver is attached
@@ -424,9 +379,11 @@ async function runOnce(code, langConfig, sig, rawInput) {
 // onEach hears about every test as soon as it is finished, so the mission stage can act it out live.
 async function runTestCases(code, langConfig, sig, testCases, onEach) {
   const results = [];
+  let blocked = null; // once the runner says no, the other tests are not sent
   for (const tc of testCases) {
     const start = Date.now();
     try {
+      if (blocked) throw blocked;
       const data    = await runOnce(code, langConfig, sig, tc.input);
       const elapsed = Date.now() - start;
       const actual  = data.driven ? data.returned : (data.stdout || '').trim();
@@ -445,8 +402,9 @@ async function runTestCases(code, langConfig, sig, testCases, onEach) {
         error:      null,
       });
     } catch (err) {
+      if (err.blocked) blocked = err;
       results.push({ ...tc, output: '', stderr: '', elapsed: Date.now() - start,
-        passed: false, error: err.message });
+        passed: false, error: err.message, blocked: !!err.blocked });
     }
     onEach?.(results[results.length - 1], results.length - 1);
   }
@@ -923,6 +881,9 @@ export default function CodeEditor({
       if ((mockInterview || attemptNumber) && results.length && results.every(r => r.error && !r.error.startsWith('Could not read'))) {
         throw new Error(results[0].error);
       }
+      // Stopped part of the way by a limit or a sign-out: never mark that as a wrong answer.
+      const stopped = results.find(r => r.blocked);
+      if (stopped) throw new Error(stopped.error);
 
       if (openId.current === submittedId) {
         setTestResults(results);
