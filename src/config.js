@@ -5,7 +5,7 @@ const API_BASE =
 export default API_BASE;
 
 // The site's Instagram account. Change the name here and every link on the site follows.
-export const INSTAGRAM = 'evo_wor_ld';
+export const INSTAGRAM = 'dsa_life_simulator';
 export const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM}/`;
 
 // ── If the server is asleep or restarting, wait and try again instead of showing an error ──
