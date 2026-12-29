@@ -4,6 +4,10 @@ const API_BASE =
   process.env.REACT_APP_API_BASE || 'https://dsa-life-simulator-backend.onrender.com';
 export default API_BASE;
 
+// The site's Instagram account. Change the name here and every link on the site follows.
+export const INSTAGRAM = 'evo_wor_ld';
+export const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM}/`;
+
 // ── If the server is asleep or restarting, wait and try again instead of showing an error ──
 // Only for loading data (GET), so nothing is ever submitted twice. Gives up after about a minute.
 const RETRY_WAITS = [2000, 4000, 7000, 10000, 15000, 20000];
