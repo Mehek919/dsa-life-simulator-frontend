@@ -1,6 +1,24 @@
+import axios from 'axios';
+
 const API_BASE =
   process.env.REACT_APP_API_BASE || 'https://dsa-life-simulator-backend.onrender.com';
 export default API_BASE;
+
+// ── If the server is asleep or restarting, wait and try again instead of showing an error ──
+// Only for loading data (GET), so nothing is ever submitted twice. Gives up after about a minute.
+const RETRY_WAITS = [2000, 4000, 7000, 10000, 15000, 20000];
+axios.interceptors.response.use(undefined, async (error) => {
+  const req = error.config;
+  const status = error.response?.status;
+  const serverAway = !error.response || [502, 503, 504].includes(status);
+  const ours = String(req?.url || '').startsWith(API_BASE);
+  if (!req || !ours || !serverAway || axios.isCancel(error) || String(req.method).toLowerCase() !== 'get') throw error;
+  const tries = req.tries || 0;
+  if (tries >= RETRY_WAITS.length || navigator.onLine === false) throw error;
+  await new Promise((r) => setTimeout(r, RETRY_WAITS[tries]));
+  if (req.signal?.aborted) throw error;
+  return axios({ ...req, tries: tries + 1 });
+});
 
 // ── Player progress: the one place for these numbers, so all screens agree ──
 export const XP_PER_LEVEL = 500; // same as XP_PER_LEVEL in the backend problems.js
