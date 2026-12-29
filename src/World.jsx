@@ -4,7 +4,7 @@ import { db } from './firebase';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import NotificationBell from './NotificationBell';
 import axios from 'axios';
-import API_BASE, { UNLOCK_AT, countSolved, publicName } from './config';
+import API_BASE, { INSTAGRAM_URL, UNLOCK_AT, countSolved, publicName } from './config';
 import { computeOdyssey } from './odysseyData';
 import { loadLook } from './avatarKit';
 import previewCity from './assets/layout-city-3d.jpg';
@@ -126,6 +126,7 @@ const ICON_PATHS = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
   bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
   skull: <><path d="M12 3a8 8 0 0 0-5 14.2V20h10v-2.8A8 8 0 0 0 12 3Z" /><circle cx="9" cy="11" r="1.5" /><circle cx="15" cy="11" r="1.5" /><path d="M10 20v-2M14 20v-2" /></>,
+  instagram: <><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r=".6" fill="currentColor" /></>,
   logout: <><path d="M12 2v10" /><path d="M18.4 6.6a9 9 0 1 1-12.8 0" /></>,
   scroll: <><path d="M8 3h11a2 2 0 0 1 2 2v2h-4" /><path d="M17 7v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2h9v2a2 2 0 0 0 4 0V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v12" /></>,
 };
@@ -561,6 +562,9 @@ export default function World({ user, userData, onLogout }) {
                   <button role="menuitem" onClick={() => navigate('/skills')}>Skills profile</button>
                   <button role="menuitem" onClick={openPicker}>Change layout</button>
                   {isRecruiter && <button role="menuitem" onClick={() => navigate('/company')}>HR Portal</button>}
+                  <button role="menuitem" onClick={() => { setMenuOpen(false); window.open(INSTAGRAM_URL, '_blank', 'noopener'); }}>
+                    <Icon name="instagram" size={16} /> Follow us on Instagram
+                  </button>
                   <button role="menuitem" className="danger" onClick={() => { setMenuOpen(false); setConfirmLogout(true); }}>
                     <Icon name="logout" size={16} /> Log out
                   </button>
@@ -694,6 +698,9 @@ export default function World({ user, userData, onLogout }) {
                   <button role="menuitem" onClick={() => navigate('/skills')}>Skills profile</button>
                   <button role="menuitem" onClick={openPicker}>Change layout</button>
                   {isRecruiter && <button role="menuitem" onClick={() => navigate('/company')}>HR Portal</button>}
+                  <button role="menuitem" onClick={() => { setMenuOpen(false); window.open(INSTAGRAM_URL, '_blank', 'noopener'); }}>
+                    <Icon name="instagram" size={16} /> Follow us on Instagram
+                  </button>
                   <button role="menuitem" className="danger" onClick={() => { setMenuOpen(false); setConfirmLogout(true); }}>
                     <Icon name="logout" size={16} /> Log out
                   </button>
