@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { Link } from 'react-router-dom';
 import { BackButton } from './components/MobileNav';
+import { INSTAGRAM_URL } from './config';
 import './Login.css';
 
 // ── Providers ───────────────────────────────────────────────────────────────
@@ -303,7 +304,8 @@ function Login({ onLogin }) {
         </ul>
         <button type="button" className="lg-cta" onClick={toSignin}>Start practicing free</button>
         <p className="lg-fine">Takes 10 seconds. No credit card.</p>
-        <p className="lg-fine"><Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy Policy</Link></p>
+        <p className="lg-fine">Laughs about coding interviews: <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">follow us on Instagram</a></p>
+        <p className="lg-fine" style={{ paddingBottom: 56 }}><Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy Policy</Link></p>
       </section>
     </div>
   );
