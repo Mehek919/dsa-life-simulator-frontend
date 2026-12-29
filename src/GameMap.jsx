@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { BackButton } from './components/MobileNav';
 import { setZoneAccent } from './components/GameFeel';
@@ -121,6 +120,14 @@ export default function GameMap({ user, userData }) {
     } finally { setLoading(false); }
   }, [uid, userData?.currentStreak, userData?.streak]);
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // Say why it is slow if loading takes more than a few seconds
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) { setSlow(false); return undefined; }
+    const t = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(t);
+  }, [loading]);
 
   // ── Chapter progress (unchanged) ──
   const getChapterProgress = useCallback((chapterId) => {
@@ -245,15 +252,14 @@ export default function GameMap({ user, userData }) {
 
   // ── Loading / error ──
   if (loading) {
-    return <div className="od"><div className="od-center"><div><div style={{ color: '#3ddc97', fontSize: 15, fontWeight: 800 }}>loading the Engineer&apos;s Odyssey…</div></div></div></div>;
+    return <div className="od"><div className="od-center"><div><div style={{ color: '#3ddc97', fontSize: 15, fontWeight: 800 }}>loading the Engineer&apos;s Odyssey…</div>{slow && <div role="status" style={{ color: '#a3acc2', fontSize: 14, marginTop: 10, maxWidth: 340, lineHeight: 1.6 }}>The city is waking up. This can take up to a minute. It opens by itself.</div>}</div></div></div>;
   }
   if (error) {
     return (
       <div className="od"><div className="od-center"><div>
-        <div style={{ color: '#ff8a8a', fontSize: 15, maxWidth: 420, lineHeight: 1.6 }}>Backend error: {error}<br /><span style={{ color: '#a3acc2', fontSize: 12 }}>Make sure Render has deployed the latest backend and the /problems route is working.</span></div>
+        <div style={{ color: '#ff8a8a', fontSize: 15, maxWidth: 420, lineHeight: 1.6 }}>We could not load your missions.<br /><span style={{ color: '#a3acc2', fontSize: 14 }}>Your progress is safe. Check your internet, then try again.</span></div>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 16 }}>
           <button className="od-btn" onClick={fetchData}>Retry</button>
-          <a className="od-btn" href={`${API_BASE}/problems/debug`} target="_blank" rel="noreferrer">Debug API</a>
         </div>
       </div></div></div>
     );
