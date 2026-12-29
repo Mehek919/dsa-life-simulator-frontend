@@ -3,6 +3,7 @@ import { BackButton } from './components/MobileNav';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE from './config';
+import { MINUTES } from './components/minute/minutes';
 import './Roadmap.css';
 
 const p = (slug, title, coming = false) => ({
@@ -293,12 +294,20 @@ function TrackDetail({ track, solvedMap, onClose }) {
         <div className="plist">
           {track.problems.map((x, i) => {
             const isSolved = !!solvedMap[x.id], soon = !!x.comingSoon;
-            return (
+            const row = (
               <button key={`${x.id}-${i}`} className={`prow${isSolved ? ' solved' : ''}`} disabled={soon} onClick={() => navigate(`/roadmap-solve/${x.id}`)}>
                 <span className="n">{isSolved ? '✓' : soon ? '🔒' : i + 1}</span>
                 <span>{x.title}{soon && <small> · coming soon</small>}</span>
                 <span className="go">{soon ? '' : isSolved ? 'Solved ✓' : 'Solve →'}</span>
               </button>
+            );
+            const m = MINUTES[x.id];
+            if (!m || soon) return row;
+            return (
+              <div key={`${x.id}-${i}`} className="pwrap">
+                {row}
+                <button className="pmin" onClick={() => navigate(`/roadmap-solve/${x.id}?minute=1`)}><span aria-hidden="true">▶</span> 1 minute story: {m.title}</button>
+              </div>
             );
           })}
         </div>
