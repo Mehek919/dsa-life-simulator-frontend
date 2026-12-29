@@ -1,4 +1,3 @@
-
 .rm {
   --ink: var(--app-ink); --muted: var(--app-muted); --line: var(--app-line); --green: var(--app-accent); --cyan: #35c4e6; --amber: #f2c14e; --vio: #a78bfa;
   --mono: var(--font-mono);
@@ -103,6 +102,7 @@
 .rm .prow:hover:not(:disabled) { border-color: var(--c); } .rm .prow:disabled { opacity: .5; cursor: not-allowed; }
 .rm .prow .n { border-radius: 6px; width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2); font-size: 11px; font-weight: 800; }
 .rm .prow.solved .n { background: var(--c); border-color: var(--c); color: #031009; } .rm .prow.solved { border-color: color-mix(in srgb, var(--c) 40%, transparent); }
+.rm .pwrap .prow { border-radius: var(--app-r-sm) var(--app-r-sm) 0 0; } .rm .pmin { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-top: 0; border-radius: 0 0 var(--app-r-sm) var(--app-r-sm); background: color-mix(in srgb, var(--c) 14%, transparent); color: inherit; font: 700 13.5px/1.2 var(--font-ui); text-align: left; cursor: pointer; } .rm .pmin:hover { background: color-mix(in srgb, var(--c) 26%, transparent); } .rm .pmin span { color: var(--c); }
 .rm .prow small { font-size: 11.5px; color: var(--muted); } .rm .prow .go { color: var(--c); font-weight: 800; font-size: 12px; }
 .rm .certs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
 .rm .cert { border-radius: var(--app-r-sm); --c: #f2c14e; padding: 18px 14px; text-align: center; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 12%, #08110f), #070c0d); }
