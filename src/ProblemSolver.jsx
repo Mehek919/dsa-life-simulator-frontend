@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { BackButton } from './components/MobileNav';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE from './config';
 import CodeEditor from './CodeEditor';
+import OneMinute from './components/minute/OneMinute';
+import { hasMinute, seenMinute } from './components/minute/minutes';
 
 export default function ProblemSolver({ user, userData, setUserData, mode = "odyssey", }) {
   const { problemId } = useParams();
@@ -12,6 +14,9 @@ export default function ProblemSolver({ user, userData, setUserData, mode = "ody
   const [problem, setProblem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // The one minute story plays before the problem the first time, or when opened from the roadmap's play button
+  const [params] = useSearchParams();
+  const [story, setStory] = useState(() => mode === 'roadmap' && hasMinute(problemId) && (params.has('minute') || !seenMinute(problemId)));
 
   useEffect(() => {
     async function loadProblem() {
@@ -127,6 +132,9 @@ export default function ProblemSolver({ user, userData, setUserData, mode = "ody
     if (!window.confirm('Leave this problem? Your current code will be lost.')) return;
     navigate(mode === 'roadmap' ? '/roadmap' : '/game');
   };
+
+  // The problem keeps loading behind the story
+  if (story) return <OneMinute id={problemId} onDone={() => setStory(false)} />;
 
   if (loading) {
     return (
