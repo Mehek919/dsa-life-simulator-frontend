@@ -27,7 +27,6 @@ const API_BASE_URL =
 // monaco = language id used by the editor for syntax highlighting
 const LANGUAGES = [
   { id: 'python3',    label: 'Python 3',   judge0Id: 71, ext: 'py',    monaco: 'python'     },
-  { id: 'python2',    label: 'Python 2',   judge0Id: 70, ext: 'py',    monaco: 'python'     },
   { id: 'javascript', label: 'JavaScript', judge0Id: 63, ext: 'js',    monaco: 'javascript' },
   { id: 'typescript', label: 'TypeScript', judge0Id: 74, ext: 'ts',    monaco: 'typescript' },
   { id: 'java',       label: 'Java',       judge0Id: 62, ext: 'java',  monaco: 'java'       },
