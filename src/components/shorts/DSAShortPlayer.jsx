@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import ShortVisual from './ShortVisual';
 import useProblemShort from '../../hooks/useProblemShort';
@@ -25,8 +26,95 @@ const kindBadge = {
   punchline: 'REMEMBER',
 };
 
-export default function DSAShortPlayer({ problemId, apiBase, getToken, onClose, onNext, narrate = false }) {
-  const { short, status, retry, markWatched } = useProblemShort({ problemId, apiBase, getToken });
+// ─── Share links ──────────────────────────────────────────────────────────────
+// The whole Short travels inside the link (after the #), so a friend can watch it straight away:
+// no sign in, and no waiting for the server to wake up.
+const SHORT_URL = 'https://dsalifesimulator.com/short';
+const KINDS = Object.keys(kindBadge);
+const txt = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, max) : '');
+const list = (v) => (Array.isArray(v) ? v : []);
+
+const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+async function packShort(s) {
+  const data = [1, s.title, s.style, s.styleName, s.pattern, s.memeLine, s.complexity?.time, s.complexity?.space,
+    list(s.scenes).map((c) => [c.kind, c.emoji, c.text, c.sub, c.durationMs,
+      c.visual?.items?.length ? [c.visual.type, c.visual.items, c.visual.highlight, c.visual.labels] : 0])];
+  let bytes = new TextEncoder().encode(JSON.stringify(data));
+  let mark = 'j';
+  if (typeof CompressionStream !== 'undefined') { bytes = await through(bytes, new CompressionStream('deflate')); mark = 'z'; }
+  let raw = '';
+  bytes.forEach((b) => { raw += String.fromCharCode(b); });
+  return mark + btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// Anyone can edit a link, so only known fields come out of it, each one checked and cut to a sensible size.
+async function unpackShort(code) {
+  if (!code || code.length > 12000) return null;
+  try {
+    let bytes = Uint8Array.from(atob(code.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    if (code[0] === 'z') bytes = await through(bytes, new DecompressionStream('deflate'));
+    if (bytes.length > 40000) return null;
+    const [, title, style, styleName, pattern, memeLine, time, space, scenes] = JSON.parse(new TextDecoder().decode(bytes));
+    const short = {
+      title: txt(title, 120), style: txt(style, 20), styleName: txt(styleName, 40), pattern: txt(pattern, 80), memeLine: txt(memeLine, 240),
+      complexity: { time: txt(time, 40), space: txt(space, 40) },
+      scenes: list(scenes).slice(0, 12).map(([kind, emoji, text, sub, ms, v]) => ({
+        kind: KINDS.includes(kind) ? kind : 'visual', emoji: txt(emoji, 12), text: txt(text, 300), sub: txt(sub, 300),
+        durationMs: Math.min(15000, Math.max(1500, Number(ms) || 4000)),
+        visual: Array.isArray(v) ? {
+          type: txt(v[0], 20), items: list(v[1]).slice(0, 16).map((x) => (x === null ? null : txt(x, 40))),
+          highlight: list(v[2]).filter(Number.isInteger),
+          labels: Object.fromEntries(Object.entries(v[3] && typeof v[3] === 'object' ? v[3] : {}).slice(0, 16).map(([k, x]) => [k, txt(x, 20)])),
+        } : null,
+      })).filter((c) => c.text),
+    };
+    return short.scenes.length ? short : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The public page behind a shared link: dsalifesimulator.com/short#... */
+export function SharedShort({ user }) {
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const [short, setShort] = useState(undefined); // undefined while opening, null if the link is broken
+  useEffect(() => {
+    let dead = false;
+    setShort(undefined);
+    unpackShort(hash.slice(1)).then((s) => { if (!dead) setShort(s); });
+    return () => { dead = true; };
+  }, [hash]);
+  const enter = () => navigate(user ? '/world' : '/');
+  if (short === undefined) return <div className="min-h-screen bg-black" />;
+  if (!short) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#0d1117] px-6 text-center text-white">
+        <div className="text-5xl">📼</div>
+        <h1 className="text-2xl font-black">This link lost its tape.</h1>
+        <p className="max-w-sm text-white/70">Part of the address is missing. Ask your friend to send it again, or come and unlock a Short yourself.</p>
+        <button type="button" onClick={enter} className="min-h-[44px] rounded-xl bg-[#58a6ff] px-6 font-bold text-black">Open DSA Life Simulator</button>
+      </div>
+    );
+  }
+  return <div className="min-h-screen bg-[#0d1117]"><DSAShortPlayer key={hash} shared={short} onClose={enter} onNext={enter} /></div>;
+}
+
+export default function DSAShortPlayer({ problemId, apiBase, getToken, onClose, onNext, narrate = false, shared = null }) {
+  const loaded = useProblemShort({ problemId, apiBase, getToken, enabled: !shared });
+  const { retry, markWatched } = loaded;
+  const short = shared || loaded.short;
+  const status = shared ? 'ready' : loaded.status;
+
+  // Made ready early, because some phones only open the share menu straight after a tap
+  const [link, setLink] = useState('https://dsalifesimulator.com');
+  useEffect(() => {
+    if (!short) return undefined;
+    let dead = false;
+    packShort(short).then((code) => { if (!dead) setLink(`${SHORT_URL}#${code}`); }).catch(() => { /* keep the homepage link */ });
+    return () => { dead = true; };
+  }, [short]);
 
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -137,8 +225,8 @@ export default function DSAShortPlayer({ problemId, apiBase, getToken, onClose, 
   };
 
   const share = async () => {
-    const text = `I just learned ${short.pattern} on DSA Life Simulator: "${short.memeLine}"`;
-    const url = 'https://dsalifesimulator.com';
+    const text = `I just learned ${short.pattern} on DSA Life Simulator: "${String(short.memeLine || '').replace(/\*/g, '')}" Watch it:`;
+    const url = link;
     try {
       if (navigator.share) await navigator.share({ title: short.title, text, url });
       else {
@@ -254,7 +342,7 @@ export default function DSAShortPlayer({ problemId, apiBase, getToken, onClose, 
                   className="rounded-md px-2 py-0.5 text-[11px] font-black tracking-widest text-black"
                   style={{ background: theme.accent }}
                 >
-                  {kindBadge[scene.kind] || 'WATCH THIS'}
+                  {shared && scene.kind === 'hook' ? 'YOUR FRIEND SOLVED THIS' : kindBadge[scene.kind] || 'WATCH THIS'}
                 </motion.span>
 
                 {scene.emoji ? (
@@ -289,7 +377,7 @@ export default function DSAShortPlayer({ problemId, apiBase, getToken, onClose, 
           ) : null}
 
           {status === 'ready' && ended ? (
-            <EndCard short={short} theme={theme} onReplay={replay} onShare={share} shareMsg={shareMsg} onNext={onNext} onClose={onClose} />
+            <EndCard short={short} theme={theme} onReplay={replay} onShare={share} shareMsg={shareMsg} onNext={onNext} onClose={onClose} nextLabel={shared ? 'Solve one yourself →' : 'Next problem →'} />
           ) : null}
 
           {paused && !ended && status === 'ready' ? (
@@ -365,7 +453,7 @@ function Loading({ accent }) {
   );
 }
 
-function EndCard({ short, theme, onReplay, onShare, shareMsg, onNext, onClose }) {
+function EndCard({ short, theme, onReplay, onShare, shareMsg, onNext, onClose, nextLabel }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.9 }}
@@ -404,7 +492,7 @@ function EndCard({ short, theme, onReplay, onShare, shareMsg, onNext, onClose })
           className="col-span-2 rounded-xl py-3.5 text-base font-black text-black"
           style={{ background: theme.accent }}
         >
-          Next problem →
+          {nextLabel}
         </button>
       </div>
     </motion.div>
