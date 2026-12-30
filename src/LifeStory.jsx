@@ -28,6 +28,7 @@ const MOODS = {
 const moodFor = (s = {}) => { const n = s.solves || 0; return n >= 12 ? 'blazing' : n >= 5 ? 'rising' : n >= 1 ? 'steady' : 'calm'; };
 
 // Avatar evolves with total XP
+const SITE = 'https://dsalifesimulator.com';
 const STAGES = [['Apprentice', 0], ['Adept', 400], ['Knight', 900], ['Archmage', 1600]];
 const stageOf = (xp) => STAGES.reduce((s, [, need], i) => (xp >= need ? i : s), 0);
 function avatarSvg(stage, c, c2, label = true) {
@@ -89,7 +90,8 @@ function renderCardPng({ name, xp, stage, level, solved, streak, weekLabel, fini
       g.fillStyle = '#fff'; g.font = '800 40px Inter, sans-serif'; g.fillText(name.slice(0, 20), 56, 560);
       g.font = '600 22px Inter, sans-serif'; g.globalAlpha = 0.85; g.fillText(STAGES[stage][0], 56, 596); g.globalAlpha = 1;
       [['SOLVED', solved], ['XP', xp], ['STREAK', streak]].forEach(([l, v], i) => { const x = 56 + i * 170; g.fillStyle = 'rgba(255,255,255,.12)'; rr(x, 630, 150, 100, 14); g.fill(); g.fillStyle = '#fff'; g.font = '700 16px Inter, sans-serif'; g.fillText(l, x + 16, 662); g.font = '900 34px Inter, sans-serif'; g.fillText(String(v), x + 16, 708); });
-      g.font = '700 16px "JetBrains Mono", monospace'; g.globalAlpha = 0.8; g.fillText(`DSA LIFE SIMULATOR · ${weekLabel.toUpperCase()}`, 56, 780); g.globalAlpha = 1;
+      g.font = '700 16px "JetBrains Mono", monospace'; g.globalAlpha = 0.8; g.fillText(`DSA LIFE SIMULATOR · ${weekLabel.toUpperCase()}`, 56, 752); g.globalAlpha = 1;
+      g.font = '800 24px Inter, sans-serif'; g.fillText('dsalifesimulator.com', 56, 784);
       c.toBlob((b) => resolve(b), 'image/png');
     };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avatarSvg(stage, r1, '#ffffff', false));
@@ -110,7 +112,10 @@ function TradingCard({ info, onClose }) {
   const make = async () => { const blob = await renderCardPng({ ...info, finish }); if (png) URL.revokeObjectURL(png.url); setPng({ blob, url: URL.createObjectURL(blob) }); };
   const share = async () => {
     const file = new File([png.blob], 'dsa-life-simulator-card.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'My DSA Life Simulator card' }); } catch (e) { /* cancelled */ } }
+    const card = { files: [file], title: 'My DSA Life Simulator card' }, withLink = { ...card, text: `My DSA Life Simulator card. Get yours: ${SITE}` };
+    if (!navigator.canShare) return;
+    const data = navigator.canShare(withLink) ? withLink : card; // the image itself also shows the address
+    if (navigator.canShare(data)) { try { await navigator.share(data); } catch (e) { /* cancelled */ } }
   };
   return (
     <div className="shade open" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -230,7 +235,7 @@ export default function LifeStory({ user, userData }) {
   const weekLabel = getWeekLabel(story?.weekId);
   const content = story?.content || story?.story || '';
   const share = async () => {
-    const text = `My DSA Life Story — ${weekLabel}\n\n${story?.title ? story.title + '\n\n' : ''}${content}\n\n— ${name} (${STAGES[avStage][0]})\nDSA Life Simulator`;
+    const text = `My DSA Life Story — ${weekLabel}\n\n${story?.title ? story.title + '\n\n' : ''}${content}\n\n— ${name} (${STAGES[avStage][0]})\nDSA Life Simulator\n\nWrite your own story: ${SITE}`;
     if (navigator.share) { try { await navigator.share({ title: 'My DSA Life Story', text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(text); setToast('Story copied. Paste it anywhere to share.'); } catch (e) { window.prompt('Copy your story:', text); }
   };
