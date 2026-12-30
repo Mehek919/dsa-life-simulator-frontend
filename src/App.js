@@ -29,6 +29,8 @@ import IncidentResponse from './IncidentResponse';
 const Roadmap = lazy(() => import('./Roadmap').catch(() => ({ default: () => <div>Coming soon</div> })));
 const Login                  = lazy(() => import('./Login'));
 const Legal                  = lazy(() => import('./Login').then((m) => ({ default: m.Legal })));
+const PlayPage               = lazy(() => import('./components/minute/OneMinute').then((m) => ({ default: m.PlayPage })));
+const SharedShort            = lazy(() => import('./components/shorts/DSAShortPlayer').then((m) => ({ default: m.SharedShort })));
 const World                  = lazy(() => import('./World'));
 const Profile                = lazy(() => import('./Profile'));
 const Lab                    = lazy(() => import('./Lab'));
@@ -425,6 +427,12 @@ const AppShell = () => {
               </Guard>
             }
           />
+
+          {/* ── Public: one free game, no account needed ── */}
+          <Route path="/play" element={<PlayPage user={user} log={safeLog} />} />
+
+          {/* ── Public: a Short that a friend shared, no account needed ── */}
+          <Route path="/short" element={<SharedShort user={user} />} />
 
           {/* ── Public: Terms and Privacy ── */}
           <Route path="/terms"   element={<Legal page="terms" />} />
