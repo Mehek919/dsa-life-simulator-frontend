@@ -561,7 +561,7 @@ export default function World({ user, userData, onLogout }) {
                   <button role="menuitem" onClick={() => navigate('/profile')}>Profile and avatar</button>
                   <button role="menuitem" onClick={() => navigate('/skills')}>Skills profile</button>
                   <button role="menuitem" onClick={openPicker}>Change layout</button>
-                  {isRecruiter && <button role="menuitem" onClick={() => navigate('/company')}>HR Portal</button>}
+                  <button role="menuitem" onClick={() => navigate('/company')}>{isRecruiter ? 'HR Portal' : 'Create a test'}</button>
                   <button role="menuitem" onClick={() => { setMenuOpen(false); window.open(INSTAGRAM_URL, '_blank', 'noopener'); }}>
                     <Icon name="instagram" size={16} /> Follow us on Instagram
                   </button>
@@ -697,7 +697,7 @@ export default function World({ user, userData, onLogout }) {
                   <button role="menuitem" onClick={() => navigate('/profile')}>Profile and avatar</button>
                   <button role="menuitem" onClick={() => navigate('/skills')}>Skills profile</button>
                   <button role="menuitem" onClick={openPicker}>Change layout</button>
-                  {isRecruiter && <button role="menuitem" onClick={() => navigate('/company')}>HR Portal</button>}
+                  <button role="menuitem" onClick={() => navigate('/company')}>{isRecruiter ? 'HR Portal' : 'Create a test'}</button>
                   <button role="menuitem" onClick={() => { setMenuOpen(false); window.open(INSTAGRAM_URL, '_blank', 'noopener'); }}>
                     <Icon name="instagram" size={16} /> Follow us on Instagram
                   </button>
