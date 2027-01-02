@@ -20,7 +20,6 @@ import './World.css';
 
 const LEVEL_NAMES = { 1: 'Junior', 2: 'Mid', 3: 'Senior', 4: 'Lead', 5: 'Legend' };
 const XP_PER_PROBLEM = 100;
-const RECRUITER_ROLES = ['recruiter', 'hiring-manager', 'admin'];
 
 const EVENT_META = {
   challenge_solved:    { color: 'var(--ok)',     label: 'solved a challenge' },
@@ -53,6 +52,9 @@ const GROUPS = [
     { id: 'submissions', icon: 'list',  label: 'Submissions', path: '/submissions', desc: 'Every solution you have sent' },
     { id: 'story',       icon: 'book',  label: 'Your Story',  path: '/story',       desc: 'Your developer journey, told as a story' },
     { id: 'office',      icon: 'brief', label: 'Office',      path: '/office',      desc: 'Your career command center' },
+  ] },
+  { id: 'hiring', title: 'For recruiters and colleges', hint: 'Test your candidates or students', color: 'var(--violet)', places: [
+    { id: 'company', icon: 'brief', label: 'HR Recruiter Portal', path: '/company', desc: 'Create a coding test, share the link and see ranked results' },
   ] },
 ];
 const ALL_PLACES = GROUPS.flatMap((g) => g.places);
@@ -320,7 +322,6 @@ export default function World({ user, userData, onLogout }) {
   const solvedCount = countSolved(userData, odyssey?.progress);
   const unlocked = solvedCount >= UNLOCK_AT;
   const isNew = solvedCount === 0;
-  const isRecruiter = RECRUITER_ROLES.includes(userData?.role);
 
   // The Classic Lobby uses a plain CSS background: no WebGL, so it stays fast on any device.
 
@@ -561,7 +562,7 @@ export default function World({ user, userData, onLogout }) {
                   <button role="menuitem" onClick={() => navigate('/profile')}>Profile and avatar</button>
                   <button role="menuitem" onClick={() => navigate('/skills')}>Skills profile</button>
                   <button role="menuitem" onClick={openPicker}>Change layout</button>
-                  <button role="menuitem" onClick={() => navigate('/company')}>{isRecruiter ? 'HR Portal' : 'Create a test'}</button>
+                  <button role="menuitem" onClick={() => navigate('/company')}>HR Recruiter Portal</button>
                   <button role="menuitem" onClick={() => { setMenuOpen(false); window.open(INSTAGRAM_URL, '_blank', 'noopener'); }}>
                     <Icon name="instagram" size={16} /> Follow us on Instagram
                   </button>
@@ -697,7 +698,7 @@ export default function World({ user, userData, onLogout }) {
                   <button role="menuitem" onClick={() => navigate('/profile')}>Profile and avatar</button>
                   <button role="menuitem" onClick={() => navigate('/skills')}>Skills profile</button>
                   <button role="menuitem" onClick={openPicker}>Change layout</button>
-                  <button role="menuitem" onClick={() => navigate('/company')}>{isRecruiter ? 'HR Portal' : 'Create a test'}</button>
+                  <button role="menuitem" onClick={() => navigate('/company')}>HR Recruiter Portal</button>
                   <button role="menuitem" onClick={() => { setMenuOpen(false); window.open(INSTAGRAM_URL, '_blank', 'noopener'); }}>
                     <Icon name="instagram" size={16} /> Follow us on Instagram
                   </button>
