@@ -1,5 +1,5 @@
 import React, {
-  useMemo, useState,
+  useMemo, useState, useRef,
   useEffect,
   lazy,
   Suspense,
@@ -92,9 +92,33 @@ class ErrorBoundary extends React.Component {
   }
 }
 
+// ─── Opened from a link ───────────────────────────────────────────────────────
+// Someone who opens a test or mock interview link while signed out has to sign in first.
+// Their page is remembered for two hours, so they land on it and not on the world map.
+const WANTED = 'dsa-wanted-page';
+const NO_RETURN = /^\/(world|onboarding|play|short|terms|privacy)?\/?$/i;
+const rememberWanted = ({ pathname, search }) => {
+  if (NO_RETURN.test(pathname)) return;
+  try { localStorage.setItem(WANTED, JSON.stringify({ to: pathname + search, at: Date.now() })); } catch { /* storage is off */ }
+};
+const wantedPage = () => {
+  try {
+    const { to, at } = JSON.parse(localStorage.getItem(WANTED)) || {};
+    return typeof to === 'string' && /^\/[^/\\]/.test(to) && Date.now() - at < 2 * 60 * 60 * 1000 ? to : null;
+  } catch { return null; }
+};
+const forgetWanted = () => { try { localStorage.removeItem(WANTED); } catch { /* storage is off */ } };
+const firstPage = (userData) => wantedPage() || (userData && !userData.onboardingCompleted ? '/onboarding' : '/world');
+
 // ─── Route Tracker ────────────────────────────────────────────────────────────
-function RouteTracker() {
+function RouteTracker({ user }) {
   const location = useLocation();
+  const entry = useRef(location);
+  // Only the page the site was opened on counts, so signing out later never saves one
+  useEffect(() => { if (!user) rememberWanted(entry.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (user && location.pathname !== '/') forgetWanted();
+  }, [user, location]);
   useEffect(() => {
     safeLog('page_view', {
       page_path:  location.pathname,
@@ -267,11 +291,7 @@ const AppShell = () => {
     setUserData(data);
     safeLog('login', { method: firebaseUser.providerData?.[0]?.providerId || 'unknown' });
 
-    if (data && !data.onboardingCompleted) {
-      navigate('/onboarding', { replace: true });
-    } else {
-      navigate('/world', { replace: true });
-    }
+    navigate(firstPage(data), { replace: true });
   }, [createOrFetchUser, navigate]);
 
   // ── Logout handler ──
@@ -326,7 +346,7 @@ const AppShell = () => {
 
   return (
     <>
-      <RouteTracker />
+      <RouteTracker user={user} />
       <GameFeel user={user} level={userData?.level} />
       <FeedbackButton inNav={!!user} />
       <Suspense fallback={<PageLoader />}>
@@ -337,11 +357,7 @@ const AppShell = () => {
             path="/"
             element={
               user
-                ? <Navigate to={
-                    userData && !userData.onboardingCompleted
-                      ? '/onboarding'
-                      : '/world'
-                  } replace />
+                ? <Navigate to={firstPage(userData)} replace />
                 : <Login onLogin={handleLogin} />
             }
           />
